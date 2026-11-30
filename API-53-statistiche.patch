@@ -1,0 +1,962 @@
+diff --git a/reversky-api/AGENTS.md b/reversky-api/AGENTS.md
+index 018fff8..6cb97ad 100644
+--- a/reversky-api/AGENTS.md
++++ b/reversky-api/AGENTS.md
+@@ -172,6 +172,10 @@ Audit del backoffice (`common/audit/`, API-51):
+ 
+ - `AuditService.record(adminId, AuditAction, entityId, oldValues, newValues)` scrive in `audit_logs` dentro la transazione dell'azione (`Propagation.MANDATORY`); l'enum `AuditAction` porta la tabella di ogni azione; una chiave con `password`, `hash` o `token` fa fallire l'azione; le righe non cambiano (`@Immutable`, repository senza update né delete). `GET /api/v1/admin/audit-logs` (`AdminAuditLogController`) con i filtri `adminId`, `entityType`, `entityId`, `from`, `to`, dalla riga più recente. Le azioni del backoffice lo chiamano con API-52. Dettagli in [docs/backoffice](docs/backoffice/backoffice.md#audit-comportamento-già-implementato-api-51-121).
+ 
++Statistiche del backoffice (`common/stats/`, API-53):
++
++- `GET /api/v1/admin/stats` (`AdminStatsController`, `StatsService`): giocatori (`USER`, admin esclusi) con attivi e verificati, aperture per pacchetto (anche quelli mai aperti, con 0) e partite con un risultato per modalità; `from` incluso e `to` escluso facoltativi, `from` dopo `to` è `400 STATS_PERIOD_INVALID` (docs/backoffice, "Statistiche").
++
+ Notifiche (`notification/`, API-65…69):
+ 
+ - `NotificationService.notify(userId, type, payload)` salva la notifica dentro la transazione del chiamante (`Propagation.MANDATORY`), con un `payload` di soli id e username; `GET /api/v1/notifications` (paginato, dalla più recente, `?unread=true`), `GET /api/v1/notifications/unread-count`, `POST /api/v1/notifications/{id}/read` e `/read-all` (`NotificationController`), solo per le proprie (`404 NOTIFICATION_NOT_FOUND`). `NotificationCleanupJob` elimina ogni notte le lette più vecchie di `reversky.notifications.retention` (30 giorni). Canale SSE `GET /api/v1/notifications/stream` (`NotificationStreamService`, connessioni in memoria per utente): invio dopo il commit (`NotificationCreatedEvent` + `@TransactionalEventListener`), timeout alla scadenza dell'access token, `Last-Event-ID` con al massimo 100 notifiche perse, `: ping` ogni 30 secondi (`NotificationHeartbeatJob`), connessioni chiuse alla disattivazione dell'account (`UserDisabledEvent`) e `403 AUTH_ACCOUNT_DISABLED` all'apertura per un account disattivato. Il frontend lo apre con un client `fetch` e l'header `Authorization`. Le amicizie notificano richiesta ricevuta e accettata (`FRIEND_REQUEST_RECEIVED`, `FRIEND_REQUEST_ACCEPTED`, API-67); le sfide `BATTLE_INVITE_RECEIVED`, `BATTLE_INVITE_ACCEPTED`, `MATCH_FOUND` e `BATTLE_COMPLETED` (una volta sola, solo con un risultato, API-68); gli scambi `TRADE_PROPOSED` e `TRADE_COUNTERED` a chi deve rispondere, `TRADE_ACCEPTED` e `TRADE_REJECTED` all'altra parte (API-69). Dettagli in [docs/notifiche](docs/notifiche/notifiche.md#comportamento-già-implementato).
+diff --git a/reversky-api/docs/backoffice/backoffice.md b/reversky-api/docs/backoffice/backoffice.md
+index e6159cf..eddde09 100644
+--- a/reversky-api/docs/backoffice/backoffice.md
++++ b/reversky-api/docs/backoffice/backoffice.md
+@@ -297,6 +297,21 @@ Un admin non può disattivare se stesso né abbassarsi il ruolo.
+ 
+ Finché non c'è l'audit (API-52, #122) il motivo non sta in `audit_logs`: si scrive solo nel log dell'applicazione (TODO in `InventoryService.adjustCredits`).
+ 
++### Statistiche: comportamento già implementato (API-53, #123)
++
++`GET /admin/stats` (solo ADMIN) restituisce i numeri chiave per il marketing. Le classi stanno in `common/stats/` (`StatsService`, `AdminStatsResponse`, `InvalidStatsPeriodException`); il controller è `admin/controller/AdminStatsController`. Le scelte sono del 30 novembre.
++
++- **Periodo** facoltativo: `from` (incluso) e `to` (escluso), istanti ISO-8601 in UTC, come in `GET /admin/audit-logs`. Con un periodo ogni numero conta solo quello che è nato nel periodo: utenti registrati, pacchetti aperti, partite create. Senza periodo conta tutto. La risposta ripete `from` e `to` (`null` se mancano).
++- **`users`**: solo i giocatori (ruolo `USER`), gli admin non contano. `total` sono i registrati nel periodo; `enabled` e `verified` sono quanti di loro oggi hanno l'account attivo e l'email confermata.
++- **`packOpenings`**: righe di `pack_openings`. `byPack` elenca ogni pacchetto, anche disattivato o mai aperto (con `0`), in ordine di id; `total` è la somma.
++- **`battles`**: solo le partite con un risultato. Una partita la cui simulazione è fallita e aspetta `POST /battles/{id}/retry` non conta finché non finisce. `total`, `friendly` e `ranked`.
++- Tre query di aggregazione (`UserRepository.countByRole`, `PackOpeningRepository.countByPack`, `BattleRepository.countPlayedByMode`) in una transazione di sola lettura.
++
++| Caso | HTTP | `code` |
++|---|---|---|
++| `from` dopo `to` | `400` | `STATS_PERIOD_INVALID` |
++| data che non è un istante ISO-8601 | `400` | |
++
+ ## Audit — `audit_logs`
+ 
+ Ogni azione del backoffice salva una riga:
+diff --git a/reversky-api/docs/test/test.md b/reversky-api/docs/test/test.md
+index 152b4a6..7964835 100644
+--- a/reversky-api/docs/test/test.md
++++ b/reversky-api/docs/test/test.md
+@@ -118,6 +118,7 @@ Obbligatorio:
+ - [x] sfide: stati dell'invito, mazzo non più valido, engine non disponibile, retry con lo stesso seed, retry sovrapposti che non assegnano due volte Elo e crediti. Le amichevoli sono coperte (`BattleInviteControllerIT`, `BattleControllerIT`, `FriendlyBattleFlowIT`, compresi i retry sovrapposti), e così l'abbinamento delle classificate (`MatchmakingServiceIT`, API-49: sfidante, finestra, mazzo non più valido, anti-boosting, `SKIP LOCKED` e abbinamenti in parallelo) l'Elo (`RankedBattleFlowIT` e `RankingServiceTest`, API-50) e i crediti delle classificate (`RankedBattleFlowIT`, API-45), compresi i retry sovrapposti;
+ - [x] autenticazione: rotazione del refresh token, reset password che invalida i refresh token, account disattivato;
+ - [ ] backoffice: ogni azione scrive in `audit_logs`; arriva con `API-52`. Il registro c'è (`API-51`): `common/audit/AuditServiceIT` controlla la scrittura nella transazione dell'azione (anche il rollback e la chiamata senza transazione), il rifiuto delle chiavi sensibili a ogni profondità, le righe che non cambiano e i filtri; `admin/controller/AdminAuditLogControllerIT` l'endpoint;
++- [x] statistiche del backoffice (`API-53`): `common/stats/StatsServiceIT` controlla i conteggi in un'ora riservata a ogni test (`support/TestStats`), gli admin esclusi, i pacchetti mai aperti, le partite senza risultato, il periodo aperto da un lato e i totali senza periodo; `admin/controller/AdminStatsControllerIT` l'endpoint;
+ - [x] sicurezza: endpoint protetti senza token → `401`, admin con `USER` → `403`, risorse altrui → `404` (`API-58`: la matrice di tutti gli endpoint in `common/security/SecurityMatrixIT`, i token scaduti sugli endpoint pubblici in `PublicEndpointTokenIT`, le risorse altrui nei test di ogni endpoint).
+ 
+ ### Sicurezza (`API-58` #128)
+diff --git a/reversky-api/src/main/java/it/downfall/reversky/api/admin/controller/AdminStatsController.java b/reversky-api/src/main/java/it/downfall/reversky/api/admin/controller/AdminStatsController.java
+new file mode 100644
+index 0000000..7da42aa
+--- /dev/null
++++ b/reversky-api/src/main/java/it/downfall/reversky/api/admin/controller/AdminStatsController.java
+@@ -0,0 +1,50 @@
++package it.downfall.reversky.api.admin.controller;
++
++import java.time.Instant;
++
++import org.springframework.http.ResponseEntity;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RequestParam;
++import org.springframework.web.bind.annotation.RestController;
++
++import io.swagger.v3.oas.annotations.Operation;
++import io.swagger.v3.oas.annotations.Parameter;
++import io.swagger.v3.oas.annotations.responses.ApiResponse;
++import io.swagger.v3.oas.annotations.security.SecurityRequirement;
++import io.swagger.v3.oas.annotations.tags.Tag;
++import it.downfall.reversky.api.common.config.OpenApiConfig;
++import it.downfall.reversky.api.common.stats.AdminStatsResponse;
++import it.downfall.reversky.api.common.stats.StatsService;
++import lombok.RequiredArgsConstructor;
++
++/**
++ * Numeri chiave del backoffice per il marketing (docs/backoffice, "Statistiche", API-53).
++ * <p>
++ * Solo ADMIN: lo garantisce SecurityConfig con la regola su /api/v1/admin/**.
++ */
++@Tag(name = "Admin: stats", description = "Key figures for marketing")
++@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
++@RestController
++@RequestMapping("/api/v1/admin/stats")
++@RequiredArgsConstructor
++public class AdminStatsController {
++
++	private final StatsService statsService;
++
++	@Operation(summary = "Get the key figures", description = "Returns players, packs opened and battles played. "
++		+ "With a period, each figure counts only what was created inside it: players registered, packs opened, "
++		+ "battles played. Without one, everything since launch. Admin accounts and battles still waiting for a "
++		+ "successful simulation are not counted. Write from and to as ISO-8601 instants in UTC, e.g. "
++		+ "2026-11-01T00:00:00Z.")
++	@ApiResponse(responseCode = "200", description = "Figures returned")
++	@ApiResponse(responseCode = "400", description = "A date is not valid, or from is after to (STATS_PERIOD_INVALID)")
++	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
++	@ApiResponse(responseCode = "403", description = "Not an admin")
++	@GetMapping
++	public ResponseEntity<AdminStatsResponse> get(
++			@Parameter(description = "Count from this instant (included)", example = "2026-11-01T00:00:00Z") @RequestParam(required = false) Instant from,
++			@Parameter(description = "Count before this instant (excluded)", example = "2026-12-01T00:00:00Z") @RequestParam(required = false) Instant to) {
++		return ResponseEntity.ok(statsService.get(from, to));
++	}
++}
+diff --git a/reversky-api/src/main/java/it/downfall/reversky/api/battle/repository/BattleModeCount.java b/reversky-api/src/main/java/it/downfall/reversky/api/battle/repository/BattleModeCount.java
+new file mode 100644
+index 0000000..ef746f2
+--- /dev/null
++++ b/reversky-api/src/main/java/it/downfall/reversky/api/battle/repository/BattleModeCount.java
+@@ -0,0 +1,9 @@
++package it.downfall.reversky.api.battle.repository;
++
++import it.downfall.reversky.api.battle.entity.BattleMode;
++
++/**
++ * Partite giocate (con un risultato) in una modalità, per GET /admin/stats (API-53).
++ */
++public record BattleModeCount(BattleMode mode, Long count) {
++}
+diff --git a/reversky-api/src/main/java/it/downfall/reversky/api/battle/repository/BattleRepository.java b/reversky-api/src/main/java/it/downfall/reversky/api/battle/repository/BattleRepository.java
+index e83382e..1fe8f82 100644
+--- a/reversky-api/src/main/java/it/downfall/reversky/api/battle/repository/BattleRepository.java
++++ b/reversky-api/src/main/java/it/downfall/reversky/api/battle/repository/BattleRepository.java
+@@ -1,5 +1,7 @@
+ package it.downfall.reversky.api.battle.repository;
+ 
++import java.time.Instant;
++import java.util.List;
+ import java.util.Optional;
+ import java.util.UUID;
+ 
+@@ -46,4 +48,21 @@ public interface BattleRepository extends JpaRepository<Battle, UUID> {
+ 		countQuery = "select count(b) from Battle b where (b.challengerId = :userId or b.opponentId = :userId) and b.mode = :mode")
+ 	public Page<BattleHistoryRow> findHistoryByMode(@Param("userId") Integer userId, @Param("mode") BattleMode mode,
+ 			Pageable pageable);
++
++	/**
++	 * Partite giocate nel periodo per modalità, per GET /admin/stats (API-53). Conta solo quelle con un risultato: una
++	 * simulazione fallita in attesa del retry non è ancora giocata. Una modalità senza partite non compare.
++	 *
++	 * @param from incluso
++	 * @param to   escluso
++	 */
++	@Query("""
++			select new it.downfall.reversky.api.battle.repository.BattleModeCount(b.mode, count(b))
++			from Battle b
++			where b.result is not null
++				and b.createdAt >= :from
++				and b.createdAt < :to
++			group by b.mode
++			""")
++	public List<BattleModeCount> countPlayedByMode(@Param("from") Instant from, @Param("to") Instant to);
+ }
+diff --git a/reversky-api/src/main/java/it/downfall/reversky/api/common/stats/AdminStatsResponse.java b/reversky-api/src/main/java/it/downfall/reversky/api/common/stats/AdminStatsResponse.java
+new file mode 100644
+index 0000000..9f646c9
+--- /dev/null
++++ b/reversky-api/src/main/java/it/downfall/reversky/api/common/stats/AdminStatsResponse.java
+@@ -0,0 +1,91 @@
++package it.downfall.reversky.api.common.stats;
++
++import java.time.Instant;
++import java.util.List;
++
++import io.swagger.v3.oas.annotations.media.Schema;
++
++/**
++ * Numeri chiave del backoffice in GET /admin/stats (API-53). Con un periodo, ogni numero conta solo quello che è
++ * nato nel periodo: utenti registrati, pacchetti aperti e partite create.
++ *
++ * @param from incluso, null se la richiesta non lo indica
++ * @param to   escluso, null se la richiesta non lo indica
++ */
++public record AdminStatsResponse(
++
++	@Schema(example = "2026-11-01T00:00:00Z", nullable = true, description = "Start of the period (included), null = since launch")
++	Instant from,
++
++	@Schema(example = "2026-12-01T00:00:00Z", nullable = true, description = "End of the period (excluded), null = up to now")
++	Instant to,
++
++	UserStats users,
++
++	PackOpeningStats packOpenings,
++
++	BattleCounts battles
++) {
++
++	/**
++	 * Giocatori (ruolo USER) registrati nel periodo; gli admin non contano.
++	 *
++	 * @param enabled  quanti hanno l'account attivo oggi
++	 * @param verified quanti hanno confermato l'email oggi
++	 */
++	public record UserStats(
++
++		@Schema(example = "120", description = "Players registered in the period (admins excluded)")
++		long total,
++
++		@Schema(example = "117", description = "Of those, accounts currently enabled")
++		long enabled,
++
++		@Schema(example = "98", description = "Of those, accounts with a confirmed email")
++		long verified
++	) {
++	}
++
++	/**
++	 * Pacchetti aperti nel periodo (da {@code pack_openings}).
++	 *
++	 * @param byPack ogni pacchetto, anche disattivato o mai aperto, in ordine di id
++	 */
++	public record PackOpeningStats(
++
++		@Schema(example = "340", description = "Packs opened in the period")
++		long total,
++
++		@Schema(description = "Openings of every pack, inactive and never opened ones included, by pack id")
++		List<PackOpeningCount> byPack
++	) {
++	}
++
++	/** Aperture di un pacchetto nel periodo. */
++	public record PackOpeningCount(
++
++		@Schema(example = "1")
++		Integer packId,
++
++		@Schema(example = "Base pack")
++		String name,
++
++		@Schema(example = "340")
++		long count
++	) {
++	}
++
++	/** Partite giocate nel periodo: solo quelle con un risultato, non quelle in attesa di un retry. */
++	public record BattleCounts(
++
++		@Schema(example = "75", description = "Battles with a result in the period")
++		long total,
++
++		@Schema(example = "50")
++		long friendly,
++
++		@Schema(example = "25")
++		long ranked
++	) {
++	}
++}
+diff --git a/reversky-api/src/main/java/it/downfall/reversky/api/common/stats/InvalidStatsPeriodException.java b/reversky-api/src/main/java/it/downfall/reversky/api/common/stats/InvalidStatsPeriodException.java
+new file mode 100644
+index 0000000..d53aa3f
+--- /dev/null
++++ b/reversky-api/src/main/java/it/downfall/reversky/api/common/stats/InvalidStatsPeriodException.java
+@@ -0,0 +1,14 @@
++package it.downfall.reversky.api.common.stats;
++
++import it.downfall.reversky.api.common.exception.BusinessException;
++
++/**
++ * Periodo di GET /admin/stats con {@code from} dopo {@code to}: 400 con un codice proprio, come
++ * {@code InvalidAuditPeriodException}.
++ */
++public class InvalidStatsPeriodException extends BusinessException {
++
++	public InvalidStatsPeriodException() {
++		super(Category.INVALID_REQUEST, "STATS_PERIOD_INVALID", "Invalid period", "'from' must not be after 'to'");
++	}
++}
+diff --git a/reversky-api/src/main/java/it/downfall/reversky/api/common/stats/StatsService.java b/reversky-api/src/main/java/it/downfall/reversky/api/common/stats/StatsService.java
+new file mode 100644
+index 0000000..5aad79a
+--- /dev/null
++++ b/reversky-api/src/main/java/it/downfall/reversky/api/common/stats/StatsService.java
+@@ -0,0 +1,82 @@
++package it.downfall.reversky.api.common.stats;
++
++import java.time.Instant;
++import java.util.List;
++
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import it.downfall.reversky.api.battle.repository.BattleModeCount;
++import it.downfall.reversky.api.battle.repository.BattleRepository;
++import it.downfall.reversky.api.common.stats.AdminStatsResponse.BattleCounts;
++import it.downfall.reversky.api.common.stats.AdminStatsResponse.PackOpeningCount;
++import it.downfall.reversky.api.common.stats.AdminStatsResponse.PackOpeningStats;
++import it.downfall.reversky.api.common.stats.AdminStatsResponse.UserStats;
++import it.downfall.reversky.api.pack.repository.PackOpeningRepository;
++import it.downfall.reversky.api.user.entity.Role;
++import it.downfall.reversky.api.user.repository.PlayerCounts;
++import it.downfall.reversky.api.user.repository.UserRepository;
++import lombok.RequiredArgsConstructor;
++
++/**
++ * Numeri chiave del backoffice per il marketing (docs/backoffice, "Statistiche", API-53).
++ * <p>
++ * Solo conteggi: tre query di aggregazione, una per tabella, nella stessa transazione di sola lettura.
++ */
++@Service
++@RequiredArgsConstructor
++public class StatsService {
++
++	// Estremi usati quando la richiesta non indica from o to: prima e dopo qualsiasi riga del database
++	private static final Instant NO_START = Instant.EPOCH;
++	private static final Instant NO_END = Instant.parse("9999-01-01T00:00:00Z");
++
++	private final UserRepository userRepository;
++	private final PackOpeningRepository packOpeningRepository;
++	private final BattleRepository battleRepository;
++
++	/**
++	 * @param from incluso, null = dall'inizio
++	 * @param to   escluso, null = fino a ora
++	 * @throws InvalidStatsPeriodException se {@code from} è dopo {@code to}
++	 */
++	@Transactional(readOnly = true)
++	public AdminStatsResponse get(Instant from, Instant to) {
++		if (from != null && to != null && from.isAfter(to)) {
++			throw new InvalidStatsPeriodException();
++		}
++
++		// Le query ricevono sempre due estremi: PostgreSQL non sa il tipo di un parametro null in ":from is null"
++		Instant start = from != null ? from : NO_START;
++		Instant end = to != null ? to : NO_END;
++
++		return new AdminStatsResponse(from, to, users(start, end), packOpenings(start, end), battles(start, end));
++	}
++
++	private UserStats users(Instant from, Instant to) {
++		PlayerCounts counts = userRepository.countByRole(Role.USER, from, to);
++		return new UserStats(counts.total(), counts.enabled(), counts.verified());
++	}
++
++	private PackOpeningStats packOpenings(Instant from, Instant to) {
++		List<PackOpeningCount> byPack = packOpeningRepository.countByPack(from, to).stream()
++			.map(row -> new PackOpeningCount(row.packId(), row.name(), row.count()))
++			.toList();
++
++		// Ogni apertura ha il suo pacchetto, quindi il totale è la somma delle righe
++		long total = byPack.stream().mapToLong(PackOpeningCount::count).sum();
++		return new PackOpeningStats(total, byPack);
++	}
++
++	private BattleCounts battles(Instant from, Instant to) {
++		long friendly = 0;
++		long ranked = 0;
++		for (BattleModeCount row : battleRepository.countPlayedByMode(from, to)) {
++			switch (row.mode()) {
++				case FRIENDLY -> friendly = row.count();
++				case RANKED -> ranked = row.count();
++			}
++		}
++		return new BattleCounts(friendly + ranked, friendly, ranked);
++	}
++}
+diff --git a/reversky-api/src/main/java/it/downfall/reversky/api/pack/repository/PackOpeningCount.java b/reversky-api/src/main/java/it/downfall/reversky/api/pack/repository/PackOpeningCount.java
+new file mode 100644
+index 0000000..460f26b
+--- /dev/null
++++ b/reversky-api/src/main/java/it/downfall/reversky/api/pack/repository/PackOpeningCount.java
+@@ -0,0 +1,7 @@
++package it.downfall.reversky.api.pack.repository;
++
++/**
++ * Aperture di un pacchetto nel periodo, per GET /admin/stats (API-53). Ci sono anche i pacchetti mai aperti, con 0.
++ */
++public record PackOpeningCount(Integer packId, String name, Long count) {
++}
+diff --git a/reversky-api/src/main/java/it/downfall/reversky/api/pack/repository/PackOpeningRepository.java b/reversky-api/src/main/java/it/downfall/reversky/api/pack/repository/PackOpeningRepository.java
+index 30710b3..f04eb0c 100644
+--- a/reversky-api/src/main/java/it/downfall/reversky/api/pack/repository/PackOpeningRepository.java
++++ b/reversky-api/src/main/java/it/downfall/reversky/api/pack/repository/PackOpeningRepository.java
+@@ -1,8 +1,11 @@
+ package it.downfall.reversky.api.pack.repository;
+ 
++import java.time.Instant;
+ import java.util.List;
+ 
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.Query;
++import org.springframework.data.repository.query.Param;
+ 
+ import it.downfall.reversky.api.pack.entity.PackOpening;
+ 
+@@ -13,4 +16,23 @@ public interface PackOpeningRepository extends JpaRepository<PackOpening, Intege
+ 
+ 	/** Aperture dell'utente dalla più vecchia (usato dai test). */
+ 	public List<PackOpening> findAllByUserIdOrderByIdAsc(Integer userId);
++
++	/**
++	 * Aperture nel periodo per ogni pacchetto, anche disattivato o mai aperto (con 0), in ordine di id, per
++	 * GET /admin/stats (API-53). Il filtro sul periodo sta nella {@code on}, così il pacchetto resta anche senza
++	 * aperture.
++	 *
++	 * @param from incluso
++	 * @param to   escluso
++	 */
++	@Query("""
++			select new it.downfall.reversky.api.pack.repository.PackOpeningCount(p.id, p.name, count(o.id))
++			from Pack p
++			left join PackOpening o on o.packId = p.id
++				and o.createdAt >= :from
++				and o.createdAt < :to
++			group by p.id, p.name
++			order by p.id
++			""")
++	public List<PackOpeningCount> countByPack(@Param("from") Instant from, @Param("to") Instant to);
+ }
+diff --git a/reversky-api/src/main/java/it/downfall/reversky/api/user/repository/PlayerCounts.java b/reversky-api/src/main/java/it/downfall/reversky/api/user/repository/PlayerCounts.java
+new file mode 100644
+index 0000000..835aa26
+--- /dev/null
++++ b/reversky-api/src/main/java/it/downfall/reversky/api/user/repository/PlayerCounts.java
+@@ -0,0 +1,11 @@
++package it.downfall.reversky.api.user.repository;
++
++/**
++ * Conteggi dei giocatori (ruolo USER) per GET /admin/stats (API-53).
++ *
++ * @param total    giocatori registrati nel periodo
++ * @param enabled  quanti di loro hanno l'account attivo
++ * @param verified quanti di loro hanno confermato l'email
++ */
++public record PlayerCounts(Long total, Long enabled, Long verified) {
++}
+diff --git a/reversky-api/src/main/java/it/downfall/reversky/api/user/repository/UserRepository.java b/reversky-api/src/main/java/it/downfall/reversky/api/user/repository/UserRepository.java
+index 29f5f90..139404a 100644
+--- a/reversky-api/src/main/java/it/downfall/reversky/api/user/repository/UserRepository.java
++++ b/reversky-api/src/main/java/it/downfall/reversky/api/user/repository/UserRepository.java
+@@ -1,5 +1,6 @@
+ package it.downfall.reversky.api.user.repository;
+ 
++import java.time.Instant;
+ import java.util.Optional;
+ 
+ import org.springframework.data.domain.Page;
+@@ -8,6 +9,8 @@ import org.springframework.data.jpa.domain.Specification;
+ import org.springframework.data.jpa.repository.EntityGraph;
+ import org.springframework.data.jpa.repository.JpaRepository;
+ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
++import org.springframework.data.jpa.repository.Query;
++import org.springframework.data.repository.query.Param;
+ 
+ import it.downfall.reversky.api.user.entity.User;
+ 
+@@ -33,4 +36,22 @@ public interface UserRepository extends JpaRepository<User, Integer>, JpaSpecifi
+ 
+ 	// Controlla che un utente esista dalla sua email.
+ 	boolean existsByEmail(String email);
++
++	/**
++	 * Utenti con quel ruolo registrati nel periodo, per GET /admin/stats (API-53).
++	 *
++	 * @param from incluso
++	 * @param to   escluso
++	 */
++	@Query("""
++			select new it.downfall.reversky.api.user.repository.PlayerCounts(
++				count(u),
++				coalesce(sum(case when u.enabled = true then 1L else 0L end), 0L),
++				coalesce(sum(case when u.emailVerifiedAt is not null then 1L else 0L end), 0L))
++			from User u
++			where u.role.name = :role
++				and u.createdAt >= :from
++				and u.createdAt < :to
++			""")
++	PlayerCounts countByRole(@Param("role") String role, @Param("from") Instant from, @Param("to") Instant to);
+ }
+\ No newline at end of file
+diff --git a/reversky-api/src/test/java/it/downfall/reversky/api/admin/controller/AdminStatsControllerIT.java b/reversky-api/src/test/java/it/downfall/reversky/api/admin/controller/AdminStatsControllerIT.java
+new file mode 100644
+index 0000000..65021d9
+--- /dev/null
++++ b/reversky-api/src/test/java/it/downfall/reversky/api/admin/controller/AdminStatsControllerIT.java
+@@ -0,0 +1,136 @@
++package it.downfall.reversky.api.admin.controller;
++
++import static org.hamcrest.Matchers.nullValue;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++import java.time.Instant;
++import java.time.temporal.ChronoUnit;
++
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
++import org.springframework.context.annotation.Import;
++import org.springframework.http.HttpHeaders;
++import org.springframework.jdbc.core.JdbcTemplate;
++import org.springframework.test.context.bean.override.mockito.MockitoBean;
++import org.springframework.test.web.servlet.MockMvc;
++import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
++
++import it.downfall.reversky.api.TestcontainersConfiguration;
++import it.downfall.reversky.api.common.mail.EmailSender;
++import it.downfall.reversky.api.common.security.JwtService;
++import it.downfall.reversky.api.support.TestStats;
++import it.downfall.reversky.api.support.TestUsers;
++import it.downfall.reversky.api.user.entity.User;
++
++/**
++ * {@link AdminStatsController} via HTTP, con i filtri di Spring Security attivi (API-53).
++ */
++@Import({TestcontainersConfiguration.class, TestUsers.class})
++@SpringBootTest
++@AutoConfigureMockMvc
++class AdminStatsControllerIT {
++
++	private static final String BASE_PATH = "/api/v1/admin/stats";
++
++	@Autowired
++	private MockMvc mockMvc;
++
++	@Autowired
++	private JwtService jwtService;
++
++	@Autowired
++	private TestUsers testUsers;
++
++	@Autowired
++	private JdbcTemplate jdbcTemplate;
++
++	// Non serve al test: con la stessa configurazione degli altri ControllerIT, Spring riusa il contesto già avviato
++	@MockitoBean
++	private EmailSender emailSender;
++
++	@Test
++	@DisplayName("A USER cannot read the stats")
++	void get_userRole_returns403() throws Exception {
++		// Act + Assert
++		mockMvc.perform(as(testUsers.create(), get(BASE_PATH)))
++			.andExpect(status().isForbidden())
++			.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
++	}
++
++	@Test
++	@DisplayName("Without a token the stats are 401")
++	void get_noToken_returns401() throws Exception {
++		// Act + Assert
++		mockMvc.perform(get(BASE_PATH))
++			.andExpect(status().isUnauthorized());
++	}
++
++	@Test
++	@DisplayName("An admin reads the figures of a period")
++	void get_period_returnsFigures() throws Exception {
++		// Arrange
++		TestStats testStats = new TestStats(testUsers, jdbcTemplate);
++		Instant from = TestStats.newWindow();
++		Instant to = from.plus(1, ChronoUnit.HOURS);
++		testStats.player(from);
++		Integer packId = testStats.pack();
++		testStats.opening(packId, from);
++		testStats.ranked(true, from);
++
++		// Act + Assert
++		mockMvc.perform(as(testUsers.createAdmin(), get(BASE_PATH))
++				.param("from", from.toString()).param("to", to.toString()))
++			.andExpect(status().isOk())
++			.andExpect(jsonPath("$.from").value(from.toString()))
++			.andExpect(jsonPath("$.to").value(to.toString()))
++			.andExpect(jsonPath("$.users.total").value(1))
++			.andExpect(jsonPath("$.users.enabled").value(1))
++			.andExpect(jsonPath("$.users.verified").value(0))
++			.andExpect(jsonPath("$.packOpenings.total").value(1))
++			.andExpect(jsonPath("$.packOpenings.byPack[?(@.packId == " + packId + ")].count").value(1))
++			.andExpect(jsonPath("$.packOpenings.byPack[?(@.packId == " + packId + ")].name").isNotEmpty())
++			.andExpect(jsonPath("$.battles.total").value(1))
++			.andExpect(jsonPath("$.battles.friendly").value(0))
++			.andExpect(jsonPath("$.battles.ranked").value(1));
++	}
++
++	@Test
++	@DisplayName("Without a period from and to are null")
++	void get_noPeriod_returnsNullBounds() throws Exception {
++		// Act + Assert
++		mockMvc.perform(as(testUsers.createAdmin(), get(BASE_PATH)))
++			.andExpect(status().isOk())
++			.andExpect(jsonPath("$.from").value(nullValue()))
++			.andExpect(jsonPath("$.to").value(nullValue()))
++			.andExpect(jsonPath("$.users.total").isNumber())
++			.andExpect(jsonPath("$.packOpenings.byPack").isArray())
++			.andExpect(jsonPath("$.battles.total").isNumber());
++	}
++
++	@Test
++	@DisplayName("'from' after 'to' is 400 STATS_PERIOD_INVALID")
++	void get_fromAfterTo_returns400() throws Exception {
++		// Act + Assert
++		mockMvc.perform(as(testUsers.createAdmin(), get(BASE_PATH))
++				.param("from", "2026-12-01T00:00:00Z").param("to", "2026-11-30T00:00:00Z"))
++			.andExpect(status().isBadRequest())
++			.andExpect(jsonPath("$.code").value("STATS_PERIOD_INVALID"));
++	}
++
++	@Test
++	@DisplayName("A date that is not an ISO-8601 instant is 400")
++	void get_invalidInstant_returns400() throws Exception {
++		// Act + Assert
++		mockMvc.perform(as(testUsers.createAdmin(), get(BASE_PATH)).param("to", "tomorrow"))
++			.andExpect(status().isBadRequest());
++	}
++
++	private MockHttpServletRequestBuilder as(User user, MockHttpServletRequestBuilder request) {
++		return request.header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtService.createAccessToken(user));
++	}
++}
+diff --git a/reversky-api/src/test/java/it/downfall/reversky/api/common/security/SecurityMatrixIT.java b/reversky-api/src/test/java/it/downfall/reversky/api/common/security/SecurityMatrixIT.java
+index c141e99..504065e 100644
+--- a/reversky-api/src/test/java/it/downfall/reversky/api/common/security/SecurityMatrixIT.java
++++ b/reversky-api/src/test/java/it/downfall/reversky/api/common/security/SecurityMatrixIT.java
+@@ -158,7 +158,7 @@ class SecurityMatrixIT {
+ 			admin(HttpMethod.PUT, "/admin/tags/{id}"),
+ 			admin(HttpMethod.GET, "/admin/rule-sets"), admin(HttpMethod.POST, "/admin/rule-sets"),
+ 			admin(HttpMethod.PUT, "/admin/rule-sets/{id}"), admin(HttpMethod.POST, "/admin/rule-sets/{id}/activate"),
+-			admin(HttpMethod.GET, "/admin/audit-logs"));
++			admin(HttpMethod.GET, "/admin/audit-logs"), admin(HttpMethod.GET, "/admin/stats"));
+ 	}
+ 
+ 	@ParameterizedTest(name = "{0}")
+diff --git a/reversky-api/src/test/java/it/downfall/reversky/api/common/stats/StatsServiceIT.java b/reversky-api/src/test/java/it/downfall/reversky/api/common/stats/StatsServiceIT.java
+new file mode 100644
+index 0000000..47517b0
+--- /dev/null
++++ b/reversky-api/src/test/java/it/downfall/reversky/api/common/stats/StatsServiceIT.java
+@@ -0,0 +1,204 @@
++package it.downfall.reversky.api.common.stats;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++import static org.assertj.core.api.Assertions.tuple;
++
++import java.time.Instant;
++import java.time.temporal.ChronoUnit;
++
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
++import org.springframework.context.annotation.Import;
++import org.springframework.jdbc.core.JdbcTemplate;
++import org.springframework.test.context.bean.override.mockito.MockitoBean;
++
++import it.downfall.reversky.api.TestcontainersConfiguration;
++import it.downfall.reversky.api.common.mail.EmailSender;
++import it.downfall.reversky.api.common.stats.AdminStatsResponse.PackOpeningCount;
++import it.downfall.reversky.api.support.TestStats;
++import it.downfall.reversky.api.support.TestUsers;
++import it.downfall.reversky.api.user.entity.User;
++
++/**
++ * {@link StatsService} con il database vero (API-53). Ogni test scrive le sue righe in un'ora sua
++ * ({@link TestStats#newWindow()}) e chiede le statistiche di quell'ora, così non conta i dati degli altri test.
++ */
++@Import({TestcontainersConfiguration.class, TestUsers.class})
++@SpringBootTest
++@AutoConfigureMockMvc
++class StatsServiceIT {
++
++	@Autowired
++	private StatsService statsService;
++
++	@Autowired
++	private TestUsers testUsers;
++
++	@Autowired
++	private JdbcTemplate jdbcTemplate;
++
++	// Non serve al test: con la stessa configurazione degli altri IT, Spring riusa il contesto già avviato
++	@MockitoBean
++	private EmailSender emailSender;
++
++	private TestStats testStats;
++	private Instant from;
++	private Instant to;
++
++	@BeforeEach
++	void setUp() {
++		testStats = new TestStats(testUsers, jdbcTemplate);
++		from = TestStats.newWindow();
++		to = from.plus(1, ChronoUnit.HOURS);
++	}
++
++	@Test
++	@DisplayName("Users count only players registered in the period, with enabled and verified among them")
++	void get_users_countsPlayersInPeriod() {
++		// Arrange: tre giocatori nel periodo (uno disattivato, uno verificato), un admin nel periodo, uno fuori
++		testStats.player(from);
++		testUsers.disable(testStats.player(from.plus(10, ChronoUnit.MINUTES)));
++		User verified = testStats.player(to.minusNanos(1_000));
++		testUsers.markEmailVerified(verified);
++		testStats.admin(from.plus(5, ChronoUnit.MINUTES));
++		testStats.player(to);
++
++		// Act
++		AdminStatsResponse stats = statsService.get(from, to);
++
++		// Assert
++		assertThat(stats.users().total()).isEqualTo(3);
++		assertThat(stats.users().enabled()).isEqualTo(2);
++		assertThat(stats.users().verified()).isEqualTo(1);
++	}
++
++	@Test
++	@DisplayName("Pack openings are counted per pack, never-opened packs included with 0")
++	void get_packOpenings_countedPerPackWithZeros() {
++		// Arrange: due aperture del primo pacchetto nel periodo e una fuori; il secondo mai aperto
++		Integer opened = testStats.pack();
++		Integer neverOpened = testStats.pack();
++		testStats.opening(opened, from);
++		testStats.opening(opened, from.plus(30, ChronoUnit.MINUTES));
++		testStats.opening(opened, from.minusNanos(1_000));
++
++		// Act
++		AdminStatsResponse stats = statsService.get(from, to);
++
++		// Assert
++		assertThat(stats.packOpenings().total()).isEqualTo(2);
++		assertThat(stats.packOpenings().byPack())
++			.extracting(PackOpeningCount::packId, PackOpeningCount::count)
++			.contains(tuple(opened, 2L), tuple(neverOpened, 0L));
++		assertThat(stats.packOpenings().byPack()).extracting(PackOpeningCount::packId).isSorted();
++		assertThat(stats.packOpenings().byPack()).extracting(PackOpeningCount::name).doesNotContainNull();
++	}
++
++	@Test
++	@DisplayName("Battles count only those with a result, split by mode")
++	void get_battles_countOnlyPlayedByMode() {
++		// Arrange: due amichevoli e una classificata giocate, una classificata e un'amichevole in attesa del retry,
++		// un'amichevole giocata fuori dal periodo
++		testStats.friendly(true, from);
++		testStats.friendly(true, from.plus(20, ChronoUnit.MINUTES));
++		testStats.ranked(true, from.plus(40, ChronoUnit.MINUTES));
++		testStats.ranked(false, from.plus(50, ChronoUnit.MINUTES));
++		testStats.friendly(false, from.plus(55, ChronoUnit.MINUTES));
++		testStats.friendly(true, to);
++
++		// Act
++		AdminStatsResponse stats = statsService.get(from, to);
++
++		// Assert
++		assertThat(stats.battles().total()).isEqualTo(3);
++		assertThat(stats.battles().friendly()).isEqualTo(2);
++		assertThat(stats.battles().ranked()).isEqualTo(1);
++	}
++
++	@Test
++	@DisplayName("A period with no data gives zeros, and the period is echoed back")
++	void get_emptyPeriod_returnsZeros() {
++		// Act
++		AdminStatsResponse stats = statsService.get(from, to);
++
++		// Assert
++		assertThat(stats.from()).isEqualTo(from);
++		assertThat(stats.to()).isEqualTo(to);
++		assertThat(stats.users().total()).isZero();
++		assertThat(stats.users().enabled()).isZero();
++		assertThat(stats.users().verified()).isZero();
++		assertThat(stats.packOpenings().total()).isZero();
++		assertThat(stats.packOpenings().byPack()).isNotEmpty().allSatisfy(row -> assertThat(row.count()).isZero());
++		assertThat(stats.battles().total()).isZero();
++	}
++
++	@Test
++	@DisplayName("from equal to to is an empty period, not an error")
++	void get_fromEqualsTo_returnsZeros() {
++		// Arrange
++		testStats.player(from);
++
++		// Act
++		AdminStatsResponse stats = statsService.get(from, from);
++
++		// Assert
++		assertThat(stats.users().total()).isZero();
++	}
++
++	@Test
++	@DisplayName("Only from or only to leaves the other side open")
++	void get_openEndedPeriod_countsFromOrUntil() {
++		// Arrange: un giocatore nel periodo; dopo 'to' ci sono già i dati degli altri test, creati adesso
++		testStats.player(from);
++
++		// Act
++		long untilTo = statsService.get(null, to).users().total();
++		long sinceFrom = statsService.get(from, null).users().total();
++
++		// Assert: il giocatore del periodo c'è in entrambi
++		assertThat(untilTo).isGreaterThanOrEqualTo(1);
++		assertThat(sinceFrom).isGreaterThanOrEqualTo(1);
++		assertThat(statsService.get(to, null).users().total()).isEqualTo(sinceFrom - 1);
++	}
++
++	@Test
++	@DisplayName("Without a period, every figure matches a direct count of the whole table")
++	void get_noPeriod_matchesWholeTables() {
++		// Arrange
++		testStats.player(from);
++		testStats.friendly(true, from);
++		testStats.opening(testStats.pack(), from);
++
++		// Act
++		AdminStatsResponse stats = statsService.get(null, null);
++
++		// Assert
++		assertThat(stats.from()).isNull();
++		assertThat(stats.to()).isNull();
++		assertThat(stats.users().total()).isEqualTo(count(
++			"SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id WHERE r.name = 'USER'"));
++		assertThat(stats.packOpenings().total()).isEqualTo(count("SELECT COUNT(*) FROM pack_openings"));
++		assertThat(stats.packOpenings().byPack()).hasSize((int) count("SELECT COUNT(*) FROM packs"));
++		assertThat(stats.battles().total()).isEqualTo(count("SELECT COUNT(*) FROM battles WHERE result IS NOT NULL"));
++		assertThat(stats.battles().ranked()).isEqualTo(
++			count("SELECT COUNT(*) FROM battles WHERE result IS NOT NULL AND mode = 'RANKED'"));
++	}
++
++	@Test
++	@DisplayName("from after to is refused with InvalidStatsPeriodException")
++	void get_fromAfterTo_throws() {
++		// Act + Assert
++		assertThatThrownBy(() -> statsService.get(to, from))
++			.isInstanceOf(InvalidStatsPeriodException.class)
++			.extracting("code").isEqualTo("STATS_PERIOD_INVALID");
++	}
++
++	private long count(String sql) {
++		return jdbcTemplate.queryForObject(sql, Long.class);
++	}
++}
+diff --git a/reversky-api/src/test/java/it/downfall/reversky/api/support/TestStats.java b/reversky-api/src/test/java/it/downfall/reversky/api/support/TestStats.java
+new file mode 100644
+index 0000000..dabceed
+--- /dev/null
++++ b/reversky-api/src/test/java/it/downfall/reversky/api/support/TestStats.java
+@@ -0,0 +1,114 @@
++package it.downfall.reversky.api.support;
++
++import java.sql.Timestamp;
++import java.time.Instant;
++import java.time.temporal.ChronoUnit;
++import java.util.UUID;
++import java.util.concurrent.ThreadLocalRandom;
++import java.util.concurrent.atomic.AtomicLong;
++
++import org.springframework.jdbc.core.JdbcTemplate;
++
++import it.downfall.reversky.api.user.entity.User;
++
++/**
++ * Dati per i test di GET /admin/stats (API-53), con la data di creazione scelta dal test.
++ * <p>
++ * Le statistiche contano tutto il database, che i test condividono. Per non dipendere dagli altri test, ogni test
++ * prende un'ora sua nel passato con {@link #newWindow()} e mette lì le sue righe: nessun altro test scrive in
++ * quell'ora.
++ * <p>
++ * Come {@link TestFriends} non è un {@code @TestComponent}: si crea nel test con
++ * {@code new TestStats(testUsers, jdbcTemplate)}, così Spring riusa lo stesso contesto. Partite, inviti e aperture si
++ * scrivono con SQL perché servono solo le colonne che le statistiche leggono.
++ */
++public class TestStats {
++
++	// Ore dal 2001 in poi, da un punto casuale: due esecuzioni insieme non scelgono la stessa ora
++	private static final Instant BASE = Instant.parse("2001-01-01T00:00:00Z");
++	private static final AtomicLong NEXT_HOUR = new AtomicLong(ThreadLocalRandom.current().nextLong(0, 100_000));
++
++	private final TestUsers testUsers;
++	private final JdbcTemplate jdbcTemplate;
++
++	public TestStats(TestUsers testUsers, JdbcTemplate jdbcTemplate) {
++		this.testUsers = testUsers;
++		this.jdbcTemplate = jdbcTemplate;
++	}
++
++	/** Inizio di un'ora che usa solo il test che la chiede. */
++	public static Instant newWindow() {
++		return BASE.plus(NEXT_HOUR.getAndIncrement(), ChronoUnit.HOURS);
++	}
++
++	/** Giocatore (USER) registrato in quell'istante. */
++	public User player(Instant createdAt) {
++		return registeredAt(testUsers.create(), createdAt);
++	}
++
++	/** Admin registrato in quell'istante. */
++	public User admin(Instant createdAt) {
++		return registeredAt(testUsers.createAdmin(), createdAt);
++	}
++
++	/** Pacchetto nuovo, disattivato. */
++	public Integer pack() {
++		return jdbcTemplate.queryForObject(
++			"INSERT INTO packs (name, cost, image_path) VALUES (?, 100, 'packs/test.webp') RETURNING id",
++			Integer.class, "Stats pack " + TestUsers.uniqueSuffix());
++	}
++
++	/** Apertura del pacchetto in quell'istante, da un giocatore nuovo. */
++	public void opening(Integer packId, Instant createdAt) {
++		User user = testUsers.create();
++		jdbcTemplate.update("INSERT INTO pack_openings (user_id, pack_id, cards, created_at) VALUES (?, ?, '[]'::jsonb, ?)",
++			user.getId(), packId, Timestamp.from(createdAt));
++	}
++
++	/** Amichevole creata in quell'istante, giocata (con un risultato) oppure in attesa del retry. */
++	public void friendly(boolean played, Instant createdAt) {
++		User challenger = testUsers.create();
++		User opponent = testUsers.create();
++
++		Integer deckId = jdbcTemplate.queryForObject("INSERT INTO decks (user_id, name) VALUES (?, ?) RETURNING id",
++			Integer.class, challenger.getId(), "Deck " + TestUsers.uniqueSuffix());
++		UUID inviteId = UUID.randomUUID();
++		jdbcTemplate.update("""
++			INSERT INTO battle_invites (id, challenger_id, challenger_deck_id, opponent_id, status)
++			VALUES (?, ?, ?, ?, 'ACCEPTED')
++			""", inviteId, challenger.getId(), deckId, opponent.getId());
++
++		jdbcTemplate.update("""
++			INSERT INTO battles (id, mode, invite_id, challenger_id, opponent_id, result, rule_set_id,
++				challenger_deck, opponent_deck, battle_stats, rounds_log, created_at)
++			VALUES (?, 'FRIENDLY', ?, ?, ?, CAST(? AS battle_result), ?, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, ?)
++			""", UUID.randomUUID(), inviteId, challenger.getId(), opponent.getId(), played ? "DRAW" : null, ruleSetId(),
++			Timestamp.from(createdAt));
++	}
++
++	/** Classificata creata in quell'istante, giocata (con risultato ed Elo) oppure in attesa del retry. */
++	public void ranked(boolean played, Instant createdAt) {
++		User challenger = testUsers.create();
++		User opponent = testUsers.create();
++		Integer rating = played ? 1000 : null;
++		Integer delta = played ? 0 : null;
++
++		jdbcTemplate.update("""
++			INSERT INTO battles (id, mode, challenger_id, opponent_id, result, rule_set_id,
++				challenger_rating_before, challenger_rating_delta, opponent_rating_before, opponent_rating_delta,
++				challenger_deck, opponent_deck, battle_stats, rounds_log, created_at)
++			VALUES (?, 'RANKED', ?, ?, CAST(? AS battle_result), ?, ?, ?, ?, ?,
++				'{}'::jsonb, '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, ?)
++			""", UUID.randomUUID(), challenger.getId(), opponent.getId(), played ? "DRAW" : null, ruleSetId(),
++			rating, delta, rating, delta, Timestamp.from(createdAt));
++	}
++
++	private User registeredAt(User user, Instant createdAt) {
++		jdbcTemplate.update("UPDATE users SET created_at = ? WHERE id = ?", Timestamp.from(createdAt), user.getId());
++		return user;
++	}
++
++	private Integer ruleSetId() {
++		return jdbcTemplate.queryForObject("SELECT MIN(id) FROM rule_sets", Integer.class);
++	}
++}
