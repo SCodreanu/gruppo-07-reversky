@@ -155,6 +155,21 @@ Un test per **ogni** regola, sia nel caso valido sia al limite:
 - eliminazione di un mazzo → le sue righe di `deck_cards` vengono eliminate;
 - modifica di un mazzo che conserva alcune carte → salvataggio riuscito (si aggiornano le righe esistenti: svuotando e reinserendo, Hibernate esegue gli insert prima dei delete e viola la chiave primaria).
 
+## Mazzo iniziale
+
+Deciso il 30 novembre (Q-14): un mazzo valido costa troppe bustine per un giocatore nuovo (vedi [crediti](../crediti/crediti.md#bilanciamento-delleconomia-30-novembre)), quindi ogni utente sceglie **una volta** una fazione e riceve gratis il suo mazzo iniziale.
+
+| Metodo | URL | Risposta |
+|---|---|---|
+| `GET` | `/starter-decks` | i quattro mazzi iniziali con le carte (`DeckCardResponse`) e `claimedFactionId`: `null` finché l'utente può scegliere, altrimenti la fazione scelta |
+| `POST` | `/starter-decks/{factionId}/claim` | `201` con la fazione e il mazzo creato |
+
+- Le 30 carte entrano nella **collezione** come tutte le altre (si possono scambiare) e si crea un mazzo `Starter: <fazione>`, valido e pronto per le sfide. Tutto in una transazione: l'inventario si blocca per primo, così due richieste insieme si mettono in fila; la chiave primaria di `starter_deck_claims` (`user_id`) è l'ultima garanzia.
+- Errori: fazione senza mazzo iniziale `404 STARTER_DECK_NOT_FOUND`; secondo mazzo iniziale `409 STARTER_DECK_ALREADY_CLAIMED`; un mazzo con lo stesso nome già presente `409 DECK_NAME_ALREADY_USED` (non cambia niente). Il mazzo si crea con i controlli di `POST /decks`: se un rule set nuovo lo rendesse non valido, la scelta torna indietro con `422 DECK_INVALID`.
+- **Contenuto** (`starter_deck_cards`, migrazione `V16`): 20 creature Common e Uncommon della fazione, il suo Terreno e il suo Oggetto, più le stesse 6 Spell (Dissolution, Reverse Bite, Rain Armor, SCP-458 The Bottomless Feast, Reverse Fusion, Echo of the Forgotten) e 2 Hidden (Survival Instinct, Echo Strike), tra le più deboli del loro tipo: un mazzo giocabile, più debole di uno costruito, così le bustine contano ancora. *The Index Maw* e *The Masked Bloom* non ci sono: non hanno ancora l'illustrazione.
+- **Provati con l'engine** il 30 novembre, uno contro l'altro (300 partite per posto, bonus di D-04, 30 punti vita): Wound 50,6%, Invitation 54,1%, Archive 47,4%, Dream 47,9%. Archive e Dream hanno un elenco ritoccato (più DEF e due SCP-049 ad Archive, due The Torii Shadow a Dream) perché con la stessa composizione delle altre restavano al 42–46%. Invitation contro Archive resta al 67,8%, poco sopra la banda 55–65% dei mazzi costruiti.
+- Il contenuto si cambia con una migrazione nuova; nessun endpoint del backoffice per ora.
+
 ## Comportamento già implementato
 
 ### Mazzi: nome, proprietà ed eliminazione (API-26, #96)

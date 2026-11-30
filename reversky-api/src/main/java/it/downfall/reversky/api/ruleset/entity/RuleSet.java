@@ -73,6 +73,10 @@ public class RuleSet {
 	@Column(name = "draw_reward", nullable = false)
 	private Integer drawReward;
 
+	/** Crediti a entrambi i giocatori di ogni classificata completata, oltre a vittoria o pareggio (API-64). */
+	@Column(name = "match_reward", nullable = false)
+	private Integer matchReward;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -102,10 +106,11 @@ public class RuleSet {
 			Integer signupBonus,
 			Integer winReward,
 			Integer drawReward,
+			Integer matchReward,
 			Instant createdAt,
 			Integer createdById) {
 		update(version, startingLifePoints, maxRounds, deckSize, deckCreatures, deckSpells, deckHidden, deckItems,
-			deckTerrains, maxHiddenSurvival, maxHiddenDamage, signupBonus, winReward, drawReward);
+			deckTerrains, maxHiddenSurvival, maxHiddenDamage, signupBonus, winReward, drawReward, matchReward);
 		this.isActive = false;
 		this.createdAt = createdAt;
 		this.createdById = createdById;
@@ -129,7 +134,8 @@ public class RuleSet {
 			Integer maxHiddenDamage,
 			Integer signupBonus,
 			Integer winReward,
-			Integer drawReward) {
+			Integer drawReward,
+			Integer matchReward) {
 		this.version = version;
 		this.startingLifePoints = startingLifePoints;
 		this.maxRounds = maxRounds;
@@ -144,6 +150,7 @@ public class RuleSet {
 		this.signupBonus = signupBonus;
 		this.winReward = winReward;
 		this.drawReward = drawReward;
+		this.matchReward = matchReward;
 	}
 
 	/**

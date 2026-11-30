@@ -115,6 +115,7 @@ class SecurityMatrixIT {
 			new Endpoint(HttpMethod.GET, "/images/{file}", Access.PUBLIC, false),
 			// Utente
 			user(HttpMethod.GET, "/users/me"), user(HttpMethod.GET, "/inventory"),
+			user(HttpMethod.GET, "/starter-decks"), user(HttpMethod.POST, "/starter-decks/{factionId}/claim"),
 			user(HttpMethod.POST, "/packs/{id}/purchase"), user(HttpMethod.POST, "/inventory/packs/{packId}/open"),
 			user(HttpMethod.GET, "/collection"), user(HttpMethod.GET, "/collection/summary"),
 			user(HttpMethod.GET, "/users/{id}/collection"),

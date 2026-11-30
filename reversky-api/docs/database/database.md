@@ -53,6 +53,7 @@ Dati inseriti con le migrazioni:
 | tabella `effects` con i 92 effetti del registro dell'engine e chiave esterna `fk_catalog_cards_effect`: prima struttura nuova dopo la baseline, decisa il 21 novembre | `V13__create_effects.sql`, task API-36 (#106): vedi [Effetti](#effetti-sottotipi-e-tag) |
 | vincolo `chk_catalog_cards_secondary_faction_creature_only`: solo le creature hanno una seconda fazione, come chiede l'engine (deciso il 22 novembre) | `V14__add_secondary_faction_check.sql`, task API-71 (#146) |
 | rarità (limiti di Q-02 e Q-03), fazioni con gli emblemi, bonus di fazione di D-04, rule set `1.0` attivo, tag delle fazioni, catalogo di 120 carte con nomi inglesi e illustrazioni, bustine *Mini*, *Standard* e *Premium* **[DA CONFERMARE]** prezzi e probabilità | `V15__insert_initial_data.sql`, task API-64 (#134): vedi [Dati iniziali](#dati-iniziali-v15) |
+| mazzi iniziali delle quattro fazioni (`starter_deck_cards`, `starter_deck_claims`), colonna `rule_sets.match_reward` e motivo `BATTLE_PLAYED`; il rule set `1.0` paga 15 a partita, 15 in più per la vittoria e 0 per il pareggio **[DA CONFERMARE]** | `V16__add_starter_decks_and_match_reward.sql`: vedi [mazzi](../mazzi/mazzi.md#mazzo-iniziale) e [crediti](../crediti/crediti.md#bilanciamento-delleconomia-30-novembre) |
 | utenti `admin`, `alice`, `bob`, collezioni, mazzi e amicizia di prova, **solo in sviluppo** | `db/dev/R__dev_seed.sql`, task API-25 (#95): vedi sotto |
 
 ### Dati iniziali (`V15`)
