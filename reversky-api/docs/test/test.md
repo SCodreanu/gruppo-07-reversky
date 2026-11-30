@@ -117,7 +117,7 @@ Obbligatorio:
 - [x] amicizie: richiesta inversa, richiesta dopo un rifiuto, richieste opposte contemporanee;
 - [x] sfide: stati dell'invito, mazzo non più valido, engine non disponibile, retry con lo stesso seed, retry sovrapposti che non assegnano due volte Elo e crediti. Le amichevoli sono coperte (`BattleInviteControllerIT`, `BattleControllerIT`, `FriendlyBattleFlowIT`, compresi i retry sovrapposti), e così l'abbinamento delle classificate (`MatchmakingServiceIT`, API-49: sfidante, finestra, mazzo non più valido, anti-boosting, `SKIP LOCKED` e abbinamenti in parallelo) l'Elo (`RankedBattleFlowIT` e `RankingServiceTest`, API-50) e i crediti delle classificate (`RankedBattleFlowIT`, API-45), compresi i retry sovrapposti;
 - [x] autenticazione: rotazione del refresh token, reset password che invalida i refresh token, account disattivato;
-- [ ] backoffice: ogni azione scrive in `audit_logs`; arriva con `API-52`, rimandato con il resto del backoffice (14 novembre);
+- [ ] backoffice: ogni azione scrive in `audit_logs`; arriva con `API-52`. Il registro c'è (`API-51`): `common/audit/AuditServiceIT` controlla la scrittura nella transazione dell'azione (anche il rollback e la chiamata senza transazione), il rifiuto delle chiavi sensibili a ogni profondità, le righe che non cambiano e i filtri; `admin/controller/AdminAuditLogControllerIT` l'endpoint;
 - [x] sicurezza: endpoint protetti senza token → `401`, admin con `USER` → `403`, risorse altrui → `404` (`API-58`: la matrice di tutti gli endpoint in `common/security/SecurityMatrixIT`, i token scaduti sugli endpoint pubblici in `PublicEndpointTokenIT`, le risorse altrui nei test di ogni endpoint).
 
 ### Sicurezza (`API-58` #128)
