@@ -41,7 +41,7 @@ import it.downfall.reversky.api.user.entity.User;
 /**
  * Tag delle fazioni dal backoffice (API-13, docs/backoffice): {@code PUT /admin/factions/{id}/tags} e i tag nelle
  * risposte di {@code /admin/factions}, non in quelle pubbliche. Ogni test usa fazioni e tag suoi, così non tocca le
- * quattro fazioni di V9 e i loro tag di V15 (controllati in FactionTagsMigrationIT).
+ * quattro fazioni e i loro tag dei dati iniziali V15 (controllati in FactionTagsMigrationIT).
  */
 @Import({TestcontainersConfiguration.class, TestUsers.class})
 @SpringBootTest
