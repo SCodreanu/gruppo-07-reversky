@@ -1,5 +1,8 @@
 package it.downfall.reversky.api.catalog.entity;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import org.springframework.data.domain.Persistable;
 
 import jakarta.persistence.Column;
@@ -72,5 +75,16 @@ public class FactionBonus implements Persistable<FactionBonusId> {
 	/** Comodità: l'id composto non serve chiamarlo ogni volta. */
 	public Integer getTargetFactionId() {
 		return id.getTargetFactionId();
+	}
+
+	/**
+	 * Fotografia dei campi del bonus per {@code audit_logs} (API-52). L'id composto non c'è: va già in
+	 * {@code entity_id} come "origine:destinazione" (vedi {@code AuditService.compositeId}).
+	 */
+	public Map<String, Object> toAuditValues() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("atkBonus", atkBonus);
+		values.put("defBonus", defBonus);
+		return values;
 	}
 }

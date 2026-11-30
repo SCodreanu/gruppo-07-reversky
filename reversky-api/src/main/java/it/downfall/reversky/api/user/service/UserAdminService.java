@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.downfall.reversky.api.auth.service.AuthService;
 import it.downfall.reversky.api.battle.service.QueueTicketService;
+import it.downfall.reversky.api.common.audit.AuditAction;
+import it.downfall.reversky.api.common.audit.AuditService;
 import it.downfall.reversky.api.common.dto.PageResponse;
 import it.downfall.reversky.api.inventory.service.InventoryService;
 import it.downfall.reversky.api.user.dto.AdminUserResponse;
@@ -24,7 +26,6 @@ import it.downfall.reversky.api.user.repository.RoleRepository;
 import it.downfall.reversky.api.user.repository.UserRepository;
 import it.downfall.reversky.api.user.repository.UserSpecifications;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Gestione degli utenti dal backoffice (docs/backoffice, "Utenti", task API-03).
@@ -32,8 +33,10 @@ import lombok.extern.slf4j.Slf4j;
  * È separato da {@link UserService} perché deve chiudere le sessioni con {@link AuthService}, che a sua volta usa
  * {@link UserService}: nello stesso service le due dipendenze formerebbero un ciclo. Le azioni sono idempotenti:
  * disattivare un account già disattivato o assegnare lo stesso ruolo non cambia niente e restituisce l'utente.
+ * <p>
+ * Ogni modifica dal backoffice scrive una riga in {@code audit_logs} (API-52): la fotografia contiene solo
+ * {@code role} e {@code enabled}, mai username, email o hash.
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserAdminService {
@@ -46,6 +49,7 @@ public class UserAdminService {
 	private final InventoryService inventoryService;
 	private final QueueTicketService queueTicketService;
 	private final ApplicationEventPublisher eventPublisher;
+	private final AuditService auditService;
 
 	/**
 	 * Utenti filtrati e paginati in ordine di id, con ruolo e saldo (tre query in tutto: utenti, conteggio, saldi).
@@ -83,6 +87,8 @@ public class UserAdminService {
 		}
 
 		User user = getUser(userId);
+		Map<String, Object> oldValues = user.toAuditValues();
+
 		user.disable();
 		authService.revokeAllSessions(userId);
 		// API-47: un account disattivato non resta in coda classificata
@@ -90,28 +96,38 @@ public class UserAdminService {
 		// API-66: dopo il commit il canale delle notifiche chiude le sue connessioni aperte
 		eventPublisher.publishEvent(new UserDisabledEvent(userId));
 
-		log.info("User {} disabled by admin {}", userId, adminId);
+		Map<String, Object> newValues = user.toAuditValues();
+		if (!oldValues.equals(newValues)) {
+			auditService.record(adminId, AuditAction.USER_DISABLED, user.getId(), oldValues, newValues);
+		}
 		return toResponse(user);
 	}
 
 	/**
-	 * Riattiva un account.
+	 * Riattiva un account (POST /admin/users/{id}/enable).
 	 *
+	 * @param adminId id dell'admin che fa la richiesta, dal token
 	 * @throws UserNotFoundException se l'utente non esiste
 	 */
 	@Transactional
 	public AdminUserResponse enable(Integer adminId, Integer userId) {
 		User user = getUser(userId);
+		Map<String, Object> oldValues = user.toAuditValues();
+
 		user.enable();
 
-		log.info("User {} enabled by admin {}", userId, adminId);
+		Map<String, Object> newValues = user.toAuditValues();
+		if (!oldValues.equals(newValues)) {
+			auditService.record(adminId, AuditAction.USER_ENABLED, user.getId(), oldValues, newValues);
+		}
 		return toResponse(user);
 	}
 
 	/**
-	 * Cambia il ruolo di un utente. Vale dal prossimo access token: quelli già emessi tengono il ruolo vecchio fino
-	 * alla scadenza.
+	 * Cambia il ruolo di un utente (PUT /admin/users/{id}/role). Vale dal prossimo access token: quelli già emessi
+	 * tengono il ruolo vecchio fino alla scadenza.
 	 *
+	 * @param adminId  id dell'admin che fa la richiesta, dal token
 	 * @param roleName {@code USER} o {@code ADMIN} (lo controlla la richiesta)
 	 * @throws AdminSelfActionException se l'admin prova a togliersi il ruolo ADMIN
 	 * @throws UserNotFoundException    se l'utente non esiste
@@ -123,11 +139,16 @@ public class UserAdminService {
 		}
 
 		User user = getUser(userId);
+		Map<String, Object> oldValues = user.toAuditValues();
+
 		Role role = roleRepository.findByName(roleName)
 			.orElseThrow(() -> new IllegalStateException("Role " + roleName + " not found: check migration V2"));
 		user.changeRole(role);
 
-		log.info("Role of user {} set to {} by admin {}", userId, roleName, adminId);
+		Map<String, Object> newValues = user.toAuditValues();
+		if (!oldValues.equals(newValues)) {
+			auditService.record(adminId, AuditAction.USER_ROLE_CHANGED, user.getId(), oldValues, newValues);
+		}
 		return toResponse(user);
 	}
 

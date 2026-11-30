@@ -18,6 +18,8 @@ import it.downfall.reversky.api.catalog.entity.Tag;
 import it.downfall.reversky.api.catalog.service.CatalogCardService;
 import it.downfall.reversky.api.catalog.service.RarityService;
 import it.downfall.reversky.api.catalog.service.TagService;
+import it.downfall.reversky.api.common.audit.AuditAction;
+import it.downfall.reversky.api.common.audit.AuditService;
 import it.downfall.reversky.api.pack.dto.AdminPackResponse;
 import it.downfall.reversky.api.pack.dto.PackRequest;
 import it.downfall.reversky.api.pack.dto.PackRequest.PackBonusRequest;
@@ -32,16 +34,14 @@ import it.downfall.reversky.api.pack.exception.PackNotFoundException;
 import it.downfall.reversky.api.pack.exception.PackRulesViolatedException;
 import it.downfall.reversky.api.pack.repository.PackRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Pacchetti dal backoffice (docs/backoffice, "Pacchetti"): tipi di pacchetto con slot base e bonus.
  * <p>
  * Un pacchetto nasce disattivato. Si attiva solo se ogni slot base trova almeno una carta con i suoi tag, anche con il
- * ripiego; un pacchetto attivo resta riempibile anche dopo una modifica, tag compresi (API-21). Senza audit finché non
- * arriva API-52.
+ * ripiego; un pacchetto attivo resta riempibile anche dopo una modifica, tag compresi (API-21). Ogni modifica dal
+ * backoffice scrive una riga in {@code audit_logs} (API-52).
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PackAdminService {
@@ -50,6 +50,7 @@ public class PackAdminService {
 	private final RarityService rarityService;
 	private final CatalogCardService catalogCardService;
 	private final TagService tagService;
+	private final AuditService auditService;
 
 	/**
 	 * Tutti i pacchetti, anche disattivati, in ordine di id (GET /api/v1/admin/packs).
@@ -62,13 +63,14 @@ public class PackAdminService {
 	/**
 	 * Crea un pacchetto disattivato (POST /api/v1/admin/packs).
 	 *
+	 * @param adminId id dell'admin che fa la richiesta, dal token
 	 * @throws PackNameAlreadyUsedException se il nome è già usato
 	 * @throws InvalidPackRarityException   se uno slot o un bonus indica una rarità che non esiste
 	 * @throws PackRulesViolatedException   se un bonus non è più raro di tutti gli slot base
 	 * @throws InvalidPackTagException      se uno dei tag non esiste
 	 */
 	@Transactional
-	public AdminPackResponse create(PackRequest request) {
+	public AdminPackResponse create(Integer adminId, PackRequest request) {
 		String name = request.name().trim();
 		requireFreeName(name, null);
 
@@ -76,13 +78,14 @@ public class PackAdminService {
 		applyRules(pack, request);
 		pack = saveChecked(pack, name);
 
-		log.info("Pack {} created", pack.getId());
+		auditService.record(adminId, AuditAction.PACK_CREATED, pack.getId(), null, pack.toAuditValues());
 		return AdminPackResponse.from(pack);
 	}
 
 	/**
 	 * Sostituisce tutti i campi del pacchetto, slot e bonus compresi (PUT /api/v1/admin/packs/{id}).
 	 *
+	 * @param adminId id dell'admin che fa la richiesta, dal token
 	 * @throws PackNotFoundException        se il pacchetto non esiste
 	 * @throws PackNameAlreadyUsedException se il nome è di un altro pacchetto
 	 * @throws InvalidPackRarityException   se uno slot o un bonus indica una rarità che non esiste
@@ -91,31 +94,45 @@ public class PackAdminService {
 	 * @throws PackNotFillableException     se il pacchetto è attivo e uno slot non troverebbe nessuna carta con i suoi tag
 	 */
 	@Transactional
-	public AdminPackResponse update(Integer id, PackRequest request) {
+	public AdminPackResponse update(Integer adminId, Integer id, PackRequest request) {
 		Pack pack = getPack(id);
 		String name = request.name().trim();
 		requireFreeName(name, id);
+
+		Map<String, Object> oldValues = pack.toAuditValues();
 
 		pack.update(name, request.cost(), request.purchaseLimit(), request.imagePath().trim());
 		applyRules(pack, request);
 		if (pack.isActive()) {
 			requireFillable(pack);
 		}
-		return AdminPackResponse.from(saveChecked(pack, name));
+		Pack saved = saveChecked(pack, name);
+
+		Map<String, Object> newValues = saved.toAuditValues();
+		if (!oldValues.equals(newValues)) {
+			auditService.record(adminId, AuditAction.PACK_UPDATED, saved.getId(), oldValues, newValues);
+		}
+		return AdminPackResponse.from(saved);
 	}
 
 	/**
 	 * Mette il pacchetto nel negozio (POST /api/v1/admin/packs/{id}/activate).
 	 *
+	 * @param adminId id dell'admin che fa la richiesta, dal token
 	 * @throws PackNotFoundException    se il pacchetto non esiste
 	 * @throws PackNotFillableException se uno slot non troverebbe nessuna carta, neanche con il ripiego
 	 */
 	@Transactional
-	public AdminPackResponse activate(Integer id) {
+	public AdminPackResponse activate(Integer adminId, Integer id) {
 		Pack pack = getPack(id);
 		requireFillable(pack);
+
+		Map<String, Object> oldValues = pack.toAuditValues();
 		pack.activate();
-		log.info("Pack {} activated", id);
+		Map<String, Object> newValues = pack.toAuditValues();
+		if (!oldValues.equals(newValues)) {
+			auditService.record(adminId, AuditAction.PACK_ACTIVATED, pack.getId(), oldValues, newValues);
+		}
 		return AdminPackResponse.from(pack);
 	}
 
@@ -123,13 +140,19 @@ public class PackAdminService {
 	 * Toglie il pacchetto dal negozio (POST /api/v1/admin/packs/{id}/deactivate). Quelli già comprati restano
 	 * apribili.
 	 *
+	 * @param adminId id dell'admin che fa la richiesta, dal token
 	 * @throws PackNotFoundException se il pacchetto non esiste
 	 */
 	@Transactional
-	public AdminPackResponse deactivate(Integer id) {
+	public AdminPackResponse deactivate(Integer adminId, Integer id) {
 		Pack pack = getPack(id);
+
+		Map<String, Object> oldValues = pack.toAuditValues();
 		pack.deactivate();
-		log.info("Pack {} deactivated", id);
+		Map<String, Object> newValues = pack.toAuditValues();
+		if (!oldValues.equals(newValues)) {
+			auditService.record(adminId, AuditAction.PACK_DEACTIVATED, pack.getId(), oldValues, newValues);
+		}
 		return AdminPackResponse.from(pack);
 	}
 

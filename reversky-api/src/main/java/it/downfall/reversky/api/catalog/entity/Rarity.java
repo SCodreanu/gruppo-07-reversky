@@ -1,5 +1,8 @@
 package it.downfall.reversky.api.catalog.entity;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -75,4 +78,15 @@ public class Rarity {
 		this.maxPerDeck = maxPerDeck;
 	}
 
+	/**
+	 * Fotografia dei campi della rarità per {@code audit_logs} (API-52).
+	 */
+	public Map<String, Object> toAuditValues() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("name", name);
+		values.put("deckLimit", deckLimit);
+		values.put("maxPerDeck", maxPerDeck);
+		values.put("sortingOrder", sortingOrder);
+		return values;
+	}
 }

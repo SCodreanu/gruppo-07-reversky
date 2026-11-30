@@ -1,5 +1,8 @@
 package it.downfall.reversky.api.catalog.entity;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -47,5 +50,14 @@ public class Tag {
 	 */
 	public void rename(String name) {
 		this.name = name;
+	}
+
+	/**
+	 * Fotografia dei campi del tag per {@code audit_logs} (API-52).
+	 */
+	public Map<String, Object> toAuditValues() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("name", name);
+		return values;
 	}
 }

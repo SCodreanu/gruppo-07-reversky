@@ -3,6 +3,8 @@ package it.downfall.reversky.api.admin.controller;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,6 +34,9 @@ import lombok.RequiredArgsConstructor;
  * {@link FactionBonusRequest}) li controlla la validazione dei metodi di Spring: l'errore è una
  * {@code HandlerMethodValidationException}, che GlobalExceptionHandler trasforma nello stesso
  * {@code 400 VALIDATION_FAILED} degli altri DTO, con l'indice della riga nel campo.
+ * <p>
+ * Il PUT ricava l'id dell'admin dal token e lo passa al service, che scrive le righe di audit per ogni coppia che
+ * cambia (API-52).
  */
 @Tag(name = "Admin: faction bonuses", description = "Backoffice management of the ATK/DEF bonuses between factions")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
@@ -57,7 +62,7 @@ public class AdminFactionBonusController {
 			+ "Each row needs two different existing factions and a DEF bonus >= 0; the ATK bonus can be negative (malus). "
 			+ "If any row is invalid nothing changes. An empty body [] clears the matrix. "
 			+ "Two replacements at the same time are queued and the last one wins. "
-			+ "The change applies to every future battle.")
+			+ "The change applies to every future battle. One audit row per changed pair.")
 	@ApiResponse(responseCode = "200", description = "Faction bonuses replaced: the new matrix, sorted by origin then target id")
 	@ApiResponse(responseCode = "400", description = "Null row, missing field or negative DEF bonus (VALIDATION_FAILED, "
 		+ "with the row index in errors[].field, e.g. [0].defBonus)")
@@ -66,7 +71,11 @@ public class AdminFactionBonusController {
 	@ApiResponse(responseCode = "422", description = "Faction matched against itself (FACTION_BONUS_SELF_MATCHUP), "
 		+ "unknown faction (FACTION_BONUS_FACTION_NOT_FOUND) or pair repeated in the body (FACTION_BONUS_DUPLICATE)")
 	@PutMapping
-	public ResponseEntity<List<FactionBonusResponse>> replaceAll(@RequestBody List<@NotNull @Valid FactionBonusRequest> requests) {
-		return ResponseEntity.ok(factionBonusService.replaceAll(requests));
+	public ResponseEntity<List<FactionBonusResponse>> replaceAll(@AuthenticationPrincipal Jwt jwt, @RequestBody List<@NotNull @Valid FactionBonusRequest> requests) {
+		return ResponseEntity.ok(factionBonusService.replaceAll(adminId(jwt), requests));
+	}
+
+	private static Integer adminId(Jwt jwt) {
+		return Integer.valueOf(jwt.getSubject());
 	}
 }

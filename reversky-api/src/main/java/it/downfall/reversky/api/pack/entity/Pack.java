@@ -4,10 +4,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -185,5 +185,18 @@ public class Pack {
 		List<T> sorted = new ArrayList<>(rows);
 		sorted.sort(Comparator.comparing(row -> rarityOf.apply(row).getSortingOrder()));
 		return Collections.unmodifiableList(sorted);
+	}
+
+	/**
+	 * Fotografia dei campi del pacchetto per {@code audit_logs} (API-52): solo i campi base, non slot, bonus e tag.
+	 */
+	public Map<String, Object> toAuditValues() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("name", name);
+		values.put("cost", cost);
+		values.put("purchaseLimit", purchaseLimit);
+		values.put("imagePath", imagePath);
+		values.put("active", active);
+		return values;
 	}
 }

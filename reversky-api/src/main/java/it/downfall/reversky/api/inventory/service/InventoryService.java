@@ -3,13 +3,17 @@ package it.downfall.reversky.api.inventory.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.downfall.reversky.api.common.audit.AuditAction;
+import it.downfall.reversky.api.common.audit.AuditService;
 import it.downfall.reversky.api.inventory.dto.InventoryResponse;
 import it.downfall.reversky.api.inventory.entity.CreditReason;
 import it.downfall.reversky.api.inventory.entity.CreditTransaction;
@@ -24,8 +28,6 @@ import it.downfall.reversky.api.inventory.repository.PackInventoryRepository;
 import it.downfall.reversky.api.pack.entity.Pack;
 import it.downfall.reversky.api.ruleset.exception.NoActiveRuleSetException;
 import it.downfall.reversky.api.ruleset.service.RuleSetService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Inventario e crediti (docs/crediti): l'unico punto che modifica {@code inventories.credits}.
@@ -35,17 +37,37 @@ import lombok.extern.slf4j.Slf4j;
  * righe in ordine di {@code user_id} crescente, così due operazioni incrociate non vanno in deadlock.
  * <p>
  * Non dipende da {@code UserService}: è {@code UserService} a chiamare questo service per i crediti di /users/me.
+ * <p>
+ * La correzione dei crediti dal backoffice (API-52) scrive anche una riga in {@code audit_logs}, con il motivo in
+ * {@code new_values}.
+ * <p>
+ * {@link AuditService} è iniettato {@link Lazy @Lazy} per rompere il ciclo
+ * {@code AuditService → UserService → InventoryService → AuditService}.
  */
-@Slf4j
 @Service
-@RequiredArgsConstructor
 public class InventoryService {
 
 	private final InventoryRepository inventoryRepository;
 	private final CreditTransactionRepository creditTransactionRepository;
 	private final PackInventoryRepository packInventoryRepository;
 	private final RuleSetService ruleSetService;
+	private final AuditService auditService;
 	private final Clock clock;
+
+	public InventoryService(
+			InventoryRepository inventoryRepository,
+			CreditTransactionRepository creditTransactionRepository,
+			PackInventoryRepository packInventoryRepository,
+			RuleSetService ruleSetService,
+			@Lazy AuditService auditService,
+			Clock clock) {
+		this.inventoryRepository = inventoryRepository;
+		this.creditTransactionRepository = creditTransactionRepository;
+		this.packInventoryRepository = packInventoryRepository;
+		this.ruleSetService = ruleSetService;
+		this.auditService = auditService;
+		this.clock = clock;
+	}
 
 	/**
 	 * Crea l'inventario di un nuovo utente con i crediti di benvenuto del rule set attivo e la riga {@code SIGNUP}.
@@ -205,25 +227,41 @@ public class InventoryService {
 
 	/**
 	 * Correzione del saldo dal backoffice (POST /api/v1/admin/users/{id}/credits), con riga {@code ADMIN_ADJUSTMENT}.
+	 * <p>
+	 * Scrive anche una riga di {@code CREDITS_ADJUSTED} in {@code audit_logs} (API-52): {@code old_values} con il
+	 * saldo prima, {@code new_values} con il saldo dopo, l'importo e il motivo.
 	 *
-	 * @param amount positivo per aggiungere, negativo per togliere; mai 0 (lo controlla la richiesta)
-	 * @param reason motivo scritto dall'admin
+	 * @param adminId id dell'admin che fa la richiesta, dal token
+	 * @param amount  positivo per aggiungere, negativo per togliere; mai 0 (lo controlla la richiesta)
+	 * @param reason  motivo scritto dall'admin
 	 * @return il saldo dopo la correzione
 	 * @throws InsufficientCreditsException se la correzione porterebbe il saldo sotto zero
 	 * @throws InventoryNotFoundException   se l'utente non esiste
 	 */
 	@Transactional
-	public InventoryResponse adjustCredits(Integer userId, int amount, String reason) {
+	public InventoryResponse adjustCredits(Integer adminId, Integer userId, int amount, String reason) {
+		// Blocco subito, così il saldo "prima" è quello su cui opera la correzione
+		Inventory inventory = lockInventory(userId);
+		int oldCredits = inventory.getCredits();
+
 		if (amount >= 0) {
 			addCredits(userId, amount, CreditReason.ADMIN_ADJUSTMENT);
 		} else {
 			spendCredits(userId, -amount, CreditReason.ADMIN_ADJUSTMENT);
 		}
 
-		// TODO(@tommasofatticcioni): scrivere il motivo in audit_logs.new_values con API-52 (#122), al posto del log
-		log.info("Credits of user {} adjusted by {}: {}", userId, amount, reason);
+		int newCredits = inventory.getCredits();
 
-		return toResponse(findInventory(userId));
+		Map<String, Object> oldValues = new LinkedHashMap<>();
+		oldValues.put("credits", oldCredits);
+		Map<String, Object> newValues = new LinkedHashMap<>();
+		newValues.put("credits", newCredits);
+		newValues.put("amount", amount);
+		newValues.put("reason", reason);
+
+		auditService.record(adminId, AuditAction.CREDITS_ADJUSTED, userId, oldValues, newValues);
+
+		return toResponse(inventory);
 	}
 
 	private InventoryResponse toResponse(Inventory inventory) {
