@@ -19,7 +19,8 @@ import it.downfall.reversky.api.common.mail.EmailSender;
 import it.downfall.reversky.api.support.TestUsers;
 
 /**
- * Tag delle quattro fazioni della migrazione {@code V15} (API-13, #83): uno per fazione, collegato per nome.
+ * Tag delle quattro fazioni dei dati iniziali {@code V15} (API-13 #83, API-64 #134): uno per fazione, collegato per
+ * nome.
  */
 @Import({TestcontainersConfiguration.class, TestUsers.class})
 @SpringBootTest
@@ -34,7 +35,7 @@ class FactionTagsMigrationIT {
 	private EmailSender emailSender;
 
 	@Test
-	@DisplayName("Each faction of V9 has its own tag: WOUND, INVITATION, ARCHIVE, DREAM")
+	@DisplayName("Each seeded faction has its own tag: WOUND, INVITATION, ARCHIVE, DREAM")
 	void factionTags_oneTagPerFaction() {
 		// Act
 		List<Map<String, Object>> links = jdbcTemplate.queryForList("""

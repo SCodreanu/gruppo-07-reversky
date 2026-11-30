@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -21,7 +22,8 @@ import it.downfall.reversky.api.common.mail.EmailSender;
 import it.downfall.reversky.api.support.TestUsers;
 
 /**
- * Catalogo iniziale della migrazione {@code V11} (API-55, #125): 120 carte da catalogo-finale.csv.
+ * Catalogo iniziale dei dati iniziali {@code V15} (API-55 #125, API-64 #134): 120 carte da catalogo-finale.csv, con i
+ * nomi inglesi e le illustrazioni del 30 novembre.
  * <p>
  * Gli altri test aggiungono carte con nomi univoci e immagine {@code /images/...}: le query cercano solo le carte del
  * seed, riconosciute dall'immagine segnaposto {@code cards/...}.
@@ -107,5 +109,33 @@ class InitialCatalogMigrationIT {
 		assertThat(distinctNames).isEqualTo(120);
 		assertThat(distinctImages).isEqualTo(120);
 		assertThat(withoutDescription).isZero();
+	}
+
+	@Test
+	@DisplayName("Cards have their English names (D-44): SCP cards with number and title, no Italian name left")
+	void catalog_englishNames() {
+		// Act
+		List<String> names = jdbcTemplate.queryForList("SELECT c.name" + SEED, String.class);
+
+		// Assert: un campione per tipo, la Mutant rinominata e qualche nome italiano che non deve esserci più
+		assertThat(names).contains("Ash Raven", "The Queen of Lost Paths", "SCP-131 Eye Pods", "SCP-173 The Sculpture",
+			"Rootwraith", "SCP-500 Emergency Pill", "Reverse Bite", "Torii Bell", "Echo Rift", "Last Sanctuary");
+		assertThat(names).doesNotContain("Corvo di Cenere", "La Regina dei Sentieri Perduti", "SCP-131",
+			"The Rootbound Doppelganger", "SCP-500", "Morso del Rovescio", "Campanello del Torii");
+	}
+
+	@Test
+	@DisplayName("Every card has its illustration in seed-images, except The Index Maw and The Masked Bloom")
+	void catalog_seedImagesPresent() {
+		// Act
+		List<Map<String, Object>> cards = jdbcTemplate.queryForList("SELECT c.name, c.image_path" + SEED);
+		List<String> withoutFile = cards.stream()
+			.filter(card -> !new ClassPathResource("seed-images/" + card.get("image_path")).exists())
+			.map(card -> (String) card.get("name"))
+			.toList();
+
+		// Assert
+		assertThat(cards).hasSize(120);
+		assertThat(withoutFile).containsExactlyInAnyOrder("The Index Maw", "The Masked Bloom");
 	}
 }
