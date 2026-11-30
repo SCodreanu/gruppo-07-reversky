@@ -16,7 +16,10 @@ import it.downfall.reversky.engine.support.TestFactions;
  */
 public enum BalanceGrid {
 
-	/** La griglia 2 × 2 di {@code ENG-28}: 30 e 25 PV × bonus D-04 e bonus di prova (deciso il 20 novembre). */
+	/**
+	 * La configurazione del gioco (dal 30 novembre, {@code ENG-30}): 30 PV e il bonus D-04 approvato, +1 ATK contro
+	 * +1 DEF. Fino al 30 novembre era la griglia 2 × 2 di {@code ENG-28}, ora in {@link BalanceConfig#workingGrid()}.
+	 */
 	BASE("base", "Report di bilanciamento", "report-bilanciamento.md", "report-carte.csv", "",
 			BalanceConfig::grid),
 
@@ -133,8 +136,8 @@ public enum BalanceGrid {
 	}
 
 	private static List<BalanceConfig> thirtyLifePoints() {
-		List<BalanceConfig> base = BalanceConfig.grid();
-		return List.of(base.get(0), base.get(1), shapes().getFirst());
+		List<BalanceConfig> working = BalanceConfig.workingGrid();
+		return List.of(working.get(0), working.get(1), shapes().getFirst());
 	}
 
 	/**

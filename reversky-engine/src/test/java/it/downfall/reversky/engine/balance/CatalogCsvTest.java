@@ -47,7 +47,7 @@ class CatalogCsvTest {
 		Map<String, Integer> ids = catalog.stream()
 				.collect(Collectors.toMap(CardDefinition::name, CardDefinition::cardId));
 
-		assertThat(prices).containsEntry(ids.get("SCP-053"), 3.0).containsEntry(ids.get("SCP-500"), 3.5)
+		assertThat(prices).containsEntry(ids.get("SCP-053 The Young Girl"), 3.0).containsEntry(ids.get("SCP-500 Emergency Pill"), 3.5)
 				.containsEntry(ids.get("The Stitched Corridor"), 7.4).doesNotContainKey(ids.get("Squonk"));
 		assertThat(prices).hasSize((int) catalog.stream().filter(card -> card.effectCode() != null).count());
 	}
@@ -67,11 +67,11 @@ class CatalogCsvTest {
 		Map<String, CardDefinition> byName = catalog.stream()
 				.collect(Collectors.toMap(CardDefinition::name, Function.identity()));
 
-		assertThat(byName.get("The Rootbound Doppelganger").factions())
+		assertThat(byName.get("Rootwraith").factions())
 				.containsExactly(TestFactions.INVITATION, TestFactions.DREAM);
 		assertThat(byName.get("The Stitched Corridor").factions())
 				.containsExactly(TestFactions.WOUND, TestFactions.ARCHIVE);
-		CardDefinition spell = byName.get("SCP-500");
+		CardDefinition spell = byName.get("SCP-500 Emergency Pill");
 		assertThat(spell.factionId()).isNull();
 		assertThat(spell.rarity()).isEqualTo("Uncommon");
 		assertThat(spell.subtype()).isEqualTo(CardSubtype.SHIELD);

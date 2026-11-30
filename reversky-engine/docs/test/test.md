@@ -31,7 +31,7 @@ I test del `core` sono **JUnit puro**: niente `@SpringBootTest`, niente contesto
 - Mazzi **non mescolati** nei test di regola: si costruiscono in un ordine preciso così si sa chi pesca cosa. Per i test di partita completa si usa un seed fisso.
 - Classi di supporto in `src/test/java/.../support/`:
   - `TestRules`: rule set di prova (`standard()` = 30 punti vita, 75 round; `of(...)` per valori scelti dal test);
-  - `TestFactions`: id delle quattro fazioni come negli esempi (`WOUND` 1, `INVITATION` 2, `ARCHIVE` 3, `DREAM` 4), bonus di D-04 (`standardBonuses()`, `standardMatrix()`) e `noBonuses()`;
+  - `TestFactions`: id delle quattro fazioni come negli esempi (`WOUND` 1, `INVITATION` 2, `ARCHIVE` 3, `DREAM` 4), bonus illustrativi degli esempi, +2/−1 ATK (`standardBonuses()`, `standardMatrix()`), bonus del gioco approvato il 30 novembre, +1 ATK contro +1 DEF (`approvedBonuses()`, `approvedMatrix()`) e `noBonuses()`;
   - `TestCards`: creature, Spell, Hidden, Terreni e Oggetti in una riga (`cardId` 0 se non serve un id);
   - `TestDecks`: mazzi piccoli in ordine (`of(...)`) e un mazzo completo da 30 carte per fazione con le carte del catalogo (`full(fazione)`), controllato da `TestDecksTest`;
   - `TestInputs`: `SimulationInput` con regole, fazioni e bonus standard;
@@ -183,18 +183,27 @@ Scelte decise il 20 novembre:
 
 | Cosa | Scelta |
 |---|---|
-| Catalogo | `docs/bilanciamento/catalogo-finale.csv` (`CatalogCsv`); id = numero di riga, nome com'è nel CSV; Spell e Hidden contano come Uncommon |
+| Catalogo | `docs/bilanciamento/catalogo-finale.csv` (`CatalogCsv`); id = numero di riga, nome com'è nel CSV (in inglese dal 30 novembre, come nel gioco); Spell e Hidden contano come Uncommon |
 | Mazzi | di una sola fazione, nuovi a ogni partita: 20 creature della fazione (le Mutant valgono per entrambe), Terreno e Oggetto della fazione, 6 Spell, 2 Hidden. Ogni carta si sceglie a caso, con la stessa probabilità, tra quelle ancora ammesse (`BalanceDeckBuilder`) |
-| Limiti dei mazzi | quelli dell'API, ancora proposte (Q-02, Q-03): copie Common 3, Uncommon 2, Rare 2, Mythic, Legendary e Mutant 1; massimo 2 Legendary, 2 Mythic, 1 Mutant, 5 Rare contando Terreno e Oggetto; al massimo una Hidden `DAMAGE` |
+| Limiti dei mazzi | quelli dell'API (Q-02, Q-03, decisi il 30 novembre): copie Common 3, Uncommon 2, Rare 2, Mythic, Legendary e Mutant 1; massimo 2 Legendary, 2 Mythic, 1 Mutant, 5 Rare contando Terreno e Oggetto; al massimo una Hidden `DAMAGE` |
 | Partite | 16 accoppiamenti ordinati di fazioni (speculari compresi) × 2.500 = 40.000 per configurazione |
 | Seed | partita `i` dell'accoppiamento `p`: `20261120 + p × 2500 + i`, per costruire i mazzi e per il mescolamento; uguale in tutte le configurazioni, così cambiano solo le regole. I mazzi si costruiscono con uno `SplittableRandom` del seed, non correlato al `java.util.Random` con cui l'engine mescola |
-| Configurazioni | griglia 2 × 2: 30 e 25 punti vita (D-01) × bonus D-04 (+2/−1 ATK) e bonus di prova del 13 novembre (+1 DEF contro la fazione che si batte); 75 round (D-02) |
+| Configurazioni | dal 30 novembre (`ENG-30`) una sola, quella del gioco: 30 punti vita (D-01), bonus D-04 approvato (+1 ATK contro +1 DEF), 75 round (D-02). Fino ad allora la griglia era 2 × 2: 30 e 25 punti vita × +2/−1 ATK e bonus di prova (+1 DEF contro la fazione che si batte); resta in `BalanceConfig.workingGrid()` per la griglia `pv30` |
 | Punteggio | vittoria 1, pareggio ½, sconfitta 0 |
 | Fazioni | senza le partite speculari; scontri diretti nei due posti |
 | Carte | punteggio "nel mazzo" e "giocata" (creatura entrata, Spell risolta, Hidden attivata, Terreno o Oggetto messo), una volta per lato e partita; attivazioni per partita giocata |
 | Gruppi | rarità per le creature, tipo per le altre carte; media del gruppo pesata sulle partite. Il punteggio da giocata è spostato verso il basso (chi perde gioca più carte): la banda delle carte lo usa, perché il confronto dentro un gruppo resta valido; la scala delle rarità usa il punteggio nel mazzo |
 | Invarianti (fanno fallire il test) | nessun errore dell'engine, ogni partita finisce con `MATCH_ENDED` entro il limite di round, le prime 200 partite di ogni configurazione danno lo stesso risultato due volte |
 | Avvisi (solo nel report) | scontro di vantaggio fuori da 55–65%, scontro neutro e fazione fuori da 45–55%, `ROUND_LIMIT` sopra il 5%, primo giocatore fuori da 45–55%, carta a più di 10 punti dalla media del gruppo con almeno 500 partite giocata (sotto: "campione basso"), scala delle rarità delle creature non crescente (nel mazzo); quota delle partite finite per punti vita mostrata senza avviso |
+
+### Report finale (`ENG-30`, 30 novembre)
+
+Dal 30 novembre la griglia base ha solo la configurazione del gioco (30 punti vita, bonus D-04 approvato, 75 round) e il catalogo con i nomi inglesi; è anche il `balanceTest` rimandato da `ENG-29` (il controllo dei punti vita prima di ogni pescata). [`report-bilanciamento.md`](../bilanciamento/report-bilanciamento.md), 40.000 partite:
+
+- fazioni tra 48,7% (Dream) e 51,2% (Invitation); scontri di vantaggio 57,1–61,8%, neutri 50,9% e 53,2%; nessun avviso, nessuna carta fuori banda;
+- primo giocatore 49,2%, `ROUND_LIMIT` 3 partite su 40.000; finite per punti vita il 34,6% (D-01 cercava circa metà, accettato con 30 punti vita).
+
+Rispetto al report a 30 PV del 21 novembre cambiano solo i pareggi a 0 punti vita (`BOTH_LIFE_POINTS_ZERO` da 18 a 0), per la correzione di `ENG-29`.
 
 ### Forme del bonus di fazione (D-04)
 
@@ -213,8 +222,8 @@ Risultati del 20 novembre, con le statistiche del catalogo **prima** di `ENG-42`
 
 | Forma | Wound–Dream | Invitation–Archive | Archive–Wound | Dream–Invitation | Fazioni fuori da 45–55% | Finite per PV |
 |---|---|---|---|---|---|---|
-| D-04, +2/−1 ATK (griglia base) | 99,8 / 99,8 | 100,0 / 99,9 | 100,0 / 99,9 | 100,0 / 100,0 | nessuna / nessuna | 53,6 / 72,9 |
-| Bonus di prova, +1 DEF (griglia base) | 79,9 / 77,3 | 78,2 / 74,3 | 90,2 / 84,6 | 89,8 / 88,7 | Invitation 44,6, Archive 55,5 / Invitation 42,5 | 28,8 / 54,0 |
+| D-04, +2/−1 ATK (griglia di lavoro) | 99,8 / 99,8 | 100,0 / 99,9 | 100,0 / 99,9 | 100,0 / 100,0 | nessuna / nessuna | 53,6 / 72,9 |
+| Bonus di prova, +1 DEF (griglia di lavoro) | 79,9 / 77,3 | 78,2 / 74,3 | 90,2 / 84,6 | 89,8 / 88,7 | Invitation 44,6, Archive 55,5 / Invitation 42,5 | 28,8 / 54,0 |
 | +1 ATK contro +1 DEF | **57,2 / 61,2** | **58,2 / 58,0** | 71,6 / 67,9 | 75,5 / 76,0 | Invitation 42,5, Archive 56,1 / Invitation 41,3 | 32,3 / 57,5 |
 | Per coppia (+2 DEF a Wound e Invitation) | **57,2 / 61,2** | **58,2 / 58,0** | 30,6 / 33,2 | 41,6 / 47,7 | Wound 60,6, Archive 42,4, Dream 43,2 / Wound 62,0, Archive 43,2, Dream 44,1 | 30,9 / 55,9 |
 
