@@ -62,8 +62,8 @@ class BalanceGridTest {
 
 		assertThat(grid).extracting(BalanceConfig::id).containsExactly("pv30-d04", "pv30-prova", "pv30-atk1-def1");
 		assertThat(grid).allSatisfy(config -> assertThat(config.rules().startingLifePoints()).isEqualTo(30));
-		assertThat(grid.get(0)).isEqualTo(BalanceGrid.BASE.configs().get(0));
-		assertThat(grid.get(1)).isEqualTo(BalanceGrid.BASE.configs().get(1));
+		assertThat(grid.get(0)).isEqualTo(BalanceConfig.workingGrid().get(0));
+		assertThat(grid.get(1)).isEqualTo(BalanceConfig.workingGrid().get(1));
 		assertThat(grid.get(2)).isEqualTo(BalanceGrid.FORME.configs().getFirst());
 		assertThat(BalanceGrid.PV30.reportFile()).isEqualTo("report-30pv.md");
 		assertThat(BalanceGrid.PV30.csvFile()).isEqualTo("report-30pv-carte.csv");

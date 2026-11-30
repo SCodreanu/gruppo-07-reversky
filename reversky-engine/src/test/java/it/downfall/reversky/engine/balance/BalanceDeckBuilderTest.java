@@ -67,8 +67,8 @@ class BalanceDeckBuilderTest {
 	@Test
 	@DisplayName("Le Mutant entrano nei mazzi di entrambe le loro fazioni")
 	void build_mutantsInBothFactions() {
-		assertThat(appearsIn("The Rootbound Doppelganger", TestFactions.INVITATION)).isTrue();
-		assertThat(appearsIn("The Rootbound Doppelganger", TestFactions.DREAM)).isTrue();
+		assertThat(appearsIn("Rootwraith", TestFactions.INVITATION)).isTrue();
+		assertThat(appearsIn("Rootwraith", TestFactions.DREAM)).isTrue();
 		assertThat(appearsIn("The Stitched Corridor", TestFactions.WOUND)).isTrue();
 		assertThat(appearsIn("The Stitched Corridor", TestFactions.ARCHIVE)).isTrue();
 	}
