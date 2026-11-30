@@ -225,11 +225,11 @@ Cosa dicono:
 - Invitation sta al 41–45% contro le altre con il bonus di prova e con +1 ATK contro +1 DEF, e Dream la batte al 75–76% anche con il bonus più piccolo: il problema è anche nelle carte di Invitation, non solo nel bonus. Lo scontro neutro Wound–Invitation esce dalla banda con 25 PV in tutte le forme (58,0–58,2%).
 - D-01: con +1 ATK contro +1 DEF finisce per punti vita il 57,5% delle partite con 25 PV e il 32,3% con 30 PV; come il bonus di prova, questa forma va con 25 PV.
 
-D-04 e D-01 restano aperti: le forme sono proposte per i DSG, non decisioni.
+Decisi poi: D-01 il 22 novembre (30 punti vita) e D-04 il 30 novembre (+1 ATK contro +1 DEF, la forma più vicina alle bande, con il catalogo di `ENG-42`).
 
 ### Ribilanciamento delle statistiche (`ENG-42`)
 
-`ENG-42` porta gli scontri nelle bande con il bonus +1 ATK contro +1 DEF, cambiando il catalogo. La fase 1 (20 novembre) tocca solo ATK e DEF delle creature; la fase 2 rivede i numeri degli effetti carta per carta, prima del code freeze. Il risultato della fase 1 è una **proposta** per i DSG, non una decisione: la fase 2 può spostarlo di nuovo.
+`ENG-42` porta gli scontri nelle bande con il bonus +1 ATK contro +1 DEF, cambiando il catalogo. La fase 1 (20 novembre) tocca solo ATK e DEF delle creature; la fase 2 rivede i numeri degli effetti carta per carta, prima del code freeze. Il risultato, dopo la fase 2, è **deciso dal 30 novembre** con D-04 (D-24, D-26).
 
 La griglia `pv30` (`BalanceGrid.PV30`) gioca, con gli stessi mazzi e seed della griglia base, le tre forme del bonus a 30 PV (D-04 +2/−1 ATK, bonus di prova +1 DEF, +1 ATK contro +1 DEF) e scrive [`report-30pv.md`](../bilanciamento/report-30pv.md) con [`report-30pv-carte.csv`](../bilanciamento/report-30pv-carte.csv):
 

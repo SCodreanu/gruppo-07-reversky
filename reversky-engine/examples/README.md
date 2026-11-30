@@ -20,7 +20,7 @@ Fazioni usate in tutti gli esempi (vedi [fazioni](../docs/fazioni/fazioni.md)):
 | 3 | Theory of the Archive | SCP |
 | 4 | Theory of the Dream | Yokai |
 
-Bonus di fazione (tranne l'esempio 05): **+2 ATK** contro la fazione che si batte, **−1 ATK** contro quella che ti batte.
+Bonus di fazione (tranne l'esempio 05): **+2 ATK** contro la fazione che si batte, **−1 ATK** contro quella che ti batte. Sono **valori illustrativi**, quelli presentati al cliente il 2 novembre: servono a provare anche il malus, che l'engine deve accettare. Nel gioco vale il bonus deciso il 30 novembre (D-04, +1 ATK contro +1 DEF, vedi [fazioni](../docs/fazioni/fazioni.md#valori-decisione-d-04)), che l'API manda dal database.
 Wound batte Dream, Invitation batte Archive, Archive batte Wound, Dream batte Invitation; Wound–Invitation e Archive–Dream sono neutre.
 Regole: il blocco `rules` di ogni richiesta, uguale in tutti gli esempi (rule set `1.0`: 30 punti vita, limite 75 round).
 Nel gioco vero l'API lo legge dal rule set attivo nel database (backoffice): l'engine non ha valori predefiniti.
