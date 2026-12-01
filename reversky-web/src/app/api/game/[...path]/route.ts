@@ -18,7 +18,7 @@ const ALLOWED_ROUTES: AllowedRoute[] = [
   { method: "GET", pattern: /^rarities$/, anonymous: true },
   { method: "GET", pattern: /^rules$/, anonymous: true },
   { method: "GET", pattern: /^packs$/, anonymous: true },
-  // Card backoffice. Spring authorizes every admin request.
+  // Backoffice. Spring authorizes every admin request.
   { method: "GET", pattern: /^admin\/cards$/ },
   { method: "POST", pattern: /^admin\/cards$/, multipart: true },
   { method: "PUT", pattern: /^admin\/cards\/\d+$/ },
@@ -26,6 +26,10 @@ const ALLOWED_ROUTES: AllowedRoute[] = [
   { method: "PUT", pattern: /^admin\/cards\/\d+\/tags$/ },
   { method: "POST", pattern: /^admin\/cards\/\d+\/(?:activate|deactivate)$/ },
   { method: "GET", pattern: /^admin\/(?:tags|effects)$/ },
+  { method: "GET", pattern: /^admin\/packs$/ },
+  { method: "POST", pattern: /^admin\/packs$/ },
+  { method: "PUT", pattern: /^admin\/packs\/\d+$/ },
+  { method: "POST", pattern: /^admin\/packs\/\d+\/(?:activate|deactivate)$/ },
   // Shop and inventory
   { method: "GET", pattern: /^inventory$/ },
   { method: "POST", pattern: /^packs\/\d+\/purchase$/ },
