@@ -10,6 +10,10 @@ type AllowedRoute = { method: Method; pattern: RegExp; anonymous?: boolean };
  * Anything not listed here answers 404 without calling the API.
  */
 const ALLOWED_ROUTES: AllowedRoute[] = [
+  { method: "GET", pattern: /^notifications$/ },
+  { method: "GET", pattern: /^notifications\/unread-count$/ },
+  { method: "POST", pattern: /^notifications\/\d+\/read$/ },
+  { method: "POST", pattern: /^notifications\/read-all$/ },
   // Catalog (public: sent with the token when there is a session)
   { method: "GET", pattern: /^cards$/, anonymous: true },
   { method: "GET", pattern: /^cards\/\d+$/, anonymous: true },

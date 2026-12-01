@@ -48,6 +48,14 @@ export type PageResponse<T> = {
   totalPages: number;
 };
 
+export type PortalNotification = {
+  id: number;
+  type: string;
+  payload: Record<string, unknown>;
+  read: boolean;
+  createdAt: string;
+};
+
 /* Catalog */
 
 export type CardType = "CREATURE" | "SPELL" | "HIDDEN" | "ITEM" | "TERRAIN";

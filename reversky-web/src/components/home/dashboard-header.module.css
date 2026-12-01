@@ -73,5 +73,5 @@
 
 @media (max-width: 380px) {
   .trigger { gap: 7px; padding-inline: 4px; }
-  .username { max-width: 82px; }
+  .username { display: none; }
 }
