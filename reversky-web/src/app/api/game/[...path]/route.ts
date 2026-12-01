@@ -34,6 +34,10 @@ const ALLOWED_ROUTES: AllowedRoute[] = [
   { method: "DELETE", pattern: /^decks\/\d+$/ },
   // Friends, challenges, matchmaking and battle history
   { method: "GET", pattern: /^friends$/ },
+  { method: "GET", pattern: /^friends\/requests$/ },
+  { method: "POST", pattern: /^friends\/requests$/ },
+  { method: "POST", pattern: /^friends\/requests\/\d+\/(accept|reject)$/ },
+  { method: "DELETE", pattern: /^friends\/\d+$/ },
   { method: "GET", pattern: /^rankings\/me$/ },
   { method: "POST", pattern: /^battle-invites$/ },
   { method: "GET", pattern: /^battle-invites$/ },

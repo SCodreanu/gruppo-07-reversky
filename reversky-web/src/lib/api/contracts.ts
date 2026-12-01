@@ -150,6 +150,14 @@ export type Deck = DeckSummary & {
 /* Battles */
 
 export type FriendSummary = { userId: number; username: string };
+export type FriendRequestResponse = {
+  requesterId: number;
+  requesterUsername: string;
+  recipientId: number;
+  recipientUsername: string;
+  status: "PENDING" | "ACCEPTED";
+  createdAt: string;
+};
 export type BattlePlayerSummary = { id: number; username: string };
 export type BattleInvite = {
   id: string;

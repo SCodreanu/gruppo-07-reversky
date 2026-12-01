@@ -115,6 +115,7 @@ function FriendChoice({ friends, onPick, onBack }: { friends: FriendSummary[]; o
         </div>
       ))}
       <div className={styles.links}>
+        <Link className="button button--quiet" href="/friends">Manage friends</Link>
         <button className="button button--quiet" type="button" onClick={onBack}>Back</button>
       </div>
     </div>
