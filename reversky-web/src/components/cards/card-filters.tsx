@@ -44,6 +44,8 @@ export function CardFilters({
   sortOptions,
   onSortChange,
   resultLabel,
+  additionalFiltersActive = false,
+  onClear,
 }: {
   values: CardFilterValues;
   onChange: (values: CardFilterValues) => void;
@@ -53,8 +55,10 @@ export function CardFilters({
   sortOptions?: SortOption[];
   onSortChange?: (value: string) => void;
   resultLabel?: string;
+  additionalFiltersActive?: boolean;
+  onClear?: () => void;
 }) {
-  const filtered = values.name !== "" || values.type !== "" || values.rarityId !== "" || values.factionId !== "";
+  const filtered = values.name !== "" || values.type !== "" || values.rarityId !== "" || values.factionId !== "" || additionalFiltersActive;
   return (
     <div className={styles.filters} role="search">
       <label className={styles.filterField}>
@@ -99,7 +103,7 @@ export function CardFilters({
       <div className={styles.filterSummary}>
         {resultLabel && <span>{resultLabel}</span>}
         {filtered && (
-          <button className={styles.clearFilters} type="button" onClick={() => onChange(EMPTY_FILTERS)}>Clear filters</button>
+          <button className={styles.clearFilters} type="button" onClick={onClear ?? (() => onChange(EMPTY_FILTERS))}>Clear filters</button>
         )}
       </div>
     </div>
