@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { PublicInfoPage } from "@/components/public-info-page";
 import styles from "@/components/public-info-page.module.css";
@@ -10,15 +11,15 @@ export const metadata: Metadata = {
 const questions = [
   {
     title: "How do I get cards?",
-    answer: "Cards are collected through seven-card boosters and can also be traded with other players. The collection and shop areas are still being built.",
+    answer: "Buy packs with credits in the shop. Check each pack for its card count and rarity breakdown, then open it in your inventory. The cards appear in your collection.",
   },
   {
     title: "Why is my deck invalid?",
-    answer: "A valid deck contains exactly 30 cards: 20 Creatures, 8 Spells or Hidden cards, 1 Item, and 1 Terrain.",
+    answer: <>Check each card type against the <Link href="/rules">active deck requirements</Link>. The deck builder shows which requirements your deck still needs to meet.</>,
   },
   {
     title: "Where can I find a match?",
-    answer: "Matches are started through player challenges. The play and challenge areas are coming soon; match history will be available from the game portal once those areas are ready.",
+    answer: "Open Play to challenge a friend or join the matchmaking queue with a valid deck. Visit battle history to see results and watch replays.",
   },
 ];
 
