@@ -21,6 +21,9 @@ const groups = [
   {
     title: "Information",
     links: [
+      { label: "About", href: "/about" },
+      { label: "Glossary", href: "/glossary" },
+      { label: "FAQ", href: "/faq" },
       { label: "Privacy policy", href: "#" },
       { label: "Terms of use", href: "#" },
     ],
