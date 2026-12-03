@@ -1,5 +1,7 @@
 package it.downfall.reversky.api.friendship.service;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,6 +46,7 @@ public class FriendshipService {
 	private final UserService userService;
 	private final PendingInviteService pendingInviteService;
 	private final NotificationService notificationService;
+	private final Clock clock;
 
 	// --- letture ---
 
@@ -132,7 +135,7 @@ public class FriendshipService {
 		// stesso momento fa da arbitro il database: la chiave primaria nella stessa direzione,
 		// uq_friendships_pair in quella opposta. Friendship è Persistable, quindi saveAndFlush fa
 		// sempre un INSERT (mai un merge su una riga trovata nel frattempo).
-		Friendship created = new Friendship(currentUserId, target.getId());
+		Friendship created = new Friendship(currentUserId, target.getId(), Instant.now(clock));
 		try {
 			friendshipRepository.saveAndFlush(created);
 		} catch (DataIntegrityViolationException ex) {
