@@ -26,7 +26,7 @@ export function PublicInfoPage({
             src="/images/reverse-rain-banner.png"
             alt=""
             fill
-            sizes="(max-width: 760px) 100vw, 1360px"
+            sizes="(max-width: 520px) calc(100vw - 20px), (max-width: 660px) calc(100vw - 40px), (max-width: 760px) 620px, (max-width: 1424px) calc(100vw - 64px), 1360px"
             priority
           />
           <div className={styles.heroCopy}>

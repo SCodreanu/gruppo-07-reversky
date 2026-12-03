@@ -36,6 +36,13 @@ export function AccountSettings() {
         )}
       </section>
 
+      {user.role === "ADMIN" && (
+        <section className={styles.securityCard} aria-label="Administration">
+          <h2 className="display-type">Card catalog</h2>
+          <Link className="button button--quiet" href="/admin/cards">Manage cards</Link>
+        </section>
+      )}
+
       <section className={styles.avatarCard} aria-labelledby="avatar-title">
         <div className={styles.cardHeading}>
           <div>

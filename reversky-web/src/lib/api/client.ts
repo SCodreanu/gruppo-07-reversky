@@ -14,14 +14,14 @@ export type ApiRequestOptions = {
 export async function apiRequest<T = unknown>(path: string, options: ApiRequestOptions = {}): Promise<ApiResult<T>> {
   const method = options.method ?? "GET";
   const headers = new Headers(options.headers);
-  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+  if (options.body !== undefined && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
   if (options.accessToken) headers.set("Authorization", `Bearer ${options.accessToken}`);
 
   try {
     const response = await fetch(`${apiBase}/api/v1${path.startsWith("/") ? path : `/${path}`}`, {
       method,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.body instanceof FormData ? options.body : JSON.stringify(options.body),
       cache: "no-store",
     });
     const body = response.status === 204 ? null : await response.json().catch(() => null);

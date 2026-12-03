@@ -125,6 +125,7 @@ export function BattlesExperience() {
   const router = useRouter();
   const [data, setData] = useState<HubData | null>(null);
   const [queue, setQueue] = useState<QueueTicket | null>(null);
+  const [checkingMatch, setCheckingMatch] = useState(false);
   const [flow, setFlow] = useState<Flow | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -159,38 +160,60 @@ export function BattlesExperience() {
     };
   }, [attempt, toLogin]);
 
-  // Ranked search: the ticket disappears when the match is made, then the new battle is in the history
+  // A missing ticket can mean either a match or removal from the queue.
   const queuedAt = queue?.queuedAt;
   useEffect(() => {
     if (!queuedAt) return;
     const since = Date.parse(queuedAt);
     let active = true;
     let misses = 0;
+    let timer: number;
     async function check() {
       const ticket = await gameFetch<QueueTicket>("matchmaking/queue");
-      if (!active || ticket.ok) return;
+      if (!active) return;
+      if (ticket.ok) {
+        misses = 0;
+        setCheckingMatch(false);
+        return;
+      }
       if (ticket.status === 401) {
+        active = false;
         toLogin();
         return;
       }
       if (ticket.status !== 404) return;
+      setCheckingMatch(true);
       const latest = await gameFetch<PageResponse<BattleSummary>>(`battles${queryString({ mode: "RANKED", size: 1 })}`);
       if (!active) return;
-      const battle = latest.ok ? latest.data.content.find((item) => Date.parse(item.createdAt) > since) : undefined;
+      if (!latest.ok) {
+        misses = 0;
+        if (latest.status === 401) {
+          active = false;
+          toLogin();
+        }
+        return;
+      }
+      const battle = latest.data.content.find((item) => Date.parse(item.createdAt) > since);
       if (battle) {
+        active = false;
         router.push(`/battles/${battle.battleId}/play`);
         return;
       }
       misses += 1;
       if (misses >= 4) {
+        active = false;
         setQueue(null);
         setFeedback({ kind: "error", message: "The search ended without a match. Check that your deck is still valid and try again." });
       }
     }
-    const timer = window.setInterval(() => void check(), 2500);
+    async function poll() {
+      await check();
+      if (active) timer = window.setTimeout(() => void poll(), 2500);
+    }
+    timer = window.setTimeout(() => void poll(), 2500);
     return () => {
       active = false;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
     };
   }, [queuedAt, router, toLogin]);
 
@@ -239,7 +262,10 @@ export function BattlesExperience() {
       setPending(null);
       if (result.ok || result.status === 409) {
         const ticket = result.ok ? result : await gameFetch<QueueTicket>("matchmaking/queue");
-        if (ticket.ok) setQueue(ticket.data);
+        if (ticket.ok) {
+          setCheckingMatch(false);
+          setQueue(ticket.data);
+        }
         setFlow(null);
       } else if (result.status === 401) toLogin();
       else setFeedback({ kind: "error", message: problemMessage(result.problem, "We couldn’t start the search.") });
@@ -312,7 +338,9 @@ export function BattlesExperience() {
         <div className={styles.row}>
           <span className={styles.rowText}>
             <strong>Ranked match</strong>
-            <span className={styles.searching}>Searching for an opponent near {queue.rating} (±{queue.window})</span>
+            <span className={styles.searching} role="status">
+              {checkingMatch ? "Checking match history…" : `Searching for an opponent near ${queue.rating} (±${queue.window})`}
+            </span>
           </span>
           <span className={styles.rowActions}>
             <button className="button button--quiet" type="button" disabled={pending === "queue"} onClick={() => void cancelQueue()}>Cancel</button>
