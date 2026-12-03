@@ -8,6 +8,7 @@ const tabs = [
   { label: "Home", href: "/home", symbol: "⌂" },
   { label: "Cards", href: "/collection", symbol: "✦" },
   { label: "Decks", href: "/decks", symbol: "▤" },
+  { label: "Trades", href: "/trades", symbol: "⇄" },
   { label: "Play", href: "/battles", symbol: "✧" },
   { label: "Shop", href: "/shop", symbol: "◈" },
 ];
