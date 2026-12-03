@@ -12,7 +12,8 @@
 .publicVariant { grid-template-columns: minmax(100px, 1fr) auto minmax(200px, 1fr); }
 
 .nav { display: flex; align-items: center; gap: 28px; color: var(--ash); font-size: 10px; }
-.nav a:hover { color: var(--bone); }
+.nav a:hover, .nav a[aria-current] { color: var(--bone); }
+.nav a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
 .account { display: flex; align-items: center; justify-self: end; gap: 10px; }
 .accountMenu { position: relative; }
 .walletBalance { display: inline-flex; align-items: center; gap: 6px; border-right: 1px solid var(--line); padding: 5px 12px 5px 2px; color: var(--bronze); white-space: nowrap; }
