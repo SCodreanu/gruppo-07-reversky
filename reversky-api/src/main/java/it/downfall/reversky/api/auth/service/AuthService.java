@@ -29,6 +29,8 @@ import it.downfall.reversky.api.auth.repository.EmailVerificationTokenRepository
 import it.downfall.reversky.api.auth.repository.PasswordResetTokenRepository;
 import it.downfall.reversky.api.auth.repository.RefreshTokenRepository;
 import it.downfall.reversky.api.common.mail.EmailSender;
+import it.downfall.reversky.api.common.ratelimit.RateLimitRule;
+import it.downfall.reversky.api.common.ratelimit.RateLimiter;
 import it.downfall.reversky.api.common.security.JwtService;
 import it.downfall.reversky.api.common.security.SecurityProperties;
 import it.downfall.reversky.api.common.security.TokenHasher;
@@ -61,6 +63,7 @@ public class AuthService {
 	private final JwtService jwtService;
 	private final EmailSender emailSender;
 	private final SecurityProperties securityProperties;
+	private final RateLimiter rateLimiter;
 	private final Clock clock;
 
 	/**
@@ -125,6 +128,7 @@ public class AuthService {
 	 */
 	@Transactional
 	public TokenResponse login(LoginRequest request) {
+		rateLimiter.check(RateLimitRule.LOGIN_PER_EMAIL, request.email());
 
 		User user = userService.findByEmail(request.email())
 			.orElseThrow(() -> new InvalidCredentialsException());
@@ -187,6 +191,9 @@ public class AuthService {
 	 */
 	@Transactional
 	public void forgotPassword(ForgotPasswordRequest request) {
+		if (!rateLimiter.tryConsume(RateLimitRule.FORGOT_PASSWORD_PER_EMAIL, request.email())) {
+			return;
+		}
 		userService.findByEmail(request.email()).ifPresent(user -> sendPasswordReset(user, Instant.now(clock)));
 	}
 
@@ -244,6 +251,7 @@ public class AuthService {
 	 */
 	@Transactional
 	public void resendEmailVerification(Integer userId) {
+		rateLimiter.check(RateLimitRule.RESEND_VERIFICATION_PER_USER, String.valueOf(userId));
 
 		User user = userService.getById(userId);
 		if (user.isEmailVerified()) {
