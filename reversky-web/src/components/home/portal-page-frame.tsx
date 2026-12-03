@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Brand } from "@/components/brand-mark";
@@ -119,11 +120,11 @@ export function PortalPageFrame({
           onLogout={() => void logout()}
         />
         <main className={styles.main}>
-          <a className={styles.backLink} href="/home">← Back to your home</a>
+          <Link className={styles.backLink} href="/home"><span aria-hidden="true">←&nbsp;</span>Back to home</Link>
           {title && <header className={styles.heading}>
             <p className="eyebrow">{eyebrow}</p>
             <h1 className="display-type">{title}</h1>
-            {description && <p>{description}</p>}
+            {description && <p className={styles.description}>{description}</p>}
           </header>}
           <div className={styles.content}>{children}</div>
         </main>

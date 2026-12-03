@@ -16,13 +16,13 @@ const copy = {
   login: {
     eyebrow: "Welcome back",
     title: "Sign in",
-    description: "Continue your journey beyond the veil.",
+    description: "Use the email address linked to your account.",
     button: "Sign in",
   },
   register: {
     eyebrow: "Your first step",
     title: "Create an account",
-    description: "Choose a name. The threshold is waiting.",
+    description: "Choose your player name and sign up with your email.",
     button: "Create my account",
   },
   forgot: {
@@ -156,7 +156,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
   return (
     <div className={styles.formPanel}>
       <p className="eyebrow">{details.eyebrow}</p>
-      <h2 className={`display-type ${styles.title}`}>{details.title}</h2>
+      <h1 className={`display-type ${styles.title}`}>{details.title}</h1>
       <p className={styles.description}>{details.description}</p>
       {mode === "login" && registered && (
         <p className={`notice ${styles.registeredNotice}`} role="status">

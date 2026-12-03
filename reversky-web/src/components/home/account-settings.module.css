@@ -1,17 +1,17 @@
-.profileCard, .avatarCard, .securityCard { border: 1px solid var(--line); border-radius: 8px; padding: 22px; background: var(--night-soft); }
+.profileCard, .avatarCard, .securityCard { border: 1px solid var(--line); border-radius: var(--panel-radius); padding: 24px; background: var(--night-soft); }
 .profileIntro { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 18px; }
 .profileAvatar { width: 72px; height: 72px; }
 .profileIntro h2 { margin: 3px 0 0; font-size: 28px; line-height: 1.1; }
 .details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding-top: 18px; }
 .details div { min-width: 0; }
-.details dt { margin-bottom: 6px; color: var(--ash); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
-.details dd { overflow-wrap: anywhere; margin: 0; color: var(--bone); font-size: 11px; }
+.details dt { margin-bottom: 4px; color: var(--ash); font-size: var(--label-size); letter-spacing: 0.08em; text-transform: uppercase; }
+.details dd { overflow-wrap: anywhere; margin: 0; color: var(--bone); font-size: var(--secondary-size); }
 .verified { color: var(--rain) !important; }
 .unverified { color: #e5aa72 !important; }
 .verificationNote { margin: 16px 0 0; color: var(--ash); font-size: 10px; }
 .verificationNote a { color: var(--bone); text-decoration: underline; text-decoration-color: var(--bronze); text-underline-offset: 3px; }
 .cardHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
-.cardHeading h2, .securityCard h2 { margin: 5px 0 0; font-size: 26px; line-height: 1.1; }
+.cardHeading h2, .securityCard h2 { margin: 5px 0 0; font-size: var(--subheading-size); line-height: 1.2; }
 .selectionCount { color: var(--ash); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; }
 .cardIntro, .securityCard p:not(.eyebrow) { margin: 9px 0 0; color: var(--ash); font-size: 10px; line-height: 1.7; }
 .avatarGrid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }

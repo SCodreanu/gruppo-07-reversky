@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DashboardHeader } from "@/components/home/dashboard-header";
@@ -74,13 +75,18 @@ export function PublicHeader({ active = "login" }: { active?: "login" | "registe
   return (
     <header className="public-header">
       <Brand />
-      <nav className="public-header__nav" aria-label="Main navigation">
-        <a className={active === "login" ? "public-header__current" : ""} href="/login">
+      <nav className="public-header__links" aria-label="Explore Reversky">
+        <Link href="/lore">The world</Link>
+        <Link href="/rules">How to play</Link>
+        <Link href="/faq">FAQ</Link>
+      </nav>
+      <nav className="public-header__nav" aria-label="Account">
+        <Link className={active === "login" ? "public-header__current" : ""} aria-current={active === "login" ? "page" : undefined} href="/login">
           Sign in
-        </a>
-        <a className="button public-header__cta" href="/register">
+        </Link>
+        <Link className="button public-header__cta" aria-current={active === "register" ? "page" : undefined} href="/register">
           Create account
-        </a>
+        </Link>
       </nav>
     </header>
   );

@@ -11,7 +11,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(400px, 0.8fr);
   margin: 0 auto;
-  padding: 20px 32px 36px;
+  padding: 20px var(--page-gutter) 36px;
 }
 
 .story {
@@ -51,7 +51,7 @@
   max-width: 650px;
   margin: 20px 0 18px;
   color: var(--bone);
-  font-size: clamp(42px, 5vw, 66px);
+  font-size: var(--title-size);
   line-height: 1.04;
   text-wrap: balance;
 }
@@ -75,11 +75,6 @@
   text-transform: uppercase;
 }
 
-.storyFootMark {
-  color: var(--red-bright);
-  font-size: 20px;
-}
-
 .panelWrap {
   display: flex;
   align-items: center;
@@ -97,11 +92,11 @@
 @media (max-width: 900px) {
   .main {
     grid-template-columns: 1fr;
-    padding: 14px 16px 28px;
+    padding-block: 14px 28px;
   }
 
   .story {
-    min-height: 250px;
+    min-height: 220px;
     border: 1px solid var(--line);
     border-radius: 8px 8px 0 0;
     padding: 34px 28px 24px;
@@ -121,11 +116,12 @@
 }
 
 @media (max-width: 520px) {
-  .main { padding: 8px 10px 22px; }
-  .story { min-height: 220px; padding: 28px 22px 20px; }
+  .main { padding-block: 8px 24px; }
+  .story { min-height: 0; padding: 24px 20px; }
   .story::before { inset: 10px; }
-  .storyTitle { max-width: 360px; font-size: 36px; }
+  .storyTitle { max-width: 360px; font-size: var(--title-size); }
   .storyText { line-height: 1.7; }
+  .storyCopy > :global(.eyebrow) { display: none; }
   .storyFoot { display: none; }
-  .panelWrap { padding: 28px 22px 32px; }
+  .panelWrap { padding: 24px 20px 32px; }
 }

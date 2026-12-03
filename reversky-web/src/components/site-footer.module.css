@@ -5,7 +5,7 @@
 }
 
 .inner {
-  width: min(1360px, calc(100% - 64px));
+  width: min(1360px, calc(100% - 2 * var(--page-gutter)));
   margin: 0 auto;
 }
 
@@ -42,7 +42,8 @@
 
 .group a {
   color: var(--bone-muted);
-  font-size: 11px;
+  font-size: var(--label-size);
+  overflow-wrap: anywhere;
   transition: color 140ms ease;
 }
 
@@ -61,7 +62,7 @@
 }
 
 @media (max-width: 760px) {
-  .inner { width: min(100% - 40px, 560px); }
+  .inner { width: min(calc(100% - 2 * var(--page-gutter)), 560px); }
   .top { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 18px; padding: 32px 0 28px; }
   .identity { grid-column: 1 / -1; }
 }

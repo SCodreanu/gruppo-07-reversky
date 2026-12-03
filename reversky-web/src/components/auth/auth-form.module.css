@@ -10,7 +10,7 @@
 .description {
   margin: 0 0 26px;
   color: var(--ash);
-  font-size: 12px;
+  font-size: var(--body-size);
   line-height: 1.75;
 }
 

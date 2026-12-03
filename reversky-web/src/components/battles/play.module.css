@@ -1,9 +1,9 @@
 /* Play hub, history, deck choice and result (mockup "Gioca", "Storico partite", "Scegli il mazzo", "Risultato"). */
 
-.column { display: grid; width: min(640px, 100%); gap: 14px; margin: 0 auto; }
-.sectionTitle { margin: 18px 0 2px; font-size: 22px; }
+.column { display: grid; width: min(720px, 100%); gap: var(--layout-gap); margin: 0 auto; }
+.sectionTitle { margin: 16px 0 4px; font-size: var(--subheading-size); }
 .sectionTitle:first-child { margin-top: 0; }
-.note { margin: 0; color: var(--ash); font-size: 12px; }
+.note { margin: 0; color: var(--bone-muted); font-size: var(--secondary-size); }
 
 .row {
   display: flex;

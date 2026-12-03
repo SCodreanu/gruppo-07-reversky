@@ -20,7 +20,7 @@ export default async function VerifyEmailPage({
     >
       <div className={styles.heading}>
         <span className="eyebrow">Verify your account</span>
-        <h2 className={`display-type ${styles.title}`}>Confirm your email</h2>
+        <h1 className={`display-type ${styles.title}`}>Confirm your email</h1>
         <p className="muted">Open the link we sent to your email.</p>
       </div>
       <VerificationCard token={token} />
