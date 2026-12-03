@@ -134,6 +134,9 @@ export function DashboardHeader({
                 </span>
               </div>
               <div className={styles.menuLinks}>
+                <Link href="/trades" onClick={() => setMenuOpen(false)}>
+                  <span aria-hidden="true">⇄</span> Trades
+                </Link>
                 <Link href="/inventory" onClick={() => setMenuOpen(false)}>
                   <span aria-hidden="true">◈</span> Sealed packs
                 </Link>

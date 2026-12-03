@@ -142,6 +142,20 @@ export type CollectionEntry = {
 export type RarityProgress = { rarity: RaritySummary; owned: number; total: number };
 export type CollectionSummary = { owned: number; total: number; rarities: RarityProgress[] };
 
+/* Trades */
+export type AvailableCard = { card: CatalogCard; availableQuantity: number };
+export type TradeCard = { card: CatalogCard; quantity: number };
+export type Trade = {
+  id: string;
+  other: { id: number; username: string };
+  status: "WAITING_RECIPIENT" | "WAITING_REQUESTER" | "ACCEPTED" | "REJECTED";
+  myTurn: boolean;
+  give: TradeCard[];
+  receive: TradeCard[];
+  createdAt: string;
+  updatedAt: string;
+};
+
 /* Decks */
 
 export type DeckViolation = { code: string; message: string; cardId: number | null };
