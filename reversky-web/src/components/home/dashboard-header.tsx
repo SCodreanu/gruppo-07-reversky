@@ -7,6 +7,7 @@ import { CreditMark } from "@/components/credit-mark";
 import { gameFetch } from "@/lib/api/browser";
 import type { Inventory, UserProfile } from "@/lib/api/contracts";
 import { ProfileAvatar } from "./profile-avatar";
+import { NotificationLink } from "../notifications/notification-link";
 import styles from "./dashboard-header.module.css";
 
 export function DashboardHeader({
@@ -108,6 +109,7 @@ export function DashboardHeader({
           <CreditMark className={styles.walletIcon} size={16} />
           <strong>{creditsLoading ? "···" : credits === null ? "—" : new Intl.NumberFormat("en-US").format(credits)}</strong>
         </div>
+        {variant === "dashboard" && <NotificationLink />}
         <div className={styles.accountMenu} ref={menuRef}>
           <button
             ref={triggerRef}
