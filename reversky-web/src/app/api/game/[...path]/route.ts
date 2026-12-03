@@ -33,6 +33,12 @@ const ALLOWED_ROUTES: AllowedRoute[] = [
   // Collection
   { method: "GET", pattern: /^collection$/ },
   { method: "GET", pattern: /^collection\/summary$/ },
+  { method: "GET", pattern: /^users\/\d+\/collection$/ },
+  // Trades
+  { method: "GET", pattern: /^trades$/ },
+  { method: "POST", pattern: /^trades$/ },
+  { method: "GET", pattern: /^trades\/[0-9a-f-]{36}$/i },
+  { method: "POST", pattern: /^trades\/[0-9a-f-]{36}\/(accept|counter|reject)$/i },
   // Decks
   { method: "GET", pattern: /^decks$/ },
   { method: "GET", pattern: /^decks\/rules$/ },
