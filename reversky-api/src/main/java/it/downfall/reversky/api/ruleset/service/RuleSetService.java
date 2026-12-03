@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +26,7 @@ import it.downfall.reversky.api.ruleset.exception.RuleSetNotFoundException;
 import it.downfall.reversky.api.ruleset.exception.RuleSetRulesViolatedException;
 import it.downfall.reversky.api.ruleset.exception.RuleSetVersionAlreadyUsedException;
 import it.downfall.reversky.api.ruleset.repository.RuleSetRepository;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Regole di gioco versionate (docs/backoffice, "Regole di gioco — rule_sets").
@@ -38,28 +38,15 @@ import it.downfall.reversky.api.ruleset.repository.RuleSetRepository;
  * {@code findActive} allega alla risposta anche la matrice corrente dei bonus di fazione
  * (vedi {@link FactionBonusService}): GET /rules è il punto unico in cui client ed engine leggono
  * regole e bonus insieme. Ogni modifica dal backoffice scrive una riga in {@code audit_logs} (API-52).
- * <p>
- * {@link AuditService} è iniettato {@link Lazy @Lazy} per rompere il ciclo
- * {@code AuditService → UserService → InventoryService → RuleSetService → AuditService}.
  */
 @Service
+@RequiredArgsConstructor
 public class RuleSetService {
 
 	private final RuleSetRepository ruleSetRepository;
 	private final FactionBonusService factionBonusService;
 	private final AuditService auditService;
 	private final Clock clock;
-
-	public RuleSetService(
-			RuleSetRepository ruleSetRepository,
-			FactionBonusService factionBonusService,
-			@Lazy AuditService auditService,
-			Clock clock) {
-		this.ruleSetRepository = ruleSetRepository;
-		this.factionBonusService = factionBonusService;
-		this.auditService = auditService;
-		this.clock = clock;
-	}
 
 	/**
 	 * Tutte le versioni, la più recente per prima (GET /admin/rule-sets).
