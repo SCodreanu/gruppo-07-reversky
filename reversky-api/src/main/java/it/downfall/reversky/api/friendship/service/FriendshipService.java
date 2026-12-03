@@ -2,6 +2,9 @@ package it.downfall.reversky.api.friendship.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -21,6 +24,7 @@ import it.downfall.reversky.api.friendship.repository.FriendshipRepository;
 import it.downfall.reversky.api.notification.entity.NotificationType;
 import it.downfall.reversky.api.notification.service.NotificationService;
 import it.downfall.reversky.api.user.entity.User;
+import it.downfall.reversky.api.user.exception.UserNotFoundException;
 import it.downfall.reversky.api.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 
@@ -44,16 +48,19 @@ public class FriendshipService {
 	// --- letture ---
 
 	/** GET /friends: amici ACCEPTED dell'utente, in entrambe le direzioni. */
-	// TODO(@acistar0): togliere l'N+1. Ora si fa una query per ogni amico (userService.getById).
-	// Raccogliere prima gli id con otherUserId(...), poi caricare tutti gli utenti con una sola query
-	// (es. un UserService.getAllById(Collection<Integer>) che usa userRepository.findAllById e
-	// restituisce una Map<Integer, User>) e costruire le risposte leggendo dalla mappa.
-	// Lo stesso vale per toResponse(...), usato dalle liste delle richieste: due query per riga.
 	@Transactional(readOnly = true)
 	public List<FriendResponse> findFriends(Integer currentUserId) {
-		return friendshipRepository.findForUserWithStatus(FriendshipStatus.ACCEPTED, currentUserId)
-			.stream()
-			.map(f -> userService.getById(otherUserId(f, currentUserId)))
+		List<Friendship> friendships = friendshipRepository.findForUserWithStatus(
+			FriendshipStatus.ACCEPTED, currentUserId);
+		if (friendships.isEmpty()) {
+			return List.of();
+		}
+		Set<Integer> friendIds = friendships.stream()
+			.map(f -> otherUserId(f, currentUserId))
+			.collect(Collectors.toSet());
+		Map<Integer, User> users = userService.getAllById(friendIds);
+		return friendships.stream()
+			.map(f -> requireUser(users, otherUserId(f, currentUserId)))
 			.map(FriendResponse::from)
 			.toList();
 	}
@@ -71,19 +78,13 @@ public class FriendshipService {
 	/** GET /friends/requests?box=incoming: PENDING dove sono il recipient. */
 	@Transactional(readOnly = true)
 	public List<FriendRequestResponse> findIncomingRequests(Integer currentUserId) {
-		return friendshipRepository.findReceivedWithStatus(FriendshipStatus.PENDING, currentUserId)
-			.stream()
-			.map(this::toResponse)
-			.toList();
+		return toResponses(friendshipRepository.findReceivedWithStatus(FriendshipStatus.PENDING, currentUserId));
 	}
 
 	/** GET /friends/requests?box=outgoing: PENDING dove sono il requester. */
 	@Transactional(readOnly = true)
 	public List<FriendRequestResponse> findOutgoingRequests(Integer currentUserId) {
-		return friendshipRepository.findSentWithStatus(FriendshipStatus.PENDING, currentUserId)
-			.stream()
-			.map(this::toResponse)
-			.toList();
+		return toResponses(friendshipRepository.findSentWithStatus(FriendshipStatus.PENDING, currentUserId));
 	}
 
 	// --- scritture ---
@@ -204,6 +205,33 @@ public class FriendshipService {
 			throw new FriendshipRequestNotFoundException();
 		}
 		return friendship;
+	}
+
+	private List<FriendRequestResponse> toResponses(List<Friendship> friendships) {
+		if (friendships.isEmpty()) {
+			return List.of();
+		}
+		Set<Integer> userIds = friendships.stream()
+			.flatMap(f -> Stream.of(f.getId().getRequesterId(), f.getId().getRecipientId()))
+			.collect(Collectors.toSet());
+		Map<Integer, User> users = userService.getAllById(userIds);
+		return friendships.stream()
+			.map(f -> toResponse(f, users))
+			.toList();
+	}
+
+	private FriendRequestResponse toResponse(Friendship friendship, Map<Integer, User> users) {
+		User requester = requireUser(users, friendship.getId().getRequesterId());
+		User recipient = requireUser(users, friendship.getId().getRecipientId());
+		return FriendRequestResponse.from(friendship, requester, recipient);
+	}
+
+	private User requireUser(Map<Integer, User> users, Integer userId) {
+		User user = users.get(userId);
+		if (user == null) {
+			throw new UserNotFoundException();
+		}
+		return user;
 	}
 
 	private FriendRequestResponse toResponse(Friendship friendship) {
