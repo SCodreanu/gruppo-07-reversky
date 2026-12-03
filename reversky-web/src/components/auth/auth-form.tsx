@@ -152,15 +152,20 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
   }
 
   const invalid = (field: string) => Boolean(errors[field]);
+  const entry = mode === "login" || mode === "register";
+  const passwordDescription = [
+    (mode === "register" || (mode === "reset" && !invalid("password"))) && "password-help",
+    invalid("password") && "password-error",
+  ].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className={styles.formPanel}>
+    <div className={entry ? `${styles.formPanel} ${styles.entry}` : styles.formPanel}>
       <p className="eyebrow">{details.eyebrow}</p>
       <h1 className={`display-type ${styles.title}`}>{details.title}</h1>
       <p className={styles.description}>{details.description}</p>
       {mode === "login" && registered && (
         <p className={`notice ${styles.registeredNotice}`} role="status">
-          Account created. If you’re not already signed in, use your new credentials to sign in.
+          Account created. Sign in to continue.
         </p>
       )}
 
@@ -176,7 +181,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
           <Link className="button" href="/forgot-password">Request a new link</Link>
         </div>
       ) : (
-        <form className={styles.form} onSubmit={submit} noValidate={false}>
+        <form className={styles.form} onSubmit={submit} noValidate={false} aria-busy={entry ? pending : undefined}>
           {formError && <p className="notice notice--error" role="alert">{formError}</p>}
           {mode === "reset" && errorCode === "AUTH_RESET_TOKEN_INVALID" && (
             <Link className={`text-link ${styles.newResetLink}`} href="/forgot-password">Request a new link</Link>
@@ -245,7 +250,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
                     }
                   } : undefined}
                   aria-invalid={invalid("password")}
-                  aria-describedby={invalid("password") ? "password-error" : mode === "login" ? undefined : "password-help"}
+                  aria-describedby={passwordDescription}
                 />
                 <button
                   className={styles.passwordToggle}
@@ -257,11 +262,13 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
                   {showPassword ? "Hide" : "Show"}
                 </button>
               </div>
-              {invalid("password") ? (
-                <span id="password-error" className="input-error">{errors.password}</span>
-              ) : mode !== "login" ? (
+              {(mode === "register" || (mode === "reset" && !invalid("password"))) && (
                 <span id="password-help" className={styles.helper}>8 to 72 characters, with at least one letter and one number.</span>
-              ) : null}
+              )}
+              {invalid("password") && <span id="password-error" className="input-error">{errors.password}</span>}
+              {mode === "login" && (
+                <div className={styles.forgotLink}><Link className="text-link" href="/forgot-password">Forgot password?</Link></div>
+              )}
             </div>
           )}
 
@@ -301,23 +308,20 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
           {mode === "register" && (
             <div className={styles.consents}>
               <label className={styles.consent}>
-                <input name="acceptPrivacy" type="checkbox" required />
-                <span>I agree to the <a href="#">Privacy Policy</a>.</span>
+                <input name="acceptPrivacy" type="checkbox" required aria-invalid={invalid("acceptPrivacy")} aria-describedby={invalid("acceptPrivacy") ? "privacy-error" : undefined} />
+                <span>I agree to the <span className={styles.pendingDocument} role="link" aria-disabled="true">Privacy Policy</span>.</span>
               </label>
+              {invalid("acceptPrivacy") && <span id="privacy-error" className="input-error">You must accept the Privacy Policy.</span>}
               <label className={styles.consent}>
-                <input name="acceptTerms" type="checkbox" required />
-                <span>I agree to the <a href="#">Terms of Service</a>.</span>
+                <input name="acceptTerms" type="checkbox" required aria-invalid={invalid("acceptTerms")} aria-describedby={invalid("acceptTerms") ? "terms-error" : undefined} />
+                <span>I agree to the <span className={styles.pendingDocument} role="link" aria-disabled="true">Terms of Service</span>.</span>
               </label>
-              {invalid("acceptPrivacy") && <span className="input-error">You must accept the Privacy Policy.</span>}
-              {invalid("acceptTerms") && <span className="input-error">You must accept the Terms of Service.</span>}
+              {invalid("acceptTerms") && <span id="terms-error" className="input-error">You must accept the Terms of Service.</span>}
+              <span className={styles.helper}>Policy and terms links are pending publication.</span>
             </div>
           )}
 
-          {mode === "login" && (
-            <div className={styles.forgotLink}><Link className="text-link" href="/forgot-password">Forgot password?</Link></div>
-          )}
-
-          <button className="button" type="submit" disabled={pending}>
+          <button className={`button ${styles.submit}`} type="submit" disabled={pending}>
             {pending ? "Please wait…" : details.button}
             {!pending && <span aria-hidden="true">→</span>}
           </button>
@@ -326,7 +330,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
 
       <div className={styles.bottomLink}>
         {mode === "login" ? (
-          <span>Don’t have an account? <Link className="text-link" href="/register">Create account</Link></span>
+          <span>Don’t have an account? <Link className="text-link" href="/register">Create an account</Link></span>
         ) : mode === "register" ? (
           <span>Already have an account? <Link className="text-link" href="/login">Sign in</Link></span>
         ) : mode === "forgot" ? (

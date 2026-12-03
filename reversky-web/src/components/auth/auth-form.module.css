@@ -39,8 +39,7 @@
 .forgotLink {
   display: flex;
   justify-content: flex-end;
-  margin-top: -7px;
-  font-size: 11px;
+  font-size: var(--secondary-size);
 }
 
 .newResetLink { margin-top: -8px; font-size: 11px; }
@@ -63,9 +62,12 @@
 .consent {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
   color: var(--bone-muted);
-  font-size: 10px;
+  font-size: var(--secondary-size);
   line-height: 1.6;
 }
 
@@ -77,12 +79,14 @@
   accent-color: var(--red);
 }
 
-.consent a {
-  color: var(--bone);
-  text-decoration: underline;
-  text-decoration-color: var(--bronze);
-  text-underline-offset: 3px;
-}
+.pendingDocument { font-weight: 600; }
+
+.entry .submit { width: 100%; }
+.entry .description { color: var(--bone-muted); margin-bottom: 18px; }
+.entry .helper, .entry .bottomLink { color: var(--bone-muted); font-size: var(--label-size); }
+.entry .passwordToggle { min-width: 44px; min-height: 44px; font-size: var(--label-size); }
+.entry :global(.text-input[aria-invalid="true"]) { border-color: #df686d; box-shadow: none; }
+.entry :global(.text-input:focus-visible) { outline: 2px solid var(--bone); outline-offset: 2px; }
 
 .successBlock { display: grid; justify-items: start; gap: 16px; }
 .successBlock > .button { min-width: 205px; }

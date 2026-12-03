@@ -89,6 +89,8 @@
   width: min(100%, 430px);
 }
 
+.entry :global(.public-header__nav) { display: none; }
+
 @media (max-width: 900px) {
   .main {
     grid-template-columns: 1fr;
@@ -124,4 +126,18 @@
   .storyCopy > :global(.eyebrow) { display: none; }
   .storyFoot { display: none; }
   .panelWrap { padding: 24px 20px 32px; }
+}
+
+@media (max-width: 600px) {
+  .entry :global(.public-header__links),
+  .entry .story { display: none; }
+
+  .entry .main { padding-block: 4px 24px; }
+
+  .entry .panelWrap {
+    align-items: flex-start;
+    border-radius: var(--panel-radius);
+    padding: var(--layout-gap);
+    background: linear-gradient(160deg, var(--night-soft), var(--night));
+  }
 }

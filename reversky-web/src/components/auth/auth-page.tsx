@@ -5,19 +5,21 @@ import styles from "./auth-page.module.css";
 
 export function AuthPage({
   active = "login",
+  entry = false,
   eyebrow,
   title,
   description,
   children,
 }: {
   active?: "login" | "register";
+  entry?: boolean;
   eyebrow: string;
   title: string;
   description: string;
   children: ReactNode;
 }) {
   return (
-    <div className={styles.page}>
+    <div className={entry ? `${styles.page} ${styles.entry}` : styles.page}>
       <PublicHeader active={active} />
       <main className={styles.main}>
         <section className={styles.story} aria-label="Reversky">
