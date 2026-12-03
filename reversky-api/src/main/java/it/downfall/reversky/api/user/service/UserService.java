@@ -11,11 +11,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.downfall.reversky.api.auth.exception.EmailAlreadyUsedException;
+import it.downfall.reversky.api.auth.exception.GoogleAccountAlreadyExistsException;
 import it.downfall.reversky.api.auth.exception.UsernameAlreadyUsedException;
+import it.downfall.reversky.api.auth.google.GoogleIdentity;
+import it.downfall.reversky.api.auth.google.GoogleTokenVerifier;
 import it.downfall.reversky.api.inventory.service.InventoryService;
 import it.downfall.reversky.api.user.dto.UserResponse;
 import it.downfall.reversky.api.user.entity.Role;
 import it.downfall.reversky.api.user.entity.User;
+import it.downfall.reversky.api.user.exception.GoogleAlreadyLinkedException;
 import it.downfall.reversky.api.user.exception.UserNotFoundException;
 import it.downfall.reversky.api.user.repository.RoleRepository;
 import it.downfall.reversky.api.user.repository.UserRepository;
@@ -35,6 +39,7 @@ public class UserService {
 	private final UserRepository userRepository;
 	private final RoleRepository roleRepository;
 	private final InventoryService inventoryService;
+	private final GoogleTokenVerifier googleTokenVerifier;
 
 	/**
 	 * @return true se lo username è già usato da un altro utente
@@ -142,6 +147,37 @@ public class UserService {
 		user.linkGoogle(googleUid);
 		
 		return userRepository.save(user);
+	}
+
+	/**
+	 * Collega un'identità Google all'account dell'utente autenticato.
+	 *
+	 * @param userId id dell'utente loggato
+	 * @param idToken il token Firebase ottenuto dal frontend
+	 * @return il profilo aggiornato
+	 * @throws GoogleAlreadyLinkedException se l'utente ha già un'identità Google collegata
+	 * @throws GoogleAccountAlreadyExistsException se l'identità Google è già di un altro utente
+	 */
+	@Transactional
+	public UserResponse linkGoogle(Integer userId, String idToken) {
+		GoogleIdentity identity = googleTokenVerifier.verify(idToken);
+		User user = getById(userId);
+
+		if (user.getGoogleUid() != null) {
+			throw new GoogleAlreadyLinkedException();
+		}
+		if (userRepository.existsByGoogleUid(identity.uid())) {
+			throw new GoogleAccountAlreadyExistsException();
+		}
+
+		user.linkGoogle(identity.uid());
+
+		// Se le email coincidono e l'account non era verificato, lo verifichiamo
+		if (user.getEmail().equalsIgnoreCase(identity.email()) && !user.isEmailVerified()) {
+			user.markEmailVerified(Instant.now());
+		}
+
+		return getProfile(userId); 
 	}
 
 	/**
