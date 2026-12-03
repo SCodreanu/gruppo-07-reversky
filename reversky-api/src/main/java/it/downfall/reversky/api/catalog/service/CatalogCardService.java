@@ -14,8 +14,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.downfall.reversky.api.catalog.dto.CardTagsRequest;
 import it.downfall.reversky.api.catalog.dto.CatalogCardResponse;
+import it.downfall.reversky.api.catalog.dto.CardTagsRequest;
 import it.downfall.reversky.api.catalog.dto.CatalogCardUpdateRequest;
 import it.downfall.reversky.api.catalog.entity.CardSubtype;
 import it.downfall.reversky.api.catalog.entity.CardType;
