@@ -139,7 +139,8 @@ public class AuthService {
 		User user = userService.findByEmail(request.email())
 			.orElseThrow(() -> new InvalidCredentialsException());
 
-		if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+		// Controlla se l'account ha una password (potrebbe essere un account solo Google)
+		if (!user.hasPassword() || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
 			throw new InvalidCredentialsException();
 		}
 
