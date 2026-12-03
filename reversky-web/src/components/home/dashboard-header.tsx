@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/brand-mark";
+import { authNavigation } from "@/components/auth/auth-navigation";
 import { CreditMark } from "@/components/credit-mark";
 import { gameFetch } from "@/lib/api/browser";
 import type { Inventory, UserProfile } from "@/lib/api/contracts";
@@ -36,7 +37,7 @@ export function DashboardHeader({
   avatarIndex: number;
   logoutPending: boolean;
   onLogout: () => void;
-  variant?: "dashboard" | "public";
+  variant?: "dashboard" | "public" | "auth";
 }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -44,6 +45,10 @@ export function DashboardHeader({
   const [creditsLoading, setCreditsLoading] = useState(true);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const playRef = useRef<HTMLDetailsElement>(null);
+  const publicVariant = variant !== "dashboard";
+  const auth = variant === "auth";
+  const navLinks = auth ? authNavigation : publicVariant ? publicLinks : mainLinks;
 
   useEffect(() => {
     let active = true;
@@ -90,15 +95,29 @@ export function DashboardHeader({
   }, [menuOpen]);
 
   return (
-    <header className={`${styles.header} ${variant === "public" ? styles.publicVariant : ""}`}>
-      <Brand compact href={variant === "public" ? "/" : "/home"} />
-      <nav className={styles.nav} aria-label={variant === "public" ? "Public navigation" : "Home navigation"}>
-        {(variant === "public" ? publicLinks : mainLinks).map(({ href, label }) => {
+    <header className={auth ? `auth-header ${styles.authVariant}` : `${styles.header} ${publicVariant ? styles.publicVariant : ""}`}>
+      <Brand compact wordmark={auth} href={publicVariant ? "/" : "/home"} />
+      <nav className={auth ? "auth-header__primary" : styles.nav} aria-label={publicVariant ? "Primary" : "Home navigation"}>
+        {navLinks.map(({ href, label }) => {
           const current = pathname === href ? "page" : pathname.startsWith(`${href}/`) ? "location" : undefined;
           return <Link key={href} href={href} aria-current={current}>{label}</Link>;
         })}
       </nav>
-      <div className={`${styles.account} ${variant === "public" ? styles.publicAccount : ""}`}>
+      <div className={`${styles.account} ${auth ? "auth-header__actions" : ""} ${publicVariant ? styles.publicAccount : ""}`}>
+        {auth && (
+          <details className={styles.playDisclosure} ref={playRef} onKeyDown={(event) => {
+            if (event.key === "Escape" && playRef.current?.open) {
+              playRef.current.open = false;
+              playRef.current.querySelector("summary")?.focus();
+            }
+          }}>
+            <summary className={`button ${styles.homeCta}`}>Play now <span aria-hidden="true">⌄</span></summary>
+            <div className={styles.playLinks}>
+              <Link href="/home">Game home</Link>
+              <Link href="/battles">Arena</Link>
+            </div>
+          </details>
+        )}
         {variant === "public" && (
           <Link className={`button ${styles.homeCta}`} href="/home">
             Game home <span aria-hidden="true">→</span>

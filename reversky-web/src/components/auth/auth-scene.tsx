@@ -7,19 +7,20 @@ import styles from "./auth-scene.module.css";
 export type AuthView = "login" | "register" | "forgot";
 
 const cardCount = { login: 3, register: 4, forgot: 2 } satisfies Record<AuthView, number>;
-const particles = Array.from({ length: 20 }, (_, index) => ({
-  "--rain-x": `${32 + ((index * 17) % 66)}%`,
-  "--rain-y": `${12 + ((index * 13) % 90)}%`,
-  "--rain-delay": `-${index * 0.41}s`,
-  "--rain-duration": `${5 + (index % 6) * 0.67}s`,
+const particles = Array.from({ length: 12 }, (_, index) => ({
+  "--rain-x": `${59 + ((index * 17) % 27)}%`,
+  "--rain-y": `${26 + ((index * 13) % 29)}%`,
+  "--rain-delay": `${index * 115}ms`,
+  "--rain-duration": `${2300 + (index % 5) * 180}ms`,
 })) as CSSProperties[];
 
 export function AuthScene({ view, children }: { view: AuthView; children: ReactNode }) {
   const sceneRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const scene = sceneRef.current;
-    if (!scene) return;
+    const element = sceneRef.current;
+    if (!element) return;
+    const scene = element;
 
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)");
     let frame = 0;
@@ -28,17 +29,17 @@ export function AuthScene({ view, children }: { view: AuthView; children: ReactN
 
     function render() {
       frame = 0;
-      if (!scene) return;
       const bounds = scene.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return;
       const x = Math.max(0, Math.min(1, (pointerX - bounds.left) / bounds.width));
       const y = Math.max(0, Math.min(1, (pointerY - bounds.top) / bounds.height));
 
-      scene.dataset.tracking = "true";
+      if (!scene.hasAttribute("data-tracking")) scene.dataset.tracking = "true";
       scene.style.setProperty("--px", String(x * 2 - 1));
       scene.style.setProperty("--py", String(y * 2 - 1));
-      scene.style.setProperty("--mx", `${x * 100}%`);
-      scene.style.setProperty("--my", `${y * 100}%`);
+      scene.style.setProperty("--glow-x", `${x * bounds.width}px`);
+      scene.style.setProperty("--glow-y", `${y * bounds.height}px`);
+      scene.style.setProperty("--rift-response", String(.12 + x * .44));
     }
 
     function move(event: PointerEvent) {
@@ -51,18 +52,17 @@ export function AuthScene({ view, children }: { view: AuthView; children: ReactN
     function leave() {
       cancelAnimationFrame(frame);
       frame = 0;
-      if (!scene) return;
       delete scene.dataset.tracking;
-      for (const property of ["--px", "--py", "--mx", "--my"]) scene.style.removeProperty(property);
+      for (const property of ["--px", "--py", "--glow-x", "--glow-y", "--rift-response"]) scene.style.removeProperty(property);
     }
 
     function syncListeners() {
-      scene?.removeEventListener("pointermove", move);
-      scene?.removeEventListener("pointerleave", leave);
+      scene.removeEventListener("pointermove", move);
+      scene.removeEventListener("pointerleave", leave);
       leave();
       if (motion.matches) {
-        scene?.addEventListener("pointermove", move, { passive: true });
-        scene?.addEventListener("pointerleave", leave);
+        scene.addEventListener("pointermove", move, { passive: true });
+        scene.addEventListener("pointerleave", leave);
       }
     }
 
@@ -79,16 +79,24 @@ export function AuthScene({ view, children }: { view: AuthView; children: ReactN
   return (
     <section ref={sceneRef} className={styles.scene} data-auth-scene={view} aria-label="Reversky">
       <div className={styles.art} aria-hidden="true">
-        <div className={styles.landscape} />
-        <div className={styles.rift} />
-        <div className={styles.lightField}><span /></div>
-        <div className={styles.rain}>
-          {particles.map((particle, index) => <span key={index} style={particle} />)}
+        <div className={styles.landscape}>
+          <div className={styles.riftLight}><span /><span /><span /></div>
+          <div className={styles.rain}>
+            {particles.map((particle, index) => <span key={index} style={particle} />)}
+          </div>
         </div>
-        <span className={styles.coin} />
+        <span className={styles.pointerGlow} />
+        {view === "register" && <div className={styles.ground}><span /><span /><span /><span /><span /></div>}
         <div className={styles.cards}>
           {Array.from({ length: cardCount[view] }, (_, index) => (
-            <span className={styles.card} key={index}><span className={styles.cardFace} /></span>
+            <span className={styles.card} key={index}>
+              <span className={styles.cardBody}><span className={styles.cardFace} /></span>
+            </span>
+          ))}
+          {[0, 1, 2].map((slot) => (
+            <span className={styles.coin} data-coin-slot={slot} key={`coin-${slot}`}>
+              <span className={styles.coinSpin}><span /><span /></span>
+            </span>
           ))}
         </div>
       </div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { AuthSpinner } from "./auth-spinner";
 import styles from "./auth-form.module.css";
 
@@ -114,6 +115,25 @@ function fieldErrors(error: ApiError): Record<string, string> {
   }, {});
 }
 
+function inputError(input: HTMLInputElement): string {
+  if (input.validity.valid) return "";
+
+  switch (input.name) {
+    case "username":
+      return input.validity.valueMissing ? "Enter a username." : "Use 3 to 30 letters, numbers, or underscores.";
+    case "email":
+      return input.validity.valueMissing ? "Enter your email address." : "Enter a valid email address, such as name@example.com.";
+    case "password":
+      return input.validity.valueMissing ? "Enter your password." : "Use 8 to 72 characters, including at least one letter and one number.";
+    case "acceptPrivacy":
+      return "You must accept the Privacy Policy.";
+    case "acceptTerms":
+      return "You must accept the Terms of Service.";
+    default:
+      return "Check this field and try again.";
+  }
+}
+
 export function AuthForm({ mode, token = "", nextUrl = "/home", registered = false }: AuthFormProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -122,18 +142,43 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
   const [registrationPassword, setRegistrationPassword] = useState("");
   const [formError, setFormError] = useState("");
   const [errorCode, setErrorCode] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
+  const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState("");
   const details = copy[mode];
+  const useInlineValidation = mode !== "reset";
+  const errors = { ...serverErrors, ...clientErrors };
+
+  function updateFieldError(event: FormEvent<HTMLFormElement>) {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !clientErrors[input.name]) return;
+
+    const error = inputError(input);
+    setClientErrors((current) => ({ ...current, [input.name]: error }));
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPending(true);
+    const form = event.currentTarget;
     setFormError("");
     setErrorCode("");
-    setErrors({});
+    setServerErrors({});
 
-    const data = new FormData(event.currentTarget);
+    if (useInlineValidation) {
+      const invalid = Array.from(form.elements).filter(
+        (input): input is HTMLInputElement => input instanceof HTMLInputElement && input.willValidate && !input.validity.valid,
+      );
+      const [firstInvalid] = invalid;
+      if (firstInvalid) {
+        flushSync(() => setClientErrors(Object.fromEntries(invalid.map((input) => [input.name, inputError(input)]))));
+        firstInvalid.focus();
+        return;
+      }
+      setClientErrors({});
+    }
+
+    setPending(true);
+    const data = new FormData(form);
     const email = String(data.get("email") ?? "").trim();
     let endpoint = "/api/auth/login";
     let payload: Record<string, unknown> = { email, password: data.get("password") };
@@ -165,7 +210,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
       if (!response.ok) {
         const error = (await response.json().catch(() => ({}))) as ApiError;
         setErrorCode(error.code ?? "");
-        setErrors(fieldErrors(error));
+        setServerErrors(fieldErrors(error));
         setFormError(localizeError(error, mode));
         return;
       }
@@ -226,7 +271,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
           <Link className="button" href="/forgot-password">Request a new link</Link>
         </div>
       ) : (
-        <form className={styles.form} onSubmit={submit} noValidate={false} aria-busy={pending}>
+        <form className={styles.form} onSubmit={submit} onChange={useInlineValidation ? updateFieldError : undefined} noValidate={useInlineValidation} aria-busy={pending}>
           {formError && <p className="notice notice--error" role="alert">{formError}</p>}
 
           {mode === "register" && (

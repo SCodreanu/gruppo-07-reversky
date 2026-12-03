@@ -1,20 +1,19 @@
 import type { ReactNode } from "react";
 import { PublicHeader } from "@/components/brand";
 import { SiteFooter } from "@/components/site-footer";
+import { AuthMascot } from "./auth-mascot";
 import { AuthScene, type AuthView } from "./auth-scene";
 import styles from "./auth-page.module.css";
 
 export function AuthPage({
   active = "login",
   view,
-  eyebrow,
   title,
   description,
   children,
 }: {
   active?: "login" | "register";
   view?: AuthView;
-  eyebrow: string;
   title: string;
   description: string;
   children: ReactNode;
@@ -22,7 +21,6 @@ export function AuthPage({
   const storyCopy = (
     <>
       <div className={styles.storyCopy}>
-        <p className="eyebrow">{eyebrow}</p>
         <p className={`display-type ${styles.storyTitle}`}>{title}</p>
         <p className={styles.storyText}>{description}</p>
       </div>
@@ -33,15 +31,17 @@ export function AuthPage({
   );
 
   return (
-    <div className={view ? `${styles.page} ${styles.editorial}` : styles.page}>
+    <div className={view ? `${styles.page} ${styles.editorial}` : styles.page} data-auth-view={view}>
+      {view && <a className={styles.skipLink} href="#auth-main-content">Skip to main content</a>}
       <PublicHeader active={view === "forgot" ? "none" : active} variant={view ? "auth" : undefined} />
-      <main className={styles.main}>
+      <main className={styles.main} id={view ? "auth-main-content" : undefined} tabIndex={view ? -1 : undefined}>
         {view ? <AuthScene view={view}>{storyCopy}</AuthScene> : <section className={styles.story} aria-label="Reversky">{storyCopy}</section>}
         <section className={styles.panelWrap}>
           <div className={styles.panel}>{children}</div>
+          {view && <AuthMascot view={view} />}
         </section>
       </main>
-      <SiteFooter variant={view ? "auth" : undefined} />
+      {!view && <SiteFooter />}
     </div>
   );
 }

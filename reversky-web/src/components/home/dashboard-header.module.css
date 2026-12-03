@@ -53,6 +53,33 @@
 .signOut { width: 100%; margin-top: 6px; color: #e59898; cursor: pointer; }
 .signOut:disabled { cursor: progress; opacity: 0.65; }
 
+.authVariant .accountMenu { display: flex; }
+.authVariant .trigger { display: inline-flex; min-height: 44px; align-items: center; padding-block: 4px; }
+.authVariant .account { gap: clamp(8px, 1.1vw, 18px); }
+.authVariant .walletBalance { min-height: 44px; border: 0; border-radius: 6px; padding-inline: 12px; background: var(--auth-panel); }
+.authVariant .walletIcon { width: 19px; height: 19px; flex-basis: 19px; }
+.authVariant .avatar { width: 34px; height: 34px; }
+.authVariant :is(.username, .walletBalance strong, .homeCta) { font-size: var(--label-size); }
+.authVariant .username { max-width: clamp(45px, 7vw, 110px); }
+.authVariant .homeCta { padding-inline: 16px; }
+.playDisclosure { position: relative; }
+.playDisclosure summary { list-style: none; min-height: 44px; }
+.playDisclosure summary::-webkit-details-marker { display: none; }
+.playLinks {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 5;
+  display: grid;
+  min-width: 136px;
+  padding: 4px;
+  border: 1px solid var(--auth-line);
+  border-radius: var(--control-radius);
+  background: var(--auth-panel);
+}
+.playLinks a { display: flex; min-height: 44px; align-items: center; padding-inline: 8px; font-size: var(--label-size); }
+.playLinks a:hover { background: var(--auth-control); }
+
 @media (max-width: 900px) {
   .header { grid-template-columns: minmax(90px, 1fr) auto minmax(160px, 1fr); gap: 15px; padding-inline: 22px; }
   .nav { gap: 17px; }
@@ -75,4 +102,13 @@
 @media (max-width: 380px) {
   .trigger { gap: 7px; padding-inline: 4px; }
   .username { display: none; }
+}
+
+@media (max-width: 640px) {
+  .authVariant .walletBalance { padding-inline: 6px; min-height: 38px; }
+  .authVariant .walletBalance strong, .authVariant .homeCta { font-size: 11px; }
+  .authVariant .homeCta { padding-inline: 10px; }
+  .authVariant .avatar { width: 27px; height: 27px; }
+  .authVariant .username { display: none; }
+  .authVariant .account { gap: 6px; }
 }

@@ -1,46 +1,33 @@
 .scene {
   --px: 0;
   --py: 0;
-  --mx: 72%;
-  --my: 53%;
   --return: 650ms cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
   display: grid;
   min-width: 0;
-  min-height: 640px;
+  min-height: 560px;
   align-items: center;
   overflow: hidden;
   isolation: isolate;
-  padding: 48px clamp(32px, 4.5vw, 76px);
-  background: #080b0c;
+  padding: 48px clamp(32px, 4vw, 88px);
+  background: var(--night);
 }
 
-.art, .landscape, .rift, .lightField, .rain, .cards {
+.art, .landscape, .riftLight, .rain, .cards, .ground {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
 .landscape {
-  background: url("/images/auth-sanctuary.webp") 70% 23% / cover no-repeat;
-  transform: scale(1.04);
-}
-
-.scene[data-auth-scene="register"] .landscape { background-image: url("/images/auth-sanctuary-register.webp"); }
-
-.rift {
-  background: radial-gradient(ellipse at 75% 55%, rgb(152 20 24 / 27%), transparent 37%);
-  opacity: .48;
-}
-
-.lightField { opacity: 0; }
-.lightField span {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
+  inset: 0 0 0 auto;
   height: 100%;
-  background: radial-gradient(ellipse at center, rgb(191 212 214 / 20%), rgb(176 25 30 / 12%) 14%, transparent 36%);
+  min-width: 64%;
+  max-width: 100%;
+  aspect-ratio: 4 / 5;
+  background: url("/images/auth-sanctuary-rift.webp") right center / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 clamp(48px, 16%, 132px));
+  transform: scale(1.04);
 }
 
 .rain span {
@@ -53,51 +40,171 @@
   opacity: 0;
 }
 
-.coin {
+.cards { perspective: 900px; perspective-origin: 70% 48%; }
+
+.cards::before {
   position: absolute;
-  right: 12%;
-  bottom: 12%;
-  width: clamp(24px, 4vw, 44px);
-  aspect-ratio: 1;
-  background: url("/images/credit-coin.png") center / contain no-repeat;
-  transform: rotate(-15deg) scaleY(.65);
-  opacity: .82;
+  inset: 73% 10% 2% 49%;
+  background: radial-gradient(ellipse at 68% 58%, rgb(3 5 7 / 65%), transparent 58%);
+  transform: translate3d(calc(var(--px) * -8px), calc(var(--py) * -5px), 0);
+  content: "";
 }
 
 .card {
-  --x: 65%;
-  --y: 60%;
-  --angle: -13deg;
-  --lift: 0s;
+  --x: 67%;
+  --y: 69%;
+  --angle: -20deg;
+  --pitch: 20deg;
+  --yaw: -25deg;
+  --depth: 32px;
+  --parallax: 19px;
   position: absolute;
   top: var(--y);
   left: var(--x);
-  width: clamp(52px, 6.5vw, 104px);
+  width: min(11.6%, 132px);
   aspect-ratio: 5 / 7;
-  transform: rotate(var(--angle));
+  transform-style: preserve-3d;
+  transform: translate3d(calc(var(--px) * var(--parallax)), calc(var(--py) * var(--parallax) * .65), var(--depth))
+    rotateX(calc(var(--pitch) - var(--py) * 7deg)) rotateY(calc(var(--yaw) + var(--px) * 9deg)) rotateZ(var(--angle));
 }
 
-.card:nth-child(2) { --x: 74%; --y: 54%; --angle: 2deg; --lift: -1.7s; }
-.card:nth-child(3) { --x: 82%; --y: 59%; --angle: 15deg; --lift: -3.2s; }
-.card:nth-child(4) { --x: 82%; --y: 26%; --angle: 18deg; --lift: -2.4s; }
-.scene[data-auth-scene="register"] .card:nth-child(1) { --x: 53%; --y: 79%; --angle: -28deg; }
-.scene[data-auth-scene="register"] .card:nth-child(2) { --x: 64%; --y: 63%; --angle: -10deg; }
-.scene[data-auth-scene="register"] .card:nth-child(3) { --x: 76%; --y: 45%; --angle: 9deg; }
-.scene[data-auth-scene="forgot"] .card:nth-child(1) { --x: 69%; --y: 64%; --angle: -9deg; }
-.scene[data-auth-scene="forgot"] .card:nth-child(2) { --x: 82%; --y: 64%; --angle: 9deg; }
+.card:nth-child(2) { --x: 72%; --y: 63%; --angle: 2deg; --pitch: -12deg; --yaw: 16deg; --depth: -42px; --parallax: 12px; }
+.card:nth-child(3) { --x: 77%; --y: 67%; --angle: 15deg; --pitch: 27deg; --yaw: 28deg; --depth: 52px; --parallax: 23px; }
+.card:nth-child(4) { --x: 83%; --y: 42%; --angle: 23deg; --pitch: -18deg; --yaw: -32deg; --depth: -100px; --parallax: 7px; width: min(7%, 100px); }
+.scene[data-auth-scene="register"] .card:nth-child(1) { --x: 51%; --y: 73%; --angle: -28deg; --pitch: 30deg; }
+.scene[data-auth-scene="register"] .card:nth-child(2) { --x: 63%; --y: 64%; --angle: 24deg; --pitch: 22deg; --yaw: -19deg; --depth: -12px; }
+.scene[data-auth-scene="register"] .card:nth-child(3) { --x: 74%; --y: 52%; --angle: -23deg; --pitch: -12deg; --yaw: 32deg; --depth: -68px; --parallax: 10px; width: min(10%, 116px); }
+.scene[data-auth-scene="forgot"] .card:nth-child(1) { --x: 69%; --y: 69%; --angle: -9deg; --pitch: 24deg; }
+.scene[data-auth-scene="forgot"] .card:nth-child(2) { --x: 79%; --y: 70%; --angle: 9deg; --pitch: 19deg; }
 
-.cardFace {
+.cardBody, .cardFace, .cardBody::before {
   position: absolute;
   inset: 0;
+}
+
+.cardBody { transform-style: preserve-3d; }
+
+.cardBody::before {
+  border-radius: 6%;
+  background: #281611;
+  box-shadow: 0 0 0 1px #704236, 1px 3px 4px #0f0908, 3px 9px 16px rgb(3 5 8 / 65%);
+  transform: translateZ(-3px);
+  content: "";
+}
+
+.cardFace {
   overflow: hidden;
   border-radius: 6%;
-  background: url("/images/auth-card-back.webp") center / contain no-repeat;
+  background:
+    linear-gradient(225deg, rgb(255 131 80 / 26%), transparent 39%, rgb(8 13 19 / 60%) 92%),
+    url("/images/auth-card-back.webp") center / cover no-repeat;
+  box-shadow: inset 0 1px 0 rgb(255 177 132 / 32%), inset 0 -2px 3px rgb(7 5 7 / 65%);
 }
+
+.ground span {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: min(12%, 110px);
+  aspect-ratio: 5 / 7;
+  border-radius: 6%;
+  background:
+    linear-gradient(175deg, rgb(231 106 64 / 26%), transparent 44%, rgb(8 13 19 / 55%)),
+    url("/images/auth-card-back.webp") center / cover no-repeat;
+  box-shadow: inset 0 1px 0 rgb(249 162 106 / 36%), 1px 2px 1px #241513, 2px 7px 8px rgb(2 5 8 / 82%);
+  transform: perspective(500px) rotateZ(var(--angle)) rotateX(65deg) rotateY(-8deg);
+}
+.ground span:nth-child(1) { --x: 45%; --y: 77%; --angle: -31deg; }
+.ground span:nth-child(2) { --x: 54%; --y: 82%; --angle: -19deg; }
+.ground span:nth-child(3) { --x: 65%; --y: 83%; --angle: -9deg; }
+.ground span:nth-child(4) { --x: 74%; --y: 80%; --angle: 13deg; }
+.ground span:nth-child(5) { --x: 83%; --y: 75%; --angle: 26deg; }
 
 .cardFace::after {
   position: absolute;
-  inset: -20%;
-  background: radial-gradient(ellipse at 50% 50%, transparent 20%, rgb(255 75 78 / 22%) 53%, transparent 72%);
+  inset: 0;
+  background: linear-gradient(225deg, rgb(255 124 73 / 48%), transparent 60%);
+  opacity: 0;
+  content: "";
+}
+
+.coin {
+  --coin-front: url("/images/auth-coin-standard-front.webp");
+  --coin-back: url("/images/auth-coin-standard-back.webp");
+  --coin-x: 62%;
+  --coin-y: 72%;
+  --coin-scale: 1;
+  --coin-depth: 36px;
+  --coin-yaw: -22deg;
+  position: absolute;
+  left: var(--coin-x);
+  top: var(--coin-y);
+  width: calc(clamp(44px, 5vw, 90px) * var(--coin-scale));
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+  transform: translate3d(calc(var(--px) * 22px * var(--coin-scale)), calc(var(--py) * 14px * var(--coin-scale)), var(--coin-depth))
+    rotateZ(-14deg) rotateX(calc(24deg - var(--py) * 10deg)) rotateY(calc(var(--coin-yaw) + var(--px) * 19deg));
+}
+
+.scene[data-auth-scene="register"] .coin {
+  --coin-front: url("/images/auth-coin-red-front.webp");
+  --coin-back: url("/images/auth-coin-red-back.webp");
+  --coin-x: 84%;
+  --coin-y: 67%;
+}
+
+.scene[data-auth-scene="forgot"] .coin {
+  --coin-front: url("/images/auth-coin-light-front.webp");
+  --coin-back: url("/images/auth-coin-light-back.webp");
+  --coin-x: 62%;
+  --coin-y: 74%;
+}
+
+.scene[data-auth-scene] .coin[data-coin-slot="1"] {
+  --coin-x: 85%;
+  --coin-y: 77%;
+  --coin-scale: .68;
+  --coin-depth: 8px;
+  --coin-yaw: 39deg;
+  --coin-delay: 130ms;
+}
+.scene[data-auth-scene] .coin[data-coin-slot="2"] {
+  --coin-x: 74%;
+  --coin-y: 56%;
+  --coin-scale: .48;
+  --coin-depth: -62px;
+  --coin-yaw: -47deg;
+  --coin-delay: 250ms;
+}
+.scene[data-auth-scene="register"] .coin[data-coin-slot="1"] { --coin-x: 62%; --coin-y: 62%; }
+.scene[data-auth-scene="register"] .coin[data-coin-slot="2"] { --coin-x: 77%; --coin-y: 39%; }
+.scene[data-auth-scene="forgot"] .coin[data-coin-slot="1"] { --coin-x: 84%; --coin-y: 59%; }
+.scene[data-auth-scene="forgot"] .coin[data-coin-slot="2"] { --coin-x: 71%; --coin-y: 84%; }
+
+.coinSpin, .coinSpin > span, .coinSpin::before { position: absolute; inset: 0; }
+.coinSpin { transform-style: preserve-3d; }
+.coinSpin::before {
+  inset: 1% calc(50% - 2px);
+  border-radius: 4px;
+  background: repeating-linear-gradient(#98684c 0 1px, #3c2318 2px 3px);
+  transform: rotateY(90deg);
+  content: "";
+}
+.coinSpin > span {
+  border-radius: 50%;
+  background:
+    linear-gradient(225deg, rgb(255 148 89 / 21%), transparent 48%, rgb(10 11 15 / 43%)),
+    var(--coin-front) center / contain no-repeat;
+  box-shadow: inset 0 1px 1px rgb(255 186 130 / 52%), 0 4px 11px rgb(3 5 7 / 70%);
+  backface-visibility: hidden;
+  transform: translateZ(2px);
+}
+.coinSpin > span:last-child { display: none; }
+.coinSpin > span::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(225deg, rgb(255 151 87 / 45%), transparent 62%);
   opacity: 0;
   content: "";
 }
@@ -106,36 +213,101 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, rgb(8 11 12 / 88%), rgb(8 11 12 / 60%) 38%, transparent 77%);
+  background: linear-gradient(90deg, transparent calc(100% - clamp(56px, 14%, 160px)), var(--night));
   content: "";
 }
 
-.copy { position: relative; z-index: 1; }
+.copy { position: relative; z-index: 1; width: min(57%, 550px); margin-inline-start: clamp(16px, 4.2vw, 105px); text-align: start; }
+.pointerGlow { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rift { animation: rift-breathe 6.5s ease-in-out infinite alternate; }
-  .rain span { animation: reverse-rain var(--rain-duration) var(--rain-delay) linear infinite; }
-  .cardFace { animation: card-float 5.8s var(--lift) ease-in-out infinite; }
+  .coinSpin > span:last-child {
+    display: block;
+    background-image:
+      linear-gradient(225deg, rgb(255 148 89 / 21%), transparent 48%, rgb(10 11 15 / 43%)),
+      var(--coin-back);
+    transform: rotateY(180deg) translateZ(2px);
+  }
+  .art { animation: scene-enter 450ms cubic-bezier(.22, 1, .36, 1) backwards; }
+  .scene[data-auth-scene="register"] .art { --entry-x: 24px; }
+  .riftLight { mix-blend-mode: screen; }
+  .riftLight::before, .riftLight span {
+    position: absolute;
+    inset: 0;
+    background: url("/images/auth-sanctuary-light.webp") right center / cover no-repeat;
+    opacity: 0;
+  }
+  .riftLight span { animation: rift-surge 3.8s var(--surge-delay) ease-in-out; }
+  .riftLight span:nth-child(1) {
+    --surge-delay: 80ms;
+    mask-image: linear-gradient(0deg, #000 26%, transparent 48%);
+  }
+  .riftLight span:nth-child(2) {
+    --surge-delay: 420ms;
+    mask-image: linear-gradient(0deg, transparent 22%, #000 41%, #000 57%, transparent 76%);
+  }
+  .riftLight span:nth-child(3) {
+    --surge-delay: 780ms;
+    mask-image: linear-gradient(0deg, transparent 52%, #000 72%);
+  }
+  .rain span { animation: reverse-rain var(--rain-duration) var(--rain-delay) linear; }
+  .cardBody { animation: card-float 4.45s var(--lift-delay, 0ms) ease-in-out; }
+  .card:nth-child(2) .cardBody { --lift-height: -7px; --lift-delay: 160ms; }
+  .card:nth-child(3) .cardBody { --lift-height: -14px; --lift-delay: 260ms; }
+  .card:nth-child(4) .cardBody { --lift-height: -8px; --lift-delay: 340ms; }
+  .cardFace::after { animation: rift-surge 3.8s 280ms ease-in-out; }
+  .coinSpin { animation: coin-turn 4.7s var(--coin-delay, 0ms) ease-in-out; }
+  .coinSpin > span::after { animation: rift-surge 3.8s 180ms ease-in-out; }
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .pointerGlow {
+    position: absolute;
+    inset: 0 auto auto 0;
+    display: block;
+    width: clamp(200px, 30vw, 470px);
+    aspect-ratio: 1;
+    background: radial-gradient(circle, rgb(238 151 105 / 15%), rgb(180 81 49 / 5%) 45%, transparent 70%);
+    transform: translate3d(calc(var(--glow-x, 0px) - 50%), calc(var(--glow-y, 0px) - 50%), 0);
+    opacity: 0;
+    transition: opacity 240ms ease-out;
+  }
+  .scene[data-tracking] .pointerGlow { opacity: 1; }
   .landscape {
     transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0) scale(1.04);
     transition: transform var(--return);
   }
-  .card {
-    transform: perspective(900px) translate3d(calc(var(--px) * 18px), calc(var(--py) * 13px), 0)
-      rotateX(calc(var(--py) * -4deg)) rotateY(calc(var(--px) * 6deg)) rotate(var(--angle));
+  .card, .coin, .cards::before { transition: transform var(--return); }
+  .ground {
+    transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0);
     transition: transform var(--return);
   }
-  .lightField { transition: opacity 260ms ease; }
-  .lightField span { transform: translate3d(calc(var(--mx) - 50%), calc(var(--my) - 50%), 0); }
-  .cardFace::after { transform: translate3d(calc(var(--px) * 13%), calc(var(--py) * 13%), 0); transition: opacity 260ms ease; }
-  .scene[data-tracking] .landscape, .scene[data-tracking] .card { transition: none; }
-  .scene[data-tracking] .lightField, .scene[data-tracking] .cardFace::after { opacity: 1; }
+  .riftLight::before {
+    content: "";
+    opacity: var(--rift-response, 0);
+    transition: opacity 260ms ease;
+  }
+  .cardFace::after, .coinSpin > span::after { opacity: calc(var(--rift-response, 0) * .85); transition: opacity 260ms ease; }
+  .scene[data-tracking] :is(.landscape, .card, .coin, .ground) { transition: none; }
 }
 
-@keyframes rift-breathe { from { opacity: .25; } to { opacity: .85; } }
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .scene {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 17 12 12 22 7 12Z M2 12h5m10 0h5' fill='none' stroke='%23110e0d' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M12 2 17 12 12 22 7 12Z M2 12h5m10 0h5' fill='none' stroke='%23e4c69e' stroke-width='1.4' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='12' r='1.6' fill='%23f8ddba'/%3E%3C/svg%3E") 12 12, auto;
+  }
+  .copy { cursor: auto; }
+}
+
+@keyframes scene-enter {
+  from { opacity: .46; transform: translate3d(var(--entry-x, -24px), 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes rift-surge {
+  0%, 100% { opacity: 0; }
+  19% { opacity: .92; }
+  38% { opacity: .36; }
+  59% { opacity: .79; }
+}
 @keyframes reverse-rain {
   0% { opacity: 0; transform: translate3d(0, 40px, 0); }
   30% { opacity: .45; }
@@ -143,18 +315,28 @@
   100% { opacity: 0; transform: translate3d(7px, -145px, 0); }
 }
 @keyframes card-float {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -9px, 0); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotateY(0deg); }
+  48% { transform: translate3d(0, var(--lift-height, -12px), 9px) rotateY(-8deg); }
+}
+
+@keyframes coin-turn {
+  0% { transform: translateY(0) rotateY(0deg); }
+  46% { transform: translateY(-17px) rotateY(180deg); }
+  100% { transform: translateY(0) rotateY(360deg); }
 }
 
 @media (max-width: 900px) {
+  .copy { margin-inline-start: clamp(4px, 2vw, 18px); }
   .scene { min-height: clamp(180px, 36vw, 275px); padding: 24px var(--page-gutter); }
-  .landscape { background-position: 70% 44%; }
-  .scene::after { background: linear-gradient(0deg, var(--night), transparent 55%), linear-gradient(90deg, rgb(8 11 12 / 87%), transparent 90%); }
-  .card { top: 42%; width: clamp(30px, 6vw, 52px); }
+  .landscape { width: 100%; mask-image: none; }
+  .scene::after { background: linear-gradient(0deg, var(--night), transparent 52px); }
+  .card { --depth: 0px; top: 42%; width: clamp(30px, 6vw, 52px); }
   .card:nth-child(2) { top: 36%; }
   .card:nth-child(3) { top: 44%; }
   .card:nth-child(4) { top: 20%; }
-  .coin { display: none; }
-  .rain span:nth-child(n + 11) { display: none; }
+  .scene[data-auth-scene] .coin { --coin-y: 57%; width: 40px; }
+  .scene[data-auth-scene] .coin[data-coin-slot="1"] { --coin-y: 67%; width: 26px; }
+  .scene[data-auth-scene] .coin[data-coin-slot="2"] { --coin-y: 34%; width: 20px; }
+  .ground, .cards::before { display: none; }
+  .rain span:nth-child(n + 7) { display: none; }
 }

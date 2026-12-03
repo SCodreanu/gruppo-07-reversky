@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DashboardHeader } from "@/components/home/dashboard-header";
 import { Brand } from "@/components/brand-mark";
+import { authNavigation } from "@/components/auth/auth-navigation";
 import type { UserProfile } from "@/lib/api/contracts";
 import { getOrCreateProfileAvatar } from "@/lib/profile-avatar";
 
@@ -12,6 +13,7 @@ export { Brand } from "@/components/brand-mark";
 
 export function PublicHeader({ active = "login", variant }: { active?: "login" | "register" | "none"; variant?: "auth" }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [avatarIndex, setAvatarIndex] = useState(0);
   const [sessionState, setSessionState] = useState<"checking" | "guest" | "signed-in">("checking");
@@ -52,9 +54,16 @@ export function PublicHeader({ active = "login", variant }: { active?: "login" |
   }
 
   if (variant === "auth") {
+    if (sessionState === "signed-in" && user) {
+      return <DashboardHeader user={user} avatarIndex={avatarIndex} logoutPending={logoutPending} onLogout={() => void logout()} variant="auth" />;
+    }
+
     return (
       <header className="auth-header">
         <Brand wordmark />
+        <nav className="auth-header__primary" aria-label="Primary">
+          {authNavigation.map(({ href, label }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>)}
+        </nav>
         <nav className="auth-header__nav" aria-label="Account">
           <Link href="/login" aria-current={active === "login" ? "page" : undefined}>Sign in</Link>
           <Link href="/register" aria-current={active === "register" ? "page" : undefined}>Create account</Link>

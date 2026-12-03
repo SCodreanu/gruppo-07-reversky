@@ -13,7 +13,6 @@ export default async function VerifyEmailPage({
 
   return (
     <AuthPage
-      eyebrow="P01 / Email verification"
       title="One last step."
       description="Verify your email address to help keep your account secure."
     >
