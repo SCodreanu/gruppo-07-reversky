@@ -20,11 +20,15 @@ import it.downfall.reversky.api.auth.entity.RefreshToken;
 import it.downfall.reversky.api.auth.exception.AccountDisabledException;
 import it.downfall.reversky.api.auth.exception.EmailAlreadyUsedException;
 import it.downfall.reversky.api.auth.exception.EmailAlreadyVerifiedException;
+import it.downfall.reversky.api.auth.exception.GoogleAccountNotFoundException;
+import it.downfall.reversky.api.auth.exception.GoogleEmailAlreadyUsedException;
 import it.downfall.reversky.api.auth.exception.InvalidCredentialsException;
 import it.downfall.reversky.api.auth.exception.InvalidEmailVerificationTokenException;
 import it.downfall.reversky.api.auth.exception.InvalidPasswordResetTokenException;
 import it.downfall.reversky.api.auth.exception.InvalidRefreshTokenException;
 import it.downfall.reversky.api.auth.exception.UsernameAlreadyUsedException;
+import it.downfall.reversky.api.auth.google.GoogleIdentity;
+import it.downfall.reversky.api.auth.google.GoogleTokenVerifier;
 import it.downfall.reversky.api.auth.repository.EmailVerificationTokenRepository;
 import it.downfall.reversky.api.auth.repository.PasswordResetTokenRepository;
 import it.downfall.reversky.api.auth.repository.RefreshTokenRepository;
@@ -36,6 +40,7 @@ import it.downfall.reversky.api.inventory.service.InventoryService;
 import it.downfall.reversky.api.ruleset.exception.NoActiveRuleSetException;
 import it.downfall.reversky.api.user.entity.User;
 import it.downfall.reversky.api.user.exception.UserNotFoundException;
+import it.downfall.reversky.api.user.repository.UserRepository;
 import it.downfall.reversky.api.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,6 +57,7 @@ import lombok.extern.slf4j.Slf4j;
 public class AuthService {
 
 	private final UserService userService;
+	private final UserRepository userRepository;
 	private final InventoryService inventoryService;
 	private final RefreshTokenRepository refreshTokenRepository;
 	private final PasswordResetTokenRepository passwordResetTokenRepository;
@@ -61,6 +67,7 @@ public class AuthService {
 	private final JwtService jwtService;
 	private final EmailSender emailSender;
 	private final SecurityProperties securityProperties;
+	private final GoogleTokenVerifier googleTokenVerifier;
 	private final Clock clock;
 
 	/**
@@ -131,6 +138,35 @@ public class AuthService {
 
 		if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
 			throw new InvalidCredentialsException();
+		}
+
+		if (!user.isEnabled()) {
+			throw new AccountDisabledException();
+		}
+
+		return issueTokens(user, Instant.now(clock));
+	}
+
+	/**
+	 * Login con Google (POST /api/v1/auth/google).
+	 *
+	 * @param idToken il token Firebase ottenuto dal frontend
+	 * @return access token e refresh token
+	 * @throws GoogleAccountNotFoundException se l'utente non esiste
+	 * @throws GoogleEmailAlreadyUsedException se l'email è già usata da un account tradizionale
+	 * @throws AccountDisabledException se l'account è disabilitato
+	 */
+	@Transactional
+	public TokenResponse googleLogin(String idToken) {
+		GoogleIdentity identity = googleTokenVerifier.verify(idToken);
+
+		User user = userRepository.findByGoogleUid(identity.uid()).orElse(null);
+
+		if (user == null) {
+			if (userRepository.existsByEmail(identity.email())) {
+				throw new GoogleEmailAlreadyUsedException();
+			}
+			throw new GoogleAccountNotFoundException();
 		}
 
 		if (!user.isEnabled()) {
