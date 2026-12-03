@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +27,7 @@ import it.downfall.reversky.api.inventory.repository.PackInventoryRepository;
 import it.downfall.reversky.api.pack.entity.Pack;
 import it.downfall.reversky.api.ruleset.exception.NoActiveRuleSetException;
 import it.downfall.reversky.api.ruleset.service.RuleSetService;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Inventario e crediti (docs/crediti): l'unico punto che modifica {@code inventories.credits}.
@@ -40,11 +40,9 @@ import it.downfall.reversky.api.ruleset.service.RuleSetService;
  * <p>
  * La correzione dei crediti dal backoffice (API-52) scrive anche una riga in {@code audit_logs}, con il motivo in
  * {@code new_values}.
- * <p>
- * {@link AuditService} è iniettato {@link Lazy @Lazy} per rompere il ciclo
- * {@code AuditService → UserService → InventoryService → AuditService}.
  */
 @Service
+@RequiredArgsConstructor
 public class InventoryService {
 
 	private final InventoryRepository inventoryRepository;
@@ -53,21 +51,6 @@ public class InventoryService {
 	private final RuleSetService ruleSetService;
 	private final AuditService auditService;
 	private final Clock clock;
-
-	public InventoryService(
-			InventoryRepository inventoryRepository,
-			CreditTransactionRepository creditTransactionRepository,
-			PackInventoryRepository packInventoryRepository,
-			RuleSetService ruleSetService,
-			@Lazy AuditService auditService,
-			Clock clock) {
-		this.inventoryRepository = inventoryRepository;
-		this.creditTransactionRepository = creditTransactionRepository;
-		this.packInventoryRepository = packInventoryRepository;
-		this.ruleSetService = ruleSetService;
-		this.auditService = auditService;
-		this.clock = clock;
-	}
 
 	/**
 	 * Crea l'inventario di un nuovo utente con i crediti di benvenuto del rule set attivo e la riga {@code SIGNUP}.
