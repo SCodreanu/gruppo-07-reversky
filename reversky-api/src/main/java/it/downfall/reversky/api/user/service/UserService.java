@@ -10,6 +10,8 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.downfall.reversky.api.auth.exception.EmailAlreadyUsedException;
+import it.downfall.reversky.api.auth.exception.UsernameAlreadyUsedException;
 import it.downfall.reversky.api.inventory.service.InventoryService;
 import it.downfall.reversky.api.user.dto.UserResponse;
 import it.downfall.reversky.api.user.entity.Role;
@@ -109,6 +111,37 @@ public class UserService {
 			.orElseThrow(() -> new IllegalStateException("Role USER not found: check migration V2"));
 
 		return userRepository.save(new User(userRole, username, normalizeEmail(email), passwordHash, acceptedAt));
+	}
+
+	/**
+	 * Crea un nuovo utente con ruolo USER, abilitato, con email verificata e identità Google già collegata.
+	 * Usato dalla registrazione con Google.
+	 *
+	 * @param username  username scelto
+	 * @param email     email fornita da Google
+	 * @param googleUid l'uid univoco di Firebase
+	 * @return l'utente salvato
+	 */
+	@Transactional
+	public User createGoogleUser(String username, String email, String googleUid) {
+		if (userRepository.existsByUsername(username)) {
+			throw new UsernameAlreadyUsedException(username);
+		}
+		
+		String normalizedEmail = normalizeEmail(email);
+		if (userRepository.existsByEmail(normalizedEmail)) {
+			throw new EmailAlreadyUsedException();
+		}
+
+		Role userRole = roleRepository.findByName(Role.USER)
+			.orElseThrow(() -> new IllegalStateException("Role USER not found: check migration V2"));
+
+		Instant now = Instant.now();
+		User user = new User(userRole, username, normalizedEmail, null, now);
+		user.markEmailVerified(now);
+		user.linkGoogle(googleUid);
+		
+		return userRepository.save(user);
 	}
 
 	/**

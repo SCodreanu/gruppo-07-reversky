@@ -2,12 +2,14 @@ package it.downfall.reversky.api.auth.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Locale;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.downfall.reversky.api.auth.dto.ForgotPasswordRequest;
+import it.downfall.reversky.api.auth.dto.GoogleRegisterRequest;
 import it.downfall.reversky.api.auth.dto.LoginRequest;
 import it.downfall.reversky.api.auth.dto.RefreshTokenRequest;
 import it.downfall.reversky.api.auth.dto.RegisterRequest;
@@ -20,6 +22,7 @@ import it.downfall.reversky.api.auth.entity.RefreshToken;
 import it.downfall.reversky.api.auth.exception.AccountDisabledException;
 import it.downfall.reversky.api.auth.exception.EmailAlreadyUsedException;
 import it.downfall.reversky.api.auth.exception.EmailAlreadyVerifiedException;
+import it.downfall.reversky.api.auth.exception.GoogleAccountAlreadyExistsException;
 import it.downfall.reversky.api.auth.exception.GoogleAccountNotFoundException;
 import it.downfall.reversky.api.auth.exception.GoogleEmailAlreadyUsedException;
 import it.downfall.reversky.api.auth.exception.InvalidCredentialsException;
@@ -172,6 +175,34 @@ public class AuthService {
 		if (!user.isEnabled()) {
 			throw new AccountDisabledException();
 		}
+
+		return issueTokens(user, Instant.now(clock));
+	}
+
+	/**
+	 * Registrazione con Google (POST /api/v1/auth/google/register).
+	 *
+	 * @param request contiene il token Firebase e i dati per il nuovo account
+	 * @return access token e refresh token
+	 * @throws GoogleAccountAlreadyExistsException se l'identità Google è già collegata a un account
+	 * @throws GoogleEmailAlreadyUsedException se l'email è già usata
+	 * @throws UsernameAlreadyUsedException se lo username è già usato
+	 */
+	@Transactional
+	public TokenResponse googleRegister(GoogleRegisterRequest request) {
+		GoogleIdentity identity = googleTokenVerifier.verify(request.idToken());
+
+		if (userRepository.existsByGoogleUid(identity.uid())) {
+			throw new GoogleAccountAlreadyExistsException();
+		}
+		
+		String normalizedEmail = identity.email().trim().toLowerCase(Locale.ROOT);
+		if (userRepository.existsByEmail(normalizedEmail)) {
+			throw new GoogleEmailAlreadyUsedException();
+		}
+
+		User user = userService.createGoogleUser(request.username(), normalizedEmail, identity.uid());
+		inventoryService.createInventory(user.getId());
 
 		return issueTokens(user, Instant.now(clock));
 	}
