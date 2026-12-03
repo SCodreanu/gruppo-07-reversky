@@ -48,6 +48,14 @@ export type PageResponse<T> = {
   totalPages: number;
 };
 
+export type PortalNotification = {
+  id: number;
+  type: string;
+  payload: Record<string, unknown>;
+  read: boolean;
+  createdAt: string;
+};
+
 /* Catalog */
 
 export type CardType = "CREATURE" | "SPELL" | "HIDDEN" | "ITEM" | "TERRAIN";
@@ -111,6 +119,22 @@ export type Pack = {
   bonuses: PackBonus[];
 };
 
+export type AdminPack = Omit<Pack, "remainingPurchases" | "imagePath"> & {
+  imagePath: string;
+  active: boolean;
+  tags: Tag[];
+};
+
+export type PackRequest = {
+  name: string;
+  cost: number;
+  purchaseLimit: number | null;
+  imagePath: string;
+  slots: { rarityId: number; quantity: number }[];
+  bonuses: { rarityId: number; probabilityUnits: number }[];
+  tagIds: number[];
+};
+
 export type InventoryPack = { packId: number; name: string; imagePath: string | null; quantity: number };
 export type Inventory = { credits: number; packs: InventoryPack[] };
 
@@ -133,6 +157,20 @@ export type CollectionEntry = {
 
 export type RarityProgress = { rarity: RaritySummary; owned: number; total: number };
 export type CollectionSummary = { owned: number; total: number; rarities: RarityProgress[] };
+
+/* Trades */
+export type AvailableCard = { card: CatalogCard; availableQuantity: number };
+export type TradeCard = { card: CatalogCard; quantity: number };
+export type Trade = {
+  id: string;
+  other: { id: number; username: string };
+  status: "WAITING_RECIPIENT" | "WAITING_REQUESTER" | "ACCEPTED" | "REJECTED";
+  myTurn: boolean;
+  give: TradeCard[];
+  receive: TradeCard[];
+  createdAt: string;
+  updatedAt: string;
+};
 
 /* Decks */
 

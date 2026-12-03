@@ -18,8 +18,8 @@ export async function gameFetch<T>(
   try {
     const response = await fetch(`/api/game/${path.replace(/^\//, "")}`, {
       method: options.method ?? "GET",
-      headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      headers: options.body === undefined || options.body instanceof FormData ? undefined : { "Content-Type": "application/json" },
+      body: options.body instanceof FormData ? options.body : JSON.stringify(options.body),
       cache: "no-store",
       signal: options.signal,
     });

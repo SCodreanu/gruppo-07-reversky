@@ -51,10 +51,13 @@ export function ShopExperience() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [pending, setPending] = useState(false);
+  const [purchaseUncertain, setPurchaseUncertain] = useState(false);
+  const [purchaseReviewed, setPurchaseReviewed] = useState(false);
   const [purchased, setPurchased] = useState<{ quantity: number; packName: string } | null>(null);
   const [error, setError] = useState("");
   const dialogRef = useRef<HTMLElement>(null);
   const dialogCloseRef = useRef<HTMLButtonElement>(null);
+  const purchaseInFlight = useRef(false);
 
   const selectedPack = useMemo(
     () => packs.find((pack) => pack.id === selectedId) ?? packs[0],
@@ -131,19 +134,27 @@ export function ShopExperience() {
   }, [dialogOpen]);
 
   async function confirmPurchase() {
-    if (!selectedPack || pending) return;
+    if (!selectedPack || purchaseInFlight.current || purchaseUncertain) return;
+    purchaseInFlight.current = true;
     setPending(true);
     setError("");
     setPurchased(null);
+    setPurchaseReviewed(false);
     const body: PackPurchaseRequest = { quantity };
     const result = await gameFetch<Inventory>(`packs/${selectedPack.id}/purchase`, { method: "POST", body });
+    purchaseInFlight.current = false;
     setPending(false);
     if (needsLogin(result)) {
       goToLogin();
       return;
     }
     if (!result.ok) {
-      setError(problemMessage(result.problem));
+      if (result.status === 0 || result.status >= 500) {
+        setPurchaseUncertain(true);
+        setError("We couldn’t confirm the purchase. Refresh your balance and inventory before trying again.");
+      } else {
+        setError(problemMessage(result.problem));
+      }
       return;
     }
 
@@ -155,6 +166,30 @@ export function ShopExperience() {
     setQuantity(1);
     // remainingPurchases changes for packs with a limit: read the catalogue again.
     if (selectedPack.purchaseLimit !== null) void loadShop();
+  }
+
+  async function reconcilePurchase() {
+    if (purchaseInFlight.current) return;
+    purchaseInFlight.current = true;
+    setPending(true);
+    const [packs, inventory] = await fetchShop();
+    purchaseInFlight.current = false;
+    setPending(false);
+    if (needsLogin(inventory)) {
+      goToLogin();
+      return;
+    }
+    if (!packs.ok || !inventory.ok) {
+      setError("Couldn’t refresh your balance and inventory. Try refreshing again.");
+      return;
+    }
+
+    applyShop([packs, inventory]);
+    announceCredits(inventory.data.credits);
+    setPurchaseUncertain(false);
+    setPurchaseReviewed(true);
+    setDialogOpen(false);
+    setError("");
   }
 
   const wallet = (
@@ -285,18 +320,23 @@ export function ShopExperience() {
             )}
             <button
               className={`button ${styles.purchaseButton}`}
-              disabled={selectedPack.remainingPurchases === 0}
+              disabled={pending || (!purchaseUncertain && selectedPack.remainingPurchases === 0)}
               onClick={() => {
-                setError("");
+                if (!purchaseUncertain) setError("");
                 setQuantity(1);
                 setDialogOpen(true);
               }}
               type="button"
             >
-              {`Choose ${formatCredits(selectedPack.cost)} credits`}
+              {purchaseUncertain ? "Review previous purchase" : `Choose ${formatCredits(selectedPack.cost)} credits`}
               <span aria-hidden="true">›</span>
             </button>
-            {error && <p className={styles.errorNote} role="alert">{error}</p>}
+            {!dialogOpen && error && <p className={styles.errorNote} role="alert">{error}</p>}
+            {purchaseReviewed && (
+              <p role="status">
+                Balance and inventory refreshed. <Link className="text-link" href="/inventory">Check your sealed packs</Link> before placing another order.
+              </p>
+            )}
           </div>
         </section>
       </div>
@@ -322,7 +362,12 @@ export function ShopExperience() {
             {credits !== null && !insufficientCredits && <p className={styles.balanceAfter}>Balance after purchase <span>{formatCredits(credits - totalCost)} credits</span></p>}
             {insufficientCredits && <p className={styles.errorNote} role="alert">You need {formatCredits(totalCost - (credits ?? 0))} more credits for this purchase.</p>}
             {error && <p className={styles.errorNote} role="alert">{error}</p>}
-            <button className={`button ${styles.purchaseButton}`} disabled={pending || insufficientCredits} onClick={() => void confirmPurchase()} type="button">
+            {purchaseUncertain && (
+              <button className="button button--quiet" disabled={pending} onClick={() => void reconcilePurchase()} type="button">
+                Refresh balance and inventory
+              </button>
+            )}
+            <button className={`button ${styles.purchaseButton}`} disabled={pending || insufficientCredits || purchaseUncertain} onClick={() => void confirmPurchase()} type="button">
               {pending ? "Confirming…" : `Confirm for ${formatCredits(totalCost)} credits`}
               {!pending && <span aria-hidden="true">›</span>}
             </button>

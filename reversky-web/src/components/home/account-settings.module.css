@@ -23,6 +23,7 @@
 .avatarSelected .choiceAvatar { border: 2px solid var(--bronze); transform: translateY(-2px); }
 .securityCard { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .securityCard .button { min-height: 40px; flex: 0 0 auto; font-size: 9px; }
+.adminLinks { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (max-width: 760px) {
   .details { grid-template-columns: 1fr 1fr; }
