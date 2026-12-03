@@ -38,8 +38,11 @@ export function AccountSettings() {
 
       {user.role === "ADMIN" && (
         <section className={styles.securityCard} aria-label="Administration">
-          <h2 className="display-type">Card catalog</h2>
-          <Link className="button button--quiet" href="/admin/cards">Manage cards</Link>
+          <h2 className="display-type">Administration</h2>
+          <div className={styles.adminLinks}>
+            <Link className="button button--quiet" href="/admin/cards">Manage cards</Link>
+            <Link className="button button--quiet" href="/admin/packs">Manage packs</Link>
+          </div>
         </section>
       )}
 
