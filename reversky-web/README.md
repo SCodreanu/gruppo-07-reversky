@@ -49,6 +49,8 @@ Authentication goes through Next.js route handlers under `/api/auth`. Access and
 
 ## Checks
 
+For the public deployment, set `REVERSKY_PUBLIC_ORIGIN` to the canonical site origin before running the production build. With this value unset, local and preview builds send `X-Robots-Tag: noindex` and advertise no sitemap URLs. Add newly approved public pages to `src/lib/public-seo.ts` when their routes are integrated.
+
 Run these commands from `reversky-web`.
 
 ```bash
