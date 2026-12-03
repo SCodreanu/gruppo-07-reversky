@@ -119,6 +119,22 @@ export type Pack = {
   bonuses: PackBonus[];
 };
 
+export type AdminPack = Omit<Pack, "remainingPurchases" | "imagePath"> & {
+  imagePath: string;
+  active: boolean;
+  tags: Tag[];
+};
+
+export type PackRequest = {
+  name: string;
+  cost: number;
+  purchaseLimit: number | null;
+  imagePath: string;
+  slots: { rarityId: number; quantity: number }[];
+  bonuses: { rarityId: number; probabilityUnits: number }[];
+  tagIds: number[];
+};
+
 export type InventoryPack = { packId: number; name: string; imagePath: string | null; quantity: number };
 export type Inventory = { credits: number; packs: InventoryPack[] };
 
