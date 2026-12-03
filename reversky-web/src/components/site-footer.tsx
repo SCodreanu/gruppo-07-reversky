@@ -30,27 +30,45 @@ const groups = [
   },
 ];
 
-export function SiteFooter() {
+const authGroups = [
+  {
+    title: "Explore",
+    links: [
+      { label: "The world of Reversky", href: "/lore" },
+      { label: "How to play", href: "/rules" },
+      { label: "Glossary", href: "/glossary" },
+      { label: "FAQ", href: "/faq" },
+    ],
+  },
+  {
+    title: "Information & support",
+    links: [{ label: "About", href: "/about" }, { label: "Contact" }, { label: "Privacy Policy" }],
+  },
+];
+
+export function SiteFooter({ variant }: { variant?: "auth" } = {}) {
+  const auth = variant === "auth";
   return (
-    <footer className={styles.footer}>
+    <footer className={auth ? `${styles.footer} ${styles.authFooter}` : styles.footer}>
       <div className={styles.inner}>
         <div className={styles.top}>
           <div className={styles.identity}>
-            <Brand compact />
-            <p>Where reality meets legend.</p>
+            <Brand compact wordmark={auth} />
+            <p>{auth ? "When reality turns upside down." : "Where reality meets legend."}</p>
+            {auth && <span className={styles.studio}>Downfall Digital Game Studio</span>}
           </div>
-          {groups.map((group) => (
+          {(auth ? authGroups : groups).map((group) => (
             <nav className={styles.group} aria-label={group.title} key={group.title}>
               <h2>{group.title}</h2>
               {group.links.map((link) => (
-                <Link href={link.href} key={link.label}>{link.label}</Link>
+                link.href ? <Link href={link.href} key={link.label}>{link.label}</Link> : <span key={link.label}>{link.label}</span>
               ))}
             </nav>
           ))}
         </div>
         <div className={styles.bottom}>
           <span>© Reversky</span>
-          <span>A digital horror card game.</span>
+          <span>{auth ? "A digital arcane card game" : "A digital horror card game."}</span>
         </div>
       </div>
     </footer>

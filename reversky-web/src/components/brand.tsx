@@ -10,7 +10,7 @@ import { getOrCreateProfileAvatar } from "@/lib/profile-avatar";
 
 export { Brand } from "@/components/brand-mark";
 
-export function PublicHeader({ active = "login" }: { active?: "login" | "register" | "none" }) {
+export function PublicHeader({ active = "login", variant }: { active?: "login" | "register" | "none"; variant?: "auth" }) {
   const router = useRouter();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [avatarIndex, setAvatarIndex] = useState(0);
@@ -49,6 +49,18 @@ export function PublicHeader({ active = "login" }: { active?: "login" | "registe
     } finally {
       router.replace("/login");
     }
+  }
+
+  if (variant === "auth") {
+    return (
+      <header className="auth-header">
+        <Brand wordmark />
+        <nav className="auth-header__nav" aria-label="Account">
+          <Link href="/login" aria-current={active === "login" ? "page" : undefined}>Sign in</Link>
+          <Link href="/register" aria-current={active === "register" ? "page" : undefined}>Create account</Link>
+        </nav>
+      </header>
+    );
   }
 
   if (sessionState === "checking") {

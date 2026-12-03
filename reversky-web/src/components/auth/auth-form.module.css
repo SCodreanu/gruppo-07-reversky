@@ -109,8 +109,7 @@
 
 .requirementList li { display: flex; align-items: center; gap: 8px; }
 .requirementList svg { width: 16px; height: 16px; flex: 0 0 16px; color: var(--ash); }
-.requirementList [data-met="true"] { color: var(--bone); }
-.requirementList [data-met="true"] svg { color: color-mix(in srgb, var(--bronze) 65%, var(--bone)); }
+.requirementList [data-met="true"], .requirementList [data-met="true"] svg { color: var(--rain); }
 
 .srOnly {
   position: absolute;
@@ -155,6 +154,17 @@
   .submitArrow { transition: transform 160ms ease; }
   .submit:hover:not(:disabled) .submitArrow { transform: translateX(4px); }
   .spinner { animation: auth-spin 850ms linear infinite; }
+
+  .editorialSubmit { position: relative; overflow: hidden; }
+  .editorialSubmit::before {
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 25%, rgb(233 228 216 / 21%) 49%, transparent 72%);
+    content: "";
+  }
+  .editorialSubmit:hover:not(:disabled)::before { transform: translateX(100%); transition: transform 280ms ease; }
 }
 
 @keyframes auth-spin {

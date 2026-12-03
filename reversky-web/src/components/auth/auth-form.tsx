@@ -370,7 +370,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
             </div>
           )}
 
-          <button className={`button ${styles.submit}`} type="submit" disabled={pending}>
+          <button className={`button ${styles.submit}${mode === "reset" ? "" : ` ${styles.editorialSubmit}`}`} type="submit" disabled={pending}>
             {pending ? "Please wait…" : details.button}
             {pending ? <AuthSpinner /> : <span className={styles.submitArrow} aria-hidden="true">→</span>}
           </button>

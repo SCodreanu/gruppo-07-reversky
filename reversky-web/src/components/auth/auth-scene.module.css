@@ -1,0 +1,160 @@
+.scene {
+  --px: 0;
+  --py: 0;
+  --mx: 72%;
+  --my: 53%;
+  --return: 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 640px;
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 48px clamp(32px, 4.5vw, 76px);
+  background: #080b0c;
+}
+
+.art, .landscape, .rift, .lightField, .rain, .cards {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.landscape {
+  background: url("/images/auth-sanctuary.webp") 70% 23% / cover no-repeat;
+  transform: scale(1.04);
+}
+
+.scene[data-auth-scene="register"] .landscape { background-image: url("/images/auth-sanctuary-register.webp"); }
+
+.rift {
+  background: radial-gradient(ellipse at 75% 55%, rgb(152 20 24 / 27%), transparent 37%);
+  opacity: .48;
+}
+
+.lightField { opacity: 0; }
+.lightField span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse at center, rgb(191 212 214 / 20%), rgb(176 25 30 / 12%) 14%, transparent 36%);
+}
+
+.rain span {
+  position: absolute;
+  top: var(--rain-y);
+  left: var(--rain-x);
+  width: 1px;
+  height: 8px;
+  background: linear-gradient(transparent, var(--rain));
+  opacity: 0;
+}
+
+.coin {
+  position: absolute;
+  right: 12%;
+  bottom: 12%;
+  width: clamp(24px, 4vw, 44px);
+  aspect-ratio: 1;
+  background: url("/images/credit-coin.png") center / contain no-repeat;
+  transform: rotate(-15deg) scaleY(.65);
+  opacity: .82;
+}
+
+.card {
+  --x: 65%;
+  --y: 60%;
+  --angle: -13deg;
+  --lift: 0s;
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: clamp(52px, 6.5vw, 104px);
+  aspect-ratio: 5 / 7;
+  transform: rotate(var(--angle));
+}
+
+.card:nth-child(2) { --x: 74%; --y: 54%; --angle: 2deg; --lift: -1.7s; }
+.card:nth-child(3) { --x: 82%; --y: 59%; --angle: 15deg; --lift: -3.2s; }
+.card:nth-child(4) { --x: 82%; --y: 26%; --angle: 18deg; --lift: -2.4s; }
+.scene[data-auth-scene="register"] .card:nth-child(1) { --x: 53%; --y: 79%; --angle: -28deg; }
+.scene[data-auth-scene="register"] .card:nth-child(2) { --x: 64%; --y: 63%; --angle: -10deg; }
+.scene[data-auth-scene="register"] .card:nth-child(3) { --x: 76%; --y: 45%; --angle: 9deg; }
+.scene[data-auth-scene="forgot"] .card:nth-child(1) { --x: 69%; --y: 64%; --angle: -9deg; }
+.scene[data-auth-scene="forgot"] .card:nth-child(2) { --x: 82%; --y: 64%; --angle: 9deg; }
+
+.cardFace {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 6%;
+  background: url("/images/auth-card-back.webp") center / contain no-repeat;
+}
+
+.cardFace::after {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(ellipse at 50% 50%, transparent 20%, rgb(255 75 78 / 22%) 53%, transparent 72%);
+  opacity: 0;
+  content: "";
+}
+
+.scene::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(8 11 12 / 88%), rgb(8 11 12 / 60%) 38%, transparent 77%);
+  content: "";
+}
+
+.copy { position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rift { animation: rift-breathe 6.5s ease-in-out infinite alternate; }
+  .rain span { animation: reverse-rain var(--rain-duration) var(--rain-delay) linear infinite; }
+  .cardFace { animation: card-float 5.8s var(--lift) ease-in-out infinite; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .landscape {
+    transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0) scale(1.04);
+    transition: transform var(--return);
+  }
+  .card {
+    transform: perspective(900px) translate3d(calc(var(--px) * 18px), calc(var(--py) * 13px), 0)
+      rotateX(calc(var(--py) * -4deg)) rotateY(calc(var(--px) * 6deg)) rotate(var(--angle));
+    transition: transform var(--return);
+  }
+  .lightField { transition: opacity 260ms ease; }
+  .lightField span { transform: translate3d(calc(var(--mx) - 50%), calc(var(--my) - 50%), 0); }
+  .cardFace::after { transform: translate3d(calc(var(--px) * 13%), calc(var(--py) * 13%), 0); transition: opacity 260ms ease; }
+  .scene[data-tracking] .landscape, .scene[data-tracking] .card { transition: none; }
+  .scene[data-tracking] .lightField, .scene[data-tracking] .cardFace::after { opacity: 1; }
+}
+
+@keyframes rift-breathe { from { opacity: .25; } to { opacity: .85; } }
+@keyframes reverse-rain {
+  0% { opacity: 0; transform: translate3d(0, 40px, 0); }
+  30% { opacity: .45; }
+  75% { opacity: .22; }
+  100% { opacity: 0; transform: translate3d(7px, -145px, 0); }
+}
+@keyframes card-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -9px, 0); }
+}
+
+@media (max-width: 900px) {
+  .scene { min-height: clamp(180px, 36vw, 275px); padding: 24px var(--page-gutter); }
+  .landscape { background-position: 70% 44%; }
+  .scene::after { background: linear-gradient(0deg, var(--night), transparent 55%), linear-gradient(90deg, rgb(8 11 12 / 87%), transparent 90%); }
+  .card { top: 42%; width: clamp(30px, 6vw, 52px); }
+  .card:nth-child(2) { top: 36%; }
+  .card:nth-child(3) { top: 44%; }
+  .card:nth-child(4) { top: 20%; }
+  .coin { display: none; }
+  .rain span:nth-child(n + 11) { display: none; }
+}
