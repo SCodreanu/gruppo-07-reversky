@@ -22,6 +22,9 @@ import it.downfall.reversky.api.auth.dto.TokenResponse;
 import it.downfall.reversky.api.auth.dto.VerifyEmailRequest;
 import it.downfall.reversky.api.auth.service.AuthService;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.ratelimit.RateLimitRule;
+import it.downfall.reversky.api.common.ratelimit.RateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -35,13 +38,15 @@ import lombok.RequiredArgsConstructor;
 public class AuthController {
 
 	private final AuthService authService;
+	private final RateLimiter rateLimiter;
 
 	@Operation(summary = "Register", description = "Creates a USER account and sends the email verification link.")
 	@ApiResponse(responseCode = "201", description = "Account created")
 	@ApiResponse(responseCode = "400", description = "Invalid username, email or password")
 	@ApiResponse(responseCode = "409", description = "Username or email already used")
 	@PostMapping("/register")
-	public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest request) {
+	public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
+		rateLimiter.check(RateLimitRule.REGISTER_PER_IP, httpRequest.getRemoteAddr());
 		authService.register(request);
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}
@@ -52,7 +57,8 @@ public class AuthController {
 	@ApiResponse(responseCode = "401", description = "Incorrect email or password")
 	@ApiResponse(responseCode = "403", description = "Account disabled")
 	@PostMapping("/login")
-	public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
+	public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+		rateLimiter.check(RateLimitRule.LOGIN_PER_IP, httpRequest.getRemoteAddr());
 		return ResponseEntity.ok(authService.login(request));
 	}
 
@@ -79,7 +85,8 @@ public class AuthController {
 	@ApiResponse(responseCode = "204", description = "Request accepted")
 	@ApiResponse(responseCode = "400", description = "Invalid email")
 	@PostMapping("/password/forgot")
-	public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+	public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest httpRequest) {
+		rateLimiter.check(RateLimitRule.FORGOT_PASSWORD_PER_IP, httpRequest.getRemoteAddr());
 		authService.forgotPassword(request);
 		return ResponseEntity.noContent().build();
 	}
@@ -109,7 +116,8 @@ public class AuthController {
 	@ApiResponse(responseCode = "409", description = "Email already verified")
 	@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 	@PostMapping("/email/resend")
-	public ResponseEntity<Void> resendEmailVerification(@AuthenticationPrincipal Jwt jwt) {
+	public ResponseEntity<Void> resendEmailVerification(@AuthenticationPrincipal Jwt jwt, HttpServletRequest httpRequest) {
+		rateLimiter.check(RateLimitRule.RESEND_VERIFICATION_PER_IP, httpRequest.getRemoteAddr());
 		authService.resendEmailVerification(Integer.valueOf(jwt.getSubject()));
 		return ResponseEntity.noContent().build();
 	}
