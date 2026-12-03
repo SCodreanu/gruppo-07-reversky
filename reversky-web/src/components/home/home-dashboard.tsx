@@ -18,6 +18,7 @@ const sections = [
   { number: "02", title: "Collection", text: "Collect cards and choose which ones to take with you.", href: "/collection" },
   { number: "03", title: "Decks", text: "Build a strategy around your favorite cards.", href: "/decks" },
   { number: "04", title: "Challenges", text: "Meet other players at the Reversky table.", href: "/battles" },
+  { number: "05", title: "Trades", text: "Exchange cards and respond to proposals.", href: "/trades" },
 ];
 
 export function HomeDashboard({ welcome = false }: { welcome?: boolean }) {
