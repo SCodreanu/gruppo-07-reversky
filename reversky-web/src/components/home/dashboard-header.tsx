@@ -1,13 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/brand-mark";
 import { CreditMark } from "@/components/credit-mark";
 import { gameFetch } from "@/lib/api/browser";
 import type { Inventory, UserProfile } from "@/lib/api/contracts";
 import { ProfileAvatar } from "./profile-avatar";
+import { NotificationLink } from "../notifications/notification-link";
 import styles from "./dashboard-header.module.css";
+
+const mainLinks = [
+  { href: "/home", label: "Home" },
+  { href: "/catalog", label: "Catalog" },
+  { href: "/collection", label: "Collection" },
+  { href: "/decks", label: "Decks" },
+  { href: "/battles", label: "Play" },
+  { href: "/shop", label: "Shop" },
+  { href: "/inventory", label: "Inventory" },
+] as const;
+const publicLinks = [
+  { href: "/rules", label: "The game" },
+  { href: "/lore", label: "The lore" },
+] as const;
 
 export function DashboardHeader({
   user,
@@ -22,6 +38,7 @@ export function DashboardHeader({
   onLogout: () => void;
   variant?: "dashboard" | "public";
 }) {
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [credits, setCredits] = useState<number | null>(null);
   const [creditsLoading, setCreditsLoading] = useState(true);
@@ -76,22 +93,10 @@ export function DashboardHeader({
     <header className={`${styles.header} ${variant === "public" ? styles.publicVariant : ""}`}>
       <Brand compact href={variant === "public" ? "/" : "/home"} />
       <nav className={styles.nav} aria-label={variant === "public" ? "Public navigation" : "Home navigation"}>
-        {variant === "public" ? (
-          <>
-            <Link href="/rules">The game</Link>
-            <Link href="/lore">The lore</Link>
-          </>
-        ) : (
-          <>
-            <Link href="/home">Home</Link>
-            <Link href="/catalog">Catalog</Link>
-            <Link href="/collection">Collection</Link>
-            <Link href="/decks">Decks</Link>
-            <Link href="/battles">Play</Link>
-            <Link href="/shop">Shop</Link>
-            <Link href="/inventory">Inventory</Link>
-          </>
-        )}
+        {(variant === "public" ? publicLinks : mainLinks).map(({ href, label }) => {
+          const current = pathname === href ? "page" : pathname.startsWith(`${href}/`) ? "location" : undefined;
+          return <Link key={href} href={href} aria-current={current}>{label}</Link>;
+        })}
       </nav>
       <div className={`${styles.account} ${variant === "public" ? styles.publicAccount : ""}`}>
         {variant === "public" && (
@@ -108,6 +113,7 @@ export function DashboardHeader({
           <CreditMark className={styles.walletIcon} size={16} />
           <strong>{creditsLoading ? "···" : credits === null ? "—" : new Intl.NumberFormat("en-US").format(credits)}</strong>
         </div>
+        {variant === "dashboard" && <NotificationLink />}
         <div className={styles.accountMenu} ref={menuRef}>
           <button
             ref={triggerRef}
@@ -132,6 +138,9 @@ export function DashboardHeader({
                 </span>
               </div>
               <div className={styles.menuLinks}>
+                <Link href="/trades" onClick={() => setMenuOpen(false)}>
+                  <span aria-hidden="true">⇄</span> Trades
+                </Link>
                 <Link href="/inventory" onClick={() => setMenuOpen(false)}>
                   <span aria-hidden="true">◈</span> Sealed packs
                 </Link>

@@ -1,15 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiRequest, type ApiRequestOptions } from "@/lib/api/client";
-import { callWithSession, clearSessionCookies, setSessionCookies } from "@/lib/api/session";
+import { ACCESS_COOKIE, REFRESH_COOKIE, callWithSession, clearSessionCookies, setSessionCookies } from "@/lib/api/session";
 
 type Method = NonNullable<ApiRequestOptions["method"]>;
-type AllowedRoute = { method: Method; pattern: RegExp; anonymous?: boolean };
+type AllowedRoute = { method: Method; pattern: RegExp; anonymous?: boolean; multipart?: boolean };
+const MAX_MULTIPART_BYTES = 4 * 1024 * 1024;
 
 /**
  * Spring endpoints the browser may reach through this BFF route, with the token from the HttpOnly cookies.
  * Anything not listed here answers 404 without calling the API.
  */
 const ALLOWED_ROUTES: AllowedRoute[] = [
+  { method: "GET", pattern: /^notifications$/ },
+  { method: "GET", pattern: /^notifications\/unread-count$/ },
+  { method: "POST", pattern: /^notifications\/\d+\/read$/ },
+  { method: "POST", pattern: /^notifications\/read-all$/ },
   // Catalog (public: sent with the token when there is a session)
   { method: "GET", pattern: /^cards$/, anonymous: true },
   { method: "GET", pattern: /^cards\/\d+$/, anonymous: true },
@@ -17,6 +22,14 @@ const ALLOWED_ROUTES: AllowedRoute[] = [
   { method: "GET", pattern: /^rarities$/, anonymous: true },
   { method: "GET", pattern: /^rules$/, anonymous: true },
   { method: "GET", pattern: /^packs$/, anonymous: true },
+  // Card backoffice. Spring authorizes every admin request.
+  { method: "GET", pattern: /^admin\/cards$/ },
+  { method: "POST", pattern: /^admin\/cards$/, multipart: true },
+  { method: "PUT", pattern: /^admin\/cards\/\d+$/ },
+  { method: "POST", pattern: /^admin\/cards\/\d+\/image$/, multipart: true },
+  { method: "PUT", pattern: /^admin\/cards\/\d+\/tags$/ },
+  { method: "POST", pattern: /^admin\/cards\/\d+\/(?:activate|deactivate)$/ },
+  { method: "GET", pattern: /^admin\/(?:tags|effects)$/ },
   // Shop and inventory
   { method: "GET", pattern: /^inventory$/ },
   { method: "POST", pattern: /^packs\/\d+\/purchase$/ },
@@ -24,6 +37,12 @@ const ALLOWED_ROUTES: AllowedRoute[] = [
   // Collection
   { method: "GET", pattern: /^collection$/ },
   { method: "GET", pattern: /^collection\/summary$/ },
+  { method: "GET", pattern: /^users\/\d+\/collection$/ },
+  // Trades
+  { method: "GET", pattern: /^trades$/ },
+  { method: "POST", pattern: /^trades$/ },
+  { method: "GET", pattern: /^trades\/[0-9a-f-]{36}$/i },
+  { method: "POST", pattern: /^trades\/[0-9a-f-]{36}\/(accept|counter|reject)$/i },
   // Decks
   { method: "GET", pattern: /^decks$/ },
   { method: "GET", pattern: /^decks\/rules$/ },
@@ -87,7 +106,42 @@ async function proxy(request: NextRequest, method: Method, segments: string[]): 
   if (method !== "GET" && isCrossSite(request)) return problem(403, "CROSS_SITE_REQUEST", "Request refused.");
 
   let body: unknown;
-  if (method === "POST" || method === "PUT") {
+  if (route.multipart) {
+    if (!request.cookies.get(ACCESS_COOKIE)?.value && !request.cookies.get(REFRESH_COOKIE)?.value) {
+      return problem(401, "AUTH_REQUIRED", "Sign in to continue.");
+    }
+    const contentType = request.headers.get("content-type");
+    if (!contentType?.toLowerCase().startsWith("multipart/form-data;")) {
+      return problem(415, "UNSUPPORTED_MEDIA_TYPE", "Expected a multipart form.");
+    }
+    if (Number(request.headers.get("content-length")) > MAX_MULTIPART_BYTES) {
+      return problem(413, "PAYLOAD_TOO_LARGE", "The multipart request must not exceed 4 MiB.");
+    }
+    const reader = request.body?.getReader();
+    if (!reader) return problem(400, "INVALID_MULTIPART", "The upload could not be read.");
+    const chunks: Uint8Array[] = [];
+    let bytesRead = 0;
+    try {
+      // Bound the bytes before parsing, including requests without Content-Length.
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytesRead += value.byteLength;
+        if (bytesRead > MAX_MULTIPART_BYTES) {
+          void reader.cancel().catch(() => undefined);
+          return problem(413, "PAYLOAD_TOO_LARGE", "The multipart request must not exceed 4 MiB.");
+        }
+        chunks.push(value);
+      }
+      body = await new Response(Buffer.concat(chunks, bytesRead), {
+        headers: { "Content-Type": contentType },
+      }).formData();
+    } catch {
+      return problem(400, "INVALID_MULTIPART", "The upload could not be read.");
+    } finally {
+      reader.releaseLock();
+    }
+  } else if (method === "POST" || method === "PUT") {
     const parsed = await readBody(request);
     if (!parsed.ok) return problem(400, "INVALID_JSON", "The request body is not valid JSON.");
     body = parsed.value;
