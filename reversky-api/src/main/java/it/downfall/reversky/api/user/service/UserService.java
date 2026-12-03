@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -81,6 +82,13 @@ public class UserService {
 	public Map<Integer, String> getUsernames(Collection<Integer> ids) {
 		return userRepository.findAllById(ids).stream()
 			.collect(Collectors.toMap(User::getId, User::getUsername));
+	}
+
+	/** Utenti con gli id indicati, per id; gli id che non esistono non compaiono nella mappa. */
+	@Transactional(readOnly = true)
+	public Map<Integer, User> getAllById(Collection<Integer> ids) {
+		return userRepository.findAllById(ids).stream()
+			.collect(Collectors.toMap(User::getId, Function.identity()));
 	}
 
 	/**
