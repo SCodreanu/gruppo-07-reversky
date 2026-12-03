@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +24,7 @@ import it.downfall.reversky.api.catalog.repository.FactionBonusRepository;
 import it.downfall.reversky.api.catalog.repository.FactionRepository;
 import it.downfall.reversky.api.common.audit.AuditAction;
 import it.downfall.reversky.api.common.audit.AuditService;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Matrice dei bonus/malus tra fazioni (docs/backoffice, "Dati di riferimento").
@@ -38,26 +38,14 @@ import it.downfall.reversky.api.common.audit.AuditService;
  *   <li>nessuna coppia duplicata nel body ({@link FactionBonusDuplicateException}).</li>
  * </ul>
  * Ogni coppia che cambia (creata, aggiornata o cancellata) scrive la sua riga in {@code audit_logs} (API-52).
- * <p>
- * {@link AuditService} è iniettato {@link Lazy @Lazy}: {@code AuditService} dipende da {@code UserService}, che
- * dipende da {@code InventoryService}, che a sua volta dipende da qui: senza lazy Spring non riuscirebbe a
- * sciogliere il ciclo.
  */
 @Service
+@RequiredArgsConstructor
 public class FactionBonusService {
 
 	private final FactionBonusRepository factionBonusRepository;
 	private final FactionRepository factionRepository;
 	private final AuditService auditService;
-
-	public FactionBonusService(
-			FactionBonusRepository factionBonusRepository,
-			FactionRepository factionRepository,
-			@Lazy AuditService auditService) {
-		this.factionBonusRepository = factionBonusRepository;
-		this.factionRepository = factionRepository;
-		this.auditService = auditService;
-	}
 
 	/** GET /admin/faction-bonuses: matrice completa, con i nomi delle fazioni. */
 	@Transactional(readOnly = true)
