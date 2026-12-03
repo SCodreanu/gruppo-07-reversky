@@ -14,7 +14,6 @@ export default async function LoginPage({
 
   return (
     <AuthPage
-      entry
       eyebrow="P02 / Sign in"
       title="The threshold is still open."
       description="Your deck, your stories, and your next encounter are waiting on the other side."

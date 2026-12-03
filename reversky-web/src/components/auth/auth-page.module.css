@@ -1,54 +1,35 @@
 .page {
-  min-height: 100vh;
   display: flex;
+  min-height: 100vh;
   flex-direction: column;
   background: var(--night);
 }
 
+.page :global(.public-header__nav) { display: none; }
+
 .main {
-  width: min(1440px, 100%);
-  flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(400px, 0.8fr);
-  margin: 0 auto;
-  padding: 20px var(--page-gutter) 36px;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
 }
 
 .story {
-  min-height: 620px;
-  position: relative;
   display: flex;
+  min-height: 620px;
   flex-direction: column;
   justify-content: center;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-right: 0;
-  border-radius: 8px 0 0 8px;
-  padding: 64px clamp(34px, 7vw, 108px);
+  padding: clamp(32px, 7vw, 108px);
   background:
-    linear-gradient(90deg, rgb(15 14 13 / 94%) 0%, rgb(15 14 13 / 80%) 52%, rgb(15 14 13 / 40%) 100%),
-    linear-gradient(0deg, rgb(15 14 13 / 25%), rgb(15 14 13 / 20%)),
-    url("/images/tavolo-gioco.png") 48% center / cover;
+    radial-gradient(ellipse at 60% 49%, transparent 36%, rgb(15 14 13 / 51%) 100%),
+    linear-gradient(90deg, rgb(15 14 13 / 82%) 1%, rgb(15 14 13 / 62%) 41%, rgb(15 14 13 / 10%) 83%),
+    url("/images/tavolo-gioco.png") 59% center / cover;
 }
 
-.story::before {
-  position: absolute;
-  inset: 20px;
-  border: 1px solid rgb(166 124 61 / 32%);
-  border-radius: 4px 0 0 4px;
-  content: "";
-  pointer-events: none;
-}
-
-.storyCopy,
-.storyFoot {
-  position: relative;
-  z-index: 1;
-  max-width: 560px;
-}
+.storyCopy { text-shadow: 0 2px 6px var(--night); }
+.storyCopy > :global(.eyebrow) { color: color-mix(in srgb, var(--bronze) 68%, var(--bone)); }
 
 .storyTitle {
-  max-width: 650px;
+  max-width: 20ch;
   margin: 20px 0 18px;
   color: var(--bone);
   font-size: var(--title-size);
@@ -60,131 +41,45 @@
   max-width: 440px;
   margin: 0;
   color: var(--bone-muted);
-  font-size: 14px;
+  font-size: var(--secondary-size);
   line-height: 1.9;
 }
 
 .storyFoot {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 74px;
-  color: var(--ash);
-  font-size: 11px;
+  margin-top: clamp(32px, 5vw, 65px);
+  color: var(--bone-muted);
+  font-size: var(--label-size);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .panelWrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--line);
-  border-radius: 0 8px 8px 0;
+  display: grid;
+  min-width: 0;
+  place-items: center;
+  padding: 48px var(--page-gutter);
+  border-left: 1px solid var(--line);
   background: var(--night-soft);
-  padding: 40px clamp(30px, 5vw, 72px);
 }
 
-.panel {
-  width: min(100%, 430px);
-}
-
-.entry :global(.public-header__nav) { display: none; }
-
-.entry .story {
-  border-top-color: color-mix(in srgb, var(--bronze) 62%, var(--line));
-  background:
-    radial-gradient(ellipse at 60% 49%, transparent 36%, rgb(15 14 13 / 51%) 100%),
-    linear-gradient(90deg, rgb(15 14 13 / 82%) 1%, rgb(15 14 13 / 62%) 41%, rgb(15 14 13 / 10%) 83%),
-    url("/images/tavolo-gioco.png") 59% center / cover;
-  box-shadow: -12px 20px 46px rgb(0 0 0 / 24%);
-}
-
-.entry .story::before {
-  border-color: color-mix(in srgb, var(--bronze) 52%, transparent);
-  --corner-ink: color-mix(in srgb, var(--bronze) 88%, var(--bone));
-  background:
-    linear-gradient(var(--corner-ink), var(--corner-ink)) left top / 26px 1px,
-    linear-gradient(var(--corner-ink), var(--corner-ink)) left top / 1px 26px,
-    linear-gradient(var(--corner-ink), var(--corner-ink)) right top / 26px 1px,
-    linear-gradient(var(--corner-ink), var(--corner-ink)) right top / 1px 26px,
-    linear-gradient(var(--corner-ink), var(--corner-ink)) left bottom / 26px 1px,
-    linear-gradient(var(--corner-ink), var(--corner-ink)) left bottom / 1px 26px,
-    linear-gradient(var(--corner-ink), var(--corner-ink)) right bottom / 26px 1px,
-    linear-gradient(var(--corner-ink), var(--corner-ink)) right bottom / 1px 26px;
-  background-repeat: no-repeat;
-}
-
-.storyEmblem {
-  display: block;
-  width: 124px;
-  height: 24px;
-  margin-bottom: 16px;
-  color: color-mix(in srgb, var(--bronze) 80%, var(--bone));
-}
-
-.entry .storyCopy { text-shadow: 0 2px 6px var(--night); }
-.entry .storyCopy > :global(.eyebrow) { color: color-mix(in srgb, var(--bronze) 68%, var(--bone)); }
-.entry .storyFoot { margin-top: clamp(32px, 5vw, 65px); color: var(--bone-muted); }
-
-.entry .panelWrap {
-  border-top-color: color-mix(in srgb, var(--bronze) 54%, var(--line));
-  background:
-    radial-gradient(ellipse at 50% 0%, rgb(166 124 61 / 8%), transparent 58%),
-    var(--night-soft);
-  box-shadow: 12px 20px 46px rgb(0 0 0 / 24%);
-}
+.panel { width: min(100%, 430px); }
 
 @media (max-width: 900px) {
   .main {
-    grid-template-columns: 1fr;
-    padding-block: 14px 28px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
   }
 
-  .story {
-    min-height: 220px;
-    border: 1px solid var(--line);
-    border-radius: 8px 8px 0 0;
-    padding: 34px 28px 24px;
-    background-position: center 58%;
-  }
-
-  .story::before { border-radius: 4px 4px 0 0; }
-  .storyTitle { max-width: 520px; margin: 10px 0 8px; font-size: clamp(32px, 7vw, 48px); }
-  .storyText { max-width: 500px; font-size: 12px; }
-  .storyFoot { margin-top: 16px; font-size: 9px; }
-
-  .panelWrap {
-    border-radius: 0 0 8px 8px;
-    padding: 34px 28px 38px;
-  }
-
-}
-
-@media (max-width: 520px) {
-  .main { padding-block: 8px 24px; }
-  .story { min-height: 0; padding: 24px 20px; }
-  .story::before { inset: 10px; }
-  .storyTitle { max-width: 360px; font-size: var(--title-size); }
-  .storyText { line-height: 1.7; }
-  .storyCopy > :global(.eyebrow) { display: none; }
+  .story { min-height: 220px; padding: 28px var(--page-gutter); }
+  .storyTitle { margin: 10px 0 8px; }
   .storyFoot { display: none; }
-  .panelWrap { padding: 24px 20px 32px; }
+  .panelWrap { border-top: 1px solid var(--line); border-left: 0; }
 }
 
 @media (max-width: 600px) {
-  .entry :global(.public-header__links),
-  .entry .story { display: none; }
+  .page :global(.public-header__links),
+  .story { display: none; }
 
-  .entry .main { padding-block: 4px 24px; }
-
-  .entry .panelWrap {
-    align-items: flex-start;
-    border-radius: var(--panel-radius);
-    padding: var(--layout-gap);
-    background:
-      radial-gradient(ellipse at 30% 0%, rgb(166 124 61 / 12%), transparent 28%),
-      linear-gradient(160deg, var(--night-soft), var(--night));
-    box-shadow: 0 10px 24px rgb(0 0 0 / 25%);
-  }
+  .main { grid-template-rows: auto; align-items: start; padding: 4px var(--page-gutter) 24px; }
+  .panelWrap { padding: var(--layout-gap); border: 1px solid var(--line); }
 }

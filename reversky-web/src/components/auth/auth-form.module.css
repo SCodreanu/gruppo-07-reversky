@@ -8,33 +8,38 @@
 }
 
 .description {
-  margin: 0 0 26px;
-  color: var(--ash);
+  margin: 0 0 18px;
+  color: var(--bone-muted);
   font-size: var(--body-size);
   line-height: 1.75;
 }
 
 .form { display: grid; gap: 17px; }
 
-.form > .button { width: 100%; margin-top: 3px; }
+.form > .submit { width: 100%; margin-top: 3px; }
 
 .passwordField { position: relative; }
-.passwordField input { padding-right: 82px; }
+.passwordField input { padding-right: 58px; }
 
 .passwordToggle {
   position: absolute;
   top: 50%;
-  right: 12px;
+  right: 3px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
   transform: translateY(-50%);
   border: 0;
-  padding: 5px 2px;
-  color: var(--ash);
+  border-radius: var(--control-radius);
+  padding: 0;
+  color: var(--bone-muted);
   background: transparent;
   cursor: pointer;
-  font-size: 10px;
 }
 
-.passwordToggle:hover { color: var(--bone); }
+.passwordToggle svg { width: 20px; height: 20px; }
+.passwordToggle:hover { background: rgb(233 228 216 / 8%); color: var(--bone); }
 
 .forgotLink {
   display: flex;
@@ -42,64 +47,50 @@
   font-size: var(--secondary-size);
 }
 
-.newResetLink { margin-top: -8px; font-size: 11px; }
-
 .bottomLink {
   margin-top: 24px;
-  color: var(--ash);
-  font-size: 11px;
+  color: var(--bone-muted);
+  font-size: var(--label-size);
   text-align: center;
 }
 
 .helper {
-  color: var(--ash-dim);
-  font-size: 10px;
+  color: var(--bone-muted);
+  font-size: var(--label-size);
   line-height: 1.5;
 }
 
 .consents { display: grid; gap: 10px; }
 
 .consent {
+  position: relative;
   display: flex;
-  align-items: flex-start;
+  min-height: 44px;
+  align-items: center;
   gap: 12px;
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
   color: var(--bone-muted);
+  cursor: pointer;
   font-size: var(--secondary-size);
   line-height: 1.6;
 }
 
 .consent input {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
-  margin: 1px 0 0;
-  accent-color: var(--red);
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
 }
 
 .pendingDocument { font-weight: 600; }
 
-.entry .submit { width: 100%; }
-.entry .description { color: var(--bone-muted); margin-bottom: 18px; }
-.entry .helper, .entry .bottomLink { color: var(--bone-muted); font-size: var(--label-size); }
-.entry .passwordField input { padding-right: 58px; }
-.entry .passwordToggle {
-  right: 3px;
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border-radius: var(--control-radius);
-  color: var(--bone-muted);
-}
-.entry .passwordToggle svg { width: 20px; height: 20px; }
-.entry .passwordToggle:hover { background: rgb(233 228 216 / 8%); color: var(--bone); }
-.entry :global(.text-input):hover { border-color: var(--bronze); }
-.entry :global(.text-input:focus) { border-color: var(--bronze); box-shadow: 0 0 0 3px rgb(166 124 61 / 18%); }
-.entry :global(.text-input[aria-invalid="true"]) { border-color: #df686d; box-shadow: none; }
-.entry :global(.text-input:focus-visible) { outline: 2px solid var(--bone); outline-offset: 2px; }
+.form :global(.text-input):hover { border-color: var(--bronze); }
+.form :global(.text-input:focus) { border-color: var(--bronze); box-shadow: 0 0 0 3px rgb(166 124 61 / 18%); }
+.form :global(.text-input[aria-invalid="true"]) { border-color: #df686d; box-shadow: none; }
+.form :global(.text-input:focus-visible) { outline: 2px solid var(--bone); outline-offset: 2px; }
 
 .requirements {
   border-left: 1px solid var(--line-strong);
@@ -130,14 +121,6 @@
   white-space: nowrap;
 }
 
-.entry .consent {
-  position: relative;
-  min-height: 44px;
-  align-items: center;
-  cursor: pointer;
-}
-
-.entry .consent input { position: absolute; width: 20px; height: 20px; margin: 0; opacity: 0; }
 .checkboxMark {
   display: grid;
   width: 20px;
@@ -166,9 +149,8 @@
 .submitArrow { line-height: 18px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .entry :global(.text-input) { transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
-  .entry :global(.text-input):hover { transform: translateY(-1px); }
-  .entry .passwordToggle,
+  .form :global(.text-input) { transition: border-color 160ms ease, box-shadow 160ms ease; }
+  .passwordToggle,
   .checkboxMark { transition: color 160ms ease, background 160ms ease, border-color 160ms ease; }
   .submitArrow { transition: transform 160ms ease; }
   .submit:hover:not(:disabled) .submitArrow { transform: translateX(4px); }
@@ -180,13 +162,14 @@
 }
 
 @media (max-width: 600px) {
-  .entry .forgotLink { margin-top: -5px; }
-  .entry .forgotLink a, .entry .bottomLink a { display: inline-flex; min-height: 44px; align-items: center; }
-  .entry .bottomLink { margin-top: 12px; }
+  .forgotLink { margin-top: -5px; }
+  .bottomLink { margin-top: 12px; }
 }
 
+.forgotLink a, .bottomLink a { display: inline-flex; min-height: 44px; align-items: center; }
+
 .successBlock { display: grid; justify-items: start; gap: 16px; }
-.successBlock > .button { min-width: 205px; }
+.successBlock > :global(.button) { width: 100%; }
 .successBlock .helper { margin-top: -5px; }
 .registeredNotice { margin: 0 0 18px; }
 

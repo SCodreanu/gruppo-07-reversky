@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { AuthSpinner } from "./auth-spinner";
 import styles from "./auth-form.module.css";
 
 export type AuthMode = "login" | "register" | "forgot" | "reset";
@@ -196,14 +197,14 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
   }
 
   const invalid = (field: string) => Boolean(errors[field]);
-  const entry = mode === "login" || mode === "register";
+  const resetLinkInvalid = mode === "reset" && (!token || errorCode === "AUTH_RESET_TOKEN_INVALID");
   const passwordDescription = [
     (mode === "register" || (mode === "reset" && !invalid("password"))) && "password-help",
     invalid("password") && "password-error",
   ].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className={entry ? `${styles.formPanel} ${styles.entry}` : styles.formPanel}>
+    <div className={styles.formPanel}>
       <p className="eyebrow">{details.eyebrow}</p>
       <h1 className={`display-type ${styles.title}`}>{details.title}</h1>
       <p className={styles.description}>{details.description}</p>
@@ -219,17 +220,14 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
           <Link className="button" href="/login">Go to sign in</Link>
           {mode === "forgot" && <span className={styles.helper}>Didn’t receive an email? Check your spam folder too.</span>}
         </div>
-      ) : mode === "reset" && !token ? (
+      ) : resetLinkInvalid ? (
         <div className={styles.successBlock}>
-          <p className="notice notice--error" role="alert">The password reset link is missing or invalid.</p>
+          <p className="notice notice--error" role="alert">{formError || "The password reset link is missing or invalid."}</p>
           <Link className="button" href="/forgot-password">Request a new link</Link>
         </div>
       ) : (
-        <form className={styles.form} onSubmit={submit} noValidate={false} aria-busy={entry ? pending : undefined}>
+        <form className={styles.form} onSubmit={submit} noValidate={false} aria-busy={pending}>
           {formError && <p className="notice notice--error" role="alert">{formError}</p>}
-          {mode === "reset" && errorCode === "AUTH_RESET_TOKEN_INVALID" && (
-            <Link className={`text-link ${styles.newResetLink}`} href="/forgot-password">Request a new link</Link>
-          )}
 
           {mode === "register" && (
             <div className="form-field">
@@ -280,7 +278,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
                   id="password"
                   name="password"
                   type={showPassword ? "text" : "password"}
-                  autoComplete={mode === "login" ? "current-password" : mode === "reset" ? "new-password" : "new-password"}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
                   minLength={mode === "login" ? undefined : 8}
                   maxLength={72}
                   pattern={mode === "login" ? undefined : "(?=.*[A-Za-z])(?=.*[0-9]).{8,72}"}
@@ -307,7 +305,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   aria-pressed={showPassword}
                 >
-                  {entry ? <EyeIcon visible={showPassword} /> : showPassword ? "Hide" : "Show"}
+                  <EyeIcon visible={showPassword} />
                 </button>
               </div>
               {mode === "register" && <PasswordRequirements password={registrationPassword} />}
@@ -348,7 +346,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
                   aria-label={showConfirmPassword ? "Hide password confirmation" : "Show password confirmation"}
                   aria-pressed={showConfirmPassword}
                 >
-                  {showConfirmPassword ? "Hide" : "Show"}
+                  <EyeIcon visible={showConfirmPassword} />
                 </button>
               </div>
             </div>
@@ -374,13 +372,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
 
           <button className={`button ${styles.submit}`} type="submit" disabled={pending}>
             {pending ? "Please wait…" : details.button}
-            {pending && entry && (
-              <svg className={styles.spinner} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <circle cx="10" cy="10" r="7" opacity=".3" />
-                <path d="M10 3a7 7 0 0 1 7 7" strokeLinecap="round" />
-              </svg>
-            )}
-            {!pending && <span className={entry ? styles.submitArrow : undefined} aria-hidden="true">→</span>}
+            {pending ? <AuthSpinner /> : <span className={styles.submitArrow} aria-hidden="true">→</span>}
           </button>
         </form>
       )}
