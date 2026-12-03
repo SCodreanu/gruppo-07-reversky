@@ -12,6 +12,7 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules node_modules
 COPY . .
+ARG REVERSKY_PUBLIC_ORIGIN
 RUN npm run build
 
 # ---- Runtime: server Node di Next, senza sorgenti né devDependencies ----
