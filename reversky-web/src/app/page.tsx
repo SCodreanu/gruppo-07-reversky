@@ -42,7 +42,7 @@ export default function PublicEntryPage() {
               src="/images/reverse-rain-banner.png"
               alt=""
               fill
-              sizes="100vw"
+              sizes="(max-width: 520px) calc(100vw - 20px), (max-width: 760px) calc(100vw - 32px), (max-width: 1020px) calc(100vw - 40px), (max-width: 1440px) calc(100vw - 64px), 1376px"
               priority
             />
             <div className={styles.heroContent}>
