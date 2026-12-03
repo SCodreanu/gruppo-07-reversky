@@ -103,15 +103,15 @@ public class FactionBonusService {
 			validateOne(request, names, seen);
 		}
 
+		factionBonusRepository.lockForReplace();
+
 		// Fotografia "prima": le righe esistenti, indicizzate per coppia
-		Map<FactionBonusId, FactionBonus> oldBonuses = new HashMap<>();
+		Map<FactionBonusId, Map<String, Object>> oldBonuses = new HashMap<>();
 		for (FactionBonus bonus : factionBonusRepository.findAllOrdered()) {
-			oldBonuses.put(bonus.getId(), bonus);
+			oldBonuses.put(bonus.getId(), bonus.toAuditValues());
 		}
 
-		factionBonusRepository.lockForReplace();
-		factionBonusRepository.deleteAllInBatch();
-		factionBonusRepository.flush();
+		factionBonusRepository.deleteAllClearingContext();
 
 		List<FactionBonus> toSave = requests.stream()
 			.map(r -> new FactionBonus(r.originFactionId(), r.targetFactionId(), r.atkBonus(), r.defBonus()))
@@ -120,9 +120,9 @@ public class FactionBonusService {
 		List<FactionBonus> saved = factionBonusRepository.saveAll(toSave);
 
 		// Fotografia "dopo": le righe appena salvate
-		Map<FactionBonusId, FactionBonus> newBonuses = new HashMap<>();
+		Map<FactionBonusId, Map<String, Object>> newBonuses = new HashMap<>();
 		for (FactionBonus bonus : saved) {
-			newBonuses.put(bonus.getId(), bonus);
+			newBonuses.put(bonus.getId(), bonus.toAuditValues());
 		}
 
 		// Una riga di audit per ogni coppia che è cambiata (creata, aggiornata o cancellata)
@@ -131,22 +131,16 @@ public class FactionBonusService {
 		allPairs.addAll(newBonuses.keySet());
 
 		for (FactionBonusId pairId : allPairs) {
-			FactionBonus oldBonus = oldBonuses.get(pairId);
-			FactionBonus newBonus = newBonuses.get(pairId);
+			Map<String, Object> oldValues = oldBonuses.get(pairId);
+			Map<String, Object> newValues = newBonuses.get(pairId);
 			String entityId = AuditService.compositeId(pairId.getOriginFactionId(), pairId.getTargetFactionId());
 
-			if (oldBonus == null) {
-				auditService.record(adminId, AuditAction.FACTION_BONUS_CREATED, entityId, null,
-					newBonus.toAuditValues());
-			} else if (newBonus == null) {
-				auditService.record(adminId, AuditAction.FACTION_BONUS_DELETED, entityId,
-					oldBonus.toAuditValues(), null);
-			} else {
-				Map<String, Object> oldValues = oldBonus.toAuditValues();
-				Map<String, Object> newValues = newBonus.toAuditValues();
-				if (!oldValues.equals(newValues)) {
-					auditService.record(adminId, AuditAction.FACTION_BONUS_UPDATED, entityId, oldValues, newValues);
-				}
+			if (oldValues == null) {
+				auditService.record(adminId, AuditAction.FACTION_BONUS_CREATED, entityId, null, newValues);
+			} else if (newValues == null) {
+				auditService.record(adminId, AuditAction.FACTION_BONUS_DELETED, entityId, oldValues, null);
+			} else if (!oldValues.equals(newValues)) {
+				auditService.record(adminId, AuditAction.FACTION_BONUS_UPDATED, entityId, oldValues, newValues);
 			}
 		}
 
