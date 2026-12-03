@@ -26,13 +26,13 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Integer id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
 
-	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "role_id", nullable = false)
-	private Role role;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "role_id", nullable = false)
+    private Role role;
 
     @Column(nullable = false)
     private String username;
@@ -40,11 +40,14 @@ public class User {
     @Column(nullable = false)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash")
     private String passwordHash;
 
-	@Column(name = "is_enabled", nullable = false)
-	private boolean enabled;
+    @Column(name = "google_uid", unique = true)
+    private String googleUid;
+
+    @Column(name = "is_enabled", nullable = false)
+    private boolean enabled;
 
     @Column(name = "email_verified_at", nullable = true)
     private Instant emailVerifiedAt;
@@ -55,16 +58,16 @@ public class User {
     @Column(name = "terms_accepted_at", nullable = false)
     private Instant termsAcceptedAt;
 
-	@CreationTimestamp
-	@Column(name = "created_at", nullable = false, updatable = false)
-	private Instant createdAt;
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
 
-	/**
-	 * Crea un nuovo utente abilitato, con email non ancora verificata.
-	 *
-	 * @param acceptedAt momento in cui ha accettato privacy e termini
-	 */
-	public User(Role role, String username, String email, String passwordHash, Instant acceptedAt) {
+    /**
+     * Crea un nuovo utente abilitato, con email non ancora verificata.
+     *
+     * @param acceptedAt momento in cui ha accettato privacy e termini
+     */
+    public User(Role role, String username, String email, String passwordHash, Instant acceptedAt) {
         this.role = role;
         this.username = username;
         this.email = email;
@@ -72,32 +75,40 @@ public class User {
         this.privacyAcceptedAt = acceptedAt;
         this.termsAcceptedAt = acceptedAt;
         this.enabled = true;
-	}
+    }
 
-	public void changePassword(String newPasswordHash) {
+    public void changePassword(String newPasswordHash) {
         this.passwordHash = newPasswordHash;
     }
 
-	public void markEmailVerified(Instant verifiedAt) {
+    public void markEmailVerified(Instant verifiedAt) {
         this.emailVerifiedAt = verifiedAt;
     }
 
-	public boolean isEmailVerified() {
+    public boolean isEmailVerified() {
         return this.emailVerifiedAt != null;
     }
 
-	/** Disattiva l'account dal backoffice: il login risponde 403 finché non viene riattivato. */
-	public void disable() {
-		this.enabled = false;
-	}
+    public boolean hasPassword() {
+        return this.passwordHash != null;
+    }
 
-	/** Riattiva l'account dal backoffice. */
-	public void enable() {
-		this.enabled = true;
-	}
+    public void linkGoogle(String uid) {
+        this.googleUid = uid;
+    }
 
-	/** Cambia il ruolo dal backoffice; vale dal prossimo access token. */
-	public void changeRole(Role role) {
-		this.role = role;
-	}
+    /** Disattiva l'account dal backoffice: il login risponde 403 finché non viene riattivato. */
+    public void disable() {
+        this.enabled = false;
+    }
+
+    /** Riattiva l'account dal backoffice. */
+    public void enable() {
+        this.enabled = true;
+    }
+
+    /** Cambia il ruolo dal backoffice; vale dal prossimo access token. */
+    public void changeRole(Role role) {
+        this.role = role;
+    }
 }
