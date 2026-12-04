@@ -38,7 +38,7 @@ import it.downfall.reversky.api.support.TestUsers;
 
 /**
  * {@link AdminPackController} e la lista pubblica GET /packs via HTTP (API-18, API-19, API-20). Il catalogo di
- * {@code V11} ha carte di ogni rarità del seed, quindi i pacchetti con slot Common, Uncommon e Rare si attivano.
+ * {@code V15} ha carte di ogni rarità del seed, quindi i pacchetti con slot Common, Uncommon e Rare si attivano.
  */
 @Import({TestcontainersConfiguration.class, TestUsers.class})
 @SpringBootTest

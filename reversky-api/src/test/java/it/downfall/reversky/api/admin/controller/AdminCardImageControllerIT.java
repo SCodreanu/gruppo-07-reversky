@@ -258,7 +258,7 @@ class AdminCardImageControllerIT {
 	@Test
 	@DisplayName("A card loaded by migration with a placeholder path gets a real image")
 	void replaceImage_placeholder_isReplaced() throws Exception {
-		// Arrange: la carta di prova ha un percorso segnaposto senza file, come quelle di V11
+		// Arrange: la carta di prova ha un percorso segnaposto senza file, come The Index Maw e The Masked Bloom di V15
 		CatalogCard card = testCards.createCreature();
 
 		// Act + Assert

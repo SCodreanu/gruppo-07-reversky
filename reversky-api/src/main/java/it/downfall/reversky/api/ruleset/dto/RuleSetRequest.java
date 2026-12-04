@@ -75,14 +75,19 @@ public record RuleSetRequest(
 	@Min(value = 0, message = "Signup bonus must not be negative")
 	Integer signupBonus,
 
-	@Schema(example = "30", description = "Credits for a won RANKED battle")
+	@Schema(example = "15", description = "Extra credits for the winner of a RANKED battle, on top of matchReward")
 	@NotNull(message = "Win reward is required")
 	@Min(value = 0, message = "Win reward must not be negative")
 	Integer winReward,
 
-	@Schema(example = "10", description = "Credits for a drawn RANKED battle")
+	@Schema(example = "0", description = "Extra credits for both players of a drawn RANKED battle, on top of matchReward")
 	@NotNull(message = "Draw reward is required")
 	@Min(value = 0, message = "Draw reward must not be negative")
-	Integer drawReward
+	Integer drawReward,
+
+	@Schema(example = "15", description = "Credits for both players of every completed RANKED battle")
+	@NotNull(message = "Match reward is required")
+	@Min(value = 0, message = "Match reward must not be negative")
+	Integer matchReward
 ) {
 }

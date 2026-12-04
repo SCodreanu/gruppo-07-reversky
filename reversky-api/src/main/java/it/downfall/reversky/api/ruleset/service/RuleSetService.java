@@ -124,6 +124,7 @@ public class RuleSetService {
 			request.signupBonus(),
 			request.winReward(),
 			request.drawReward(),
+			request.matchReward(),
 			Instant.now(clock),
 			createdById));
 
@@ -168,7 +169,8 @@ public class RuleSetService {
 			request.maxHiddenDamage(),
 			request.signupBonus(),
 			request.winReward(),
-			request.drawReward());
+			request.drawReward(),
+			request.matchReward());
 
 		return RuleSetResponse.from(selectedRuleSet);
 	}

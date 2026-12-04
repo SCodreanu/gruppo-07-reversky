@@ -8,10 +8,12 @@ public enum CreditReason {
 	/** Crediti di benvenuto alla registrazione, dal rule set attivo. */
 	SIGNUP,
 
-	/** Vittoria in classificata, dal rule set della partita. */
+	/** Classificata completata, a entrambi i giocatori, dal rule set della partita (API-64). */
+	BATTLE_PLAYED,
+	/** Vittoria in classificata, oltre a BATTLE_PLAYED, dal rule set della partita. */
 	BATTLE_WIN,
 
-	/** Pareggio in classificata, dal rule set della partita. */
+	/** Pareggio in classificata, oltre a BATTLE_PLAYED, dal rule set della partita. */
 	BATTLE_DRAW,
 
 	/** Acquisto di pacchetti: importo negativo, oppure 0 per un pacchetto gratuito. */

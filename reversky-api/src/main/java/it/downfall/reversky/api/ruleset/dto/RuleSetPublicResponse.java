@@ -51,11 +51,14 @@ public record RuleSetPublicResponse(
 	@Schema(example = "500")
 	Integer signupBonus,
 
-	@Schema(example = "30")
+	@Schema(example = "15", description = "Extra credits for the winner of a RANKED battle, on top of matchReward")
 	Integer winReward,
 
-	@Schema(example = "10")
+	@Schema(example = "0", description = "Extra credits for both players of a drawn RANKED battle, on top of matchReward")
 	Integer drawReward,
+
+	@Schema(example = "15", description = "Credits for both players of every completed RANKED battle")
+	Integer matchReward,
 
 	@Schema(description = "Current ATK/DEF bonuses between factions, sorted by origin then target id. "
 		+ "Not versioned with the rule set: always the matrix in effect now. Empty list if there are none.")
@@ -81,6 +84,7 @@ public record RuleSetPublicResponse(
 			ruleSet.getSignupBonus(),
 			ruleSet.getWinReward(),
 			ruleSet.getDrawReward(),
+			ruleSet.getMatchReward(),
 			factionBonuses);
 	}
 }
