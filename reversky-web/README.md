@@ -35,6 +35,24 @@ Open the URL printed by Next.js. The server uses `http://localhost:8080` for Spr
 
 If port `3000` is busy, use `npm run dev -- --hostname 127.0.0.1 --port 0` and open the URL printed by Next.js. Use the address and port configured in Spring when testing the links in verification and password reset emails. They point to `http://localhost:3000` by default.
 
+## Google sign-in
+
+Google sign-in uses Firebase Authentication in the `reversky-595e8` project. The button appears on the sign-in and registration pages, and the account page shows a **Link Google** card, once the build has the public Web app values from **Firebase project settings → Reversky Web**:
+
+- for `npm run dev`, copy them into `NEXT_PUBLIC_FIREBASE_API_KEY` and `NEXT_PUBLIC_FIREBASE_APP_ID` in `.env.local`;
+- for Docker Compose, set `FIREBASE_WEB_API_KEY` and `FIREBASE_WEB_APP_ID` in the root `.env`, then rebuild `web`. Next.js inlines these values at build time.
+
+The project id and auth domain default to `reversky-595e8`. Spring must check tokens against the same project (`FIREBASE_PROJECT_ID`, see [reversky-api authentication](../reversky-api/docs/autenticazione/autenticazione.md)). Add the deployed web origin to **Authentication → Settings → Authorized domains** in Firebase; `localhost` is allowed by default.
+
+Flow:
+
+1. `signInWithGoogle()` in `src/lib/api/firebase-google.ts` opens the Google popup, takes the Firebase ID token, and signs out of Firebase straight away. The token stays in memory only.
+2. The browser posts it to `/api/auth/google`. Spring verifies it and returns Reversky tokens, which the route stores in the usual session cookies.
+3. If no account is linked to that Google account (`AUTH_GOOGLE_ACCOUNT_NOT_FOUND`), the form asks for a username and the privacy and terms consents, then posts to `/api/auth/google/register`. Google already verified the email, so no verification email is sent.
+4. If the Google email already belongs to a password account (`AUTH_GOOGLE_EMAIL_TAKEN`), nothing is linked automatically: the person signs in with the password and uses **Link Google** on the account page (`/api/auth/google/link` → `POST /users/me/google`).
+
+A Google-only account has no password. It can add one with the password reset link.
+
 ## Pages
 
 | Area | Routes |

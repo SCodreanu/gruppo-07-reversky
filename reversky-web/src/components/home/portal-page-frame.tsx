@@ -15,6 +15,8 @@ type PortalProfileContextValue = {
   user: UserProfile;
   avatarIndex: number;
   chooseAvatar: (index: number) => void;
+  /** Replaces the profile after a change made on this page (e.g. linking Google). */
+  updateUser: (user: UserProfile) => void;
 };
 
 const PortalProfileContext = createContext<PortalProfileContextValue | null>(null);
@@ -74,9 +76,11 @@ export function PortalPageFrame({
     setAvatarIndex(saveProfileAvatar(user.id, index));
   }, [user]);
 
+  const updateUser = useCallback((next: UserProfile) => setUser(next), []);
+
   const contextValue = useMemo(
-    () => user ? { user, avatarIndex, chooseAvatar } : null,
-    [user, avatarIndex, chooseAvatar],
+    () => user ? { user, avatarIndex, chooseAvatar, updateUser } : null,
+    [user, avatarIndex, chooseAvatar, updateUser],
   );
 
   async function logout() {
