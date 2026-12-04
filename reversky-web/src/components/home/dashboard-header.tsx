@@ -144,6 +144,9 @@ export function DashboardHeader({
                 <Link href="/inventory" onClick={() => setMenuOpen(false)}>
                   <span aria-hidden="true">◈</span> Sealed packs
                 </Link>
+                <Link href="/friends" onClick={() => setMenuOpen(false)}>
+                  <span aria-hidden="true">♧</span> Friends
+                </Link>
                 <Link href="/account" onClick={() => setMenuOpen(false)}>
                   <span aria-hidden="true">◉</span> Manage account
                 </Link>
