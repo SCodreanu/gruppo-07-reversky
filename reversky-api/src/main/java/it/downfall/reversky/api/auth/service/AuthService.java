@@ -2,7 +2,6 @@ package it.downfall.reversky.api.auth.service;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Locale;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,6 +26,7 @@ import it.downfall.reversky.api.auth.exception.GoogleAccountNotFoundException;
 import it.downfall.reversky.api.auth.exception.GoogleEmailAlreadyUsedException;
 import it.downfall.reversky.api.auth.exception.InvalidCredentialsException;
 import it.downfall.reversky.api.auth.exception.InvalidEmailVerificationTokenException;
+import it.downfall.reversky.api.auth.exception.InvalidGoogleTokenException;
 import it.downfall.reversky.api.auth.exception.InvalidPasswordResetTokenException;
 import it.downfall.reversky.api.auth.exception.InvalidRefreshTokenException;
 import it.downfall.reversky.api.auth.exception.UsernameAlreadyUsedException;
@@ -43,7 +43,6 @@ import it.downfall.reversky.api.inventory.service.InventoryService;
 import it.downfall.reversky.api.ruleset.exception.NoActiveRuleSetException;
 import it.downfall.reversky.api.user.entity.User;
 import it.downfall.reversky.api.user.exception.UserNotFoundException;
-import it.downfall.reversky.api.user.repository.UserRepository;
 import it.downfall.reversky.api.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,7 +59,6 @@ import lombok.extern.slf4j.Slf4j;
 public class AuthService {
 
 	private final UserService userService;
-	private final UserRepository userRepository;
 	private final InventoryService inventoryService;
 	private final RefreshTokenRepository refreshTokenRepository;
 	private final PasswordResetTokenRepository passwordResetTokenRepository;
@@ -152,60 +150,65 @@ public class AuthService {
 	}
 
 	/**
-	 * Login con Google (POST /api/v1/auth/google).
+	 * Login con Google (POST /api/v1/auth/google): l'account si trova dall'uid Firebase, non dall'email.
 	 *
-	 * @param idToken il token Firebase ottenuto dal frontend
+	 * @param idToken ID token Firebase ottenuto dal frontend
 	 * @return access token e refresh token
-	 * @throws GoogleAccountNotFoundException se l'utente non esiste
-	 * @throws GoogleEmailAlreadyUsedException se l'email è già usata da un account tradizionale
-	 * @throws AccountDisabledException se l'account è disabilitato
+	 * @throws InvalidGoogleTokenException     se il token non è valido
+	 * @throws GoogleEmailAlreadyUsedException se nessun account ha questo Google ma uno ha la sua email
+	 * @throws GoogleAccountNotFoundException  se nessun account corrisponde: il frontend propone la registrazione
+	 * @throws AccountDisabledException        se l'account è disabilitato
 	 */
 	@Transactional
 	public TokenResponse googleLogin(String idToken) {
 		GoogleIdentity identity = googleTokenVerifier.verify(idToken);
 
-		User user = userRepository.findByGoogleUid(identity.uid()).orElse(null);
-
-		if (user == null) {
-			if (userRepository.existsByEmail(identity.email())) {
-				throw new GoogleEmailAlreadyUsedException();
-			}
-			throw new GoogleAccountNotFoundException();
-		}
+		User user = userService.findByGoogleUid(identity.uid()).orElseThrow(() ->
+			userService.isEmailTaken(identity.email())
+				? new GoogleEmailAlreadyUsedException()
+				: new GoogleAccountNotFoundException());
 
 		if (!user.isEnabled()) {
 			throw new AccountDisabledException();
 		}
 
+		log.info("User {} logged in with Google", user.getId());
 		return issueTokens(user, Instant.now(clock));
 	}
 
 	/**
 	 * Registrazione con Google (POST /api/v1/auth/google/register).
+	 * <p>
+	 * Come {@link #register} crea utente e inventario con i crediti di benvenuto, ma senza password e senza
+	 * email di verifica (Google ha già verificato l'email), e apre subito la sessione.
 	 *
-	 * @param request contiene il token Firebase e i dati per il nuovo account
 	 * @return access token e refresh token
-	 * @throws GoogleAccountAlreadyExistsException se l'identità Google è già collegata a un account
-	 * @throws GoogleEmailAlreadyUsedException se l'email è già usata
-	 * @throws UsernameAlreadyUsedException se lo username è già usato
+	 * @throws InvalidGoogleTokenException         se il token non è valido
+	 * @throws GoogleAccountAlreadyExistsException se l'account Google è già collegato a un utente
+	 * @throws UsernameAlreadyUsedException        se lo username è già usato
+	 * @throws GoogleEmailAlreadyUsedException     se l'email di Google è già usata da un altro account
+	 * @throws NoActiveRuleSetException            se nessun rule set è attivo: l'utente non viene creato
 	 */
 	@Transactional
 	public TokenResponse googleRegister(GoogleRegisterRequest request) {
 		GoogleIdentity identity = googleTokenVerifier.verify(request.idToken());
 
-		if (userRepository.existsByGoogleUid(identity.uid())) {
+		if (userService.isGoogleUidTaken(identity.uid())) {
 			throw new GoogleAccountAlreadyExistsException();
 		}
-		
-		String normalizedEmail = identity.email().trim().toLowerCase(Locale.ROOT);
-		if (userRepository.existsByEmail(normalizedEmail)) {
+		if (userService.isUsernameTaken(request.username())) {
+			throw new UsernameAlreadyUsedException(request.username());
+		}
+		if (userService.isEmailTaken(identity.email())) {
 			throw new GoogleEmailAlreadyUsedException();
 		}
 
-		User user = userService.createGoogleUser(request.username(), normalizedEmail, identity.uid());
+		Instant now = Instant.now(clock);
+		User user = userService.createGoogleUser(request.username(), identity.email(), identity.uid(), now);
 		inventoryService.createInventory(user.getId());
 
-		return issueTokens(user, Instant.now(clock));
+		log.info("User {} registered with Google", user.getId());
+		return issueTokens(user, now);
 	}
 
 	/**
