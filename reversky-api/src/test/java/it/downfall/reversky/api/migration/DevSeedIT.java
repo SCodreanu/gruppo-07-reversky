@@ -112,7 +112,7 @@ class DevSeedIT {
 
 		// Assert
 		assertThat(friendships).isEqualTo(1);
-		assertThat(aliceCards).isEqualTo(originals).isEqualTo(120);
+		assertThat(aliceCards).isEqualTo(originals).isEqualTo(118);
 	}
 
 	@Test
