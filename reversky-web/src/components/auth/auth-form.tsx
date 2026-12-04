@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import type { GoogleSignInResult } from "@/lib/api/firebase-google";
 import styles from "./auth-form.module.css";
+import { GoogleButton, GoogleRegistration } from "./google-sign-in";
 
 export type AuthMode = "login" | "register" | "forgot" | "reset";
 
@@ -79,7 +81,13 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
   const [errorCode, setErrorCode] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState("");
-  const details = copy[mode];
+  // Set when Google sign-in found no Reversky account: the form becomes the last registration step.
+  const [google, setGoogle] = useState<GoogleSignInResult | null>(null);
+  const withGoogle = mode === "login" || mode === "register";
+  const safeNext = nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : "/home";
+  const details = google
+    ? { ...copy.register, eyebrow: "One last step", title: "Choose your name", description: "This is the name other players will see." }
+    : copy[mode];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -126,7 +134,6 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
       }
 
       if (mode === "login") {
-        const safeNext = nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : "/home";
         router.replace(safeNext);
         return;
       }
@@ -158,13 +165,15 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
       <p className="eyebrow">{details.eyebrow}</p>
       <h2 className={`display-type ${styles.title}`}>{details.title}</h2>
       <p className={styles.description}>{details.description}</p>
-      {mode === "login" && registered && (
+      {mode === "login" && registered && !google && (
         <p className={`notice ${styles.registeredNotice}`} role="status">
           Account created. If you’re not already signed in, use your new credentials to sign in.
         </p>
       )}
 
-      {success ? (
+      {google ? (
+        <GoogleRegistration google={google} onCancel={() => setGoogle(null)} />
+      ) : success ? (
         <div className={styles.successBlock}>
           <p className="notice" role="status">{success}</p>
           <Link className="button" href="/login">Go to sign in</Link>
@@ -323,6 +332,8 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
           </button>
         </form>
       )}
+
+      {withGoogle && !google && !success && <GoogleButton nextUrl={safeNext} onNeedsRegistration={setGoogle} />}
 
       <div className={styles.bottomLink}>
         {mode === "login" ? (
