@@ -5,6 +5,7 @@
 - Registrazione con accettazione di privacy e termini.
 - Login con **access token JWT** (breve) + **refresh token** (lungo, salvato come hash).
 - Logout, rinnovo del token, reset della password, verifica dell'email.
+- Accesso e registrazione con **Google** tramite Firebase Authentication, e collegamento di Google a un account esistente.
 - Due ruoli: `USER` e `ADMIN`.
 
 Tabelle: `roles`, `users`, `refresh_tokens`, `password_reset_tokens`, `email_verification_tokens`, `inventories`.
@@ -69,6 +70,67 @@ Risposta `200 OK`:
 - Email o password mancanti → `400`.
 - Credenziali errate → `401` con messaggio generico ("Invalid credentials"), **senza dire** se è sbagliata l'email o la password.
 - Utente con `is_enabled = false` → `403` ("Account disabled"), solo se la password è corretta.
+
+## Accesso con Google
+
+Il login con Google passa da **Firebase Authentication**, progetto `reversky-595e8`. Il frontend apre il popup di Google con l'SDK di Firebase, ottiene un **ID token Firebase** e lo manda all'API; l'API lo verifica e risponde con i soliti token di Reversky. Il token Firebase serve solo a questo scambio: la sessione resta quella di Reversky (access token + refresh token).
+
+Configurazione: `reversky.firebase.project-id` (variabile `FIREBASE_PROJECT_ID`, predefinito `reversky-595e8`). Il project id non è un segreto. Se è vuoto l'applicazione non parte.
+
+`GoogleTokenVerifier` controlla, come chiede Firebase:
+- firma RS256 con le chiavi pubbliche di `securetoken@system.gserviceaccount.com`;
+- `iss` = `https://securetoken.google.com/reversky-595e8` e `aud` = `reversky-595e8`;
+- `exp` futuro, `iat` passato, `sub` (uid Firebase) non vuoto;
+- `firebase.sign_in_provider` = `google.com`, `email_verified` = `true` ed `email` presente.
+
+Qualsiasi errore → `401 AUTH_GOOGLE_TOKEN_INVALID`.
+
+L'account si riconosce dall'**uid Firebase** (`users.google_uid`, univoco), non dall'email: l'email di Google può cambiare. Un'email già usata da un account senza Google **non si collega da sola**, altrimenti chi controlla quell'email su Google entrerebbe nell'account: l'utente entra con la password e collega Google dal profilo.
+
+### Login con Google
+
+`POST /api/v1/auth/google`
+
+```json
+{ "idToken": "eyJhbGciOiJSUzI1NiIs..." }
+```
+
+- Identità Google collegata a un account → `200 OK` con la stessa risposta del login.
+- Nessun account con questo Google, ma uno con la sua email → `409 AUTH_GOOGLE_EMAIL_TAKEN`: il frontend chiede di entrare con la password e collegare Google.
+- Nessun account → `404 AUTH_GOOGLE_ACCOUNT_NOT_FOUND`: il frontend passa alla registrazione con lo stesso token.
+- Account disabilitato → `403 AUTH_ACCOUNT_DISABLED`.
+
+### Registrazione con Google
+
+`POST /api/v1/auth/google/register`
+
+```json
+{
+  "idToken": "eyJhbGciOiJSUzI1NiIs...",
+  "username": "pioggia_inversa",
+  "acceptPrivacy": true,
+  "acceptTerms": true
+}
+```
+
+- `username`, `acceptPrivacy`, `acceptTerms`: stesse regole della registrazione; l'email è quella di Google, normalizzata.
+- Nella stessa transazione crea l'utente **senza password**, con `google_uid` collegato ed **email già verificata** (Google l'ha verificata), e il suo inventario con i crediti di benvenuto. Non invia l'email di verifica.
+- Risposta `201 Created` con access token e refresh token: l'utente è già dentro.
+- Google già collegato a un account → `409 AUTH_GOOGLE_ACCOUNT_TAKEN`; username usato → `409 AUTH_USERNAME_TAKEN`; email usata → `409 AUTH_GOOGLE_EMAIL_TAKEN`.
+
+### Collegare Google a un account esistente
+
+`POST /api/v1/users/me/google` (utente autenticato), corpo `{ "idToken": "..." }`.
+
+- Collega l'identità Google e risponde `200 OK` con il profilo (come `GET /users/me`). Da quel momento funziona anche `POST /auth/google`.
+- Se l'email di Google è quella dell'account e non era ancora verificata, diventa verificata.
+- Account con Google già collegato → `409 USER_GOOGLE_ALREADY_LINKED`; Google collegato a un altro account → `409 AUTH_GOOGLE_ACCOUNT_TAKEN`.
+
+### Account senza password
+
+- `users.password_hash` può essere `NULL` solo se c'è `google_uid` (vincolo `chk_users_auth_method`, `V18`).
+- Il login con password di un account solo Google risponde `401 AUTH_INVALID_CREDENTIALS`, come una password errata.
+- Per aggiungere una password si usa il reset (`/auth/password/forgot`): l'email è verificata, quindi il link arriva al proprietario.
 
 ## Token
 
@@ -176,14 +238,19 @@ Il formato è quello di [api-rest](../api-rest/api-rest.md); il campo `code` val
 | `AUTH_RESET_TOKEN_INVALID` | `400` | link di reset inesistente o scaduto |
 | `AUTH_VERIFICATION_TOKEN_INVALID` | `400` | link di verifica inesistente o scaduto |
 | `AUTH_REQUIRED` | `401` | access token mancante, scaduto o non valido |
-| `AUTH_INVALID_CREDENTIALS` | `401` | email o password errate |
+| `AUTH_INVALID_CREDENTIALS` | `401` | email o password errate, o account solo Google |
+| `AUTH_GOOGLE_TOKEN_INVALID` | `401` | ID token Firebase non valido, scaduto o non di un login Google |
 | `AUTH_REFRESH_TOKEN_INVALID` | `401` | refresh token inesistente, scaduto o già usato |
 | `AUTH_ACCOUNT_DISABLED` | `403` | account disabilitato |
 | `ACCESS_DENIED` | `403` | ruolo insufficiente (es. `USER` su `/admin/**`) |
 | `USER_NOT_FOUND` | `404` | l'utente del token non esiste più |
+| `AUTH_GOOGLE_ACCOUNT_NOT_FOUND` | `404` | login con Google senza account: serve la registrazione |
 | `AUTH_USERNAME_TAKEN` | `409` | username già usato |
 | `AUTH_EMAIL_TAKEN` | `409` | email già usata |
 | `AUTH_EMAIL_ALREADY_VERIFIED` | `409` | reinvio della verifica con email già verificata |
+| `AUTH_GOOGLE_EMAIL_TAKEN` | `409` | l'email di Google è di un account senza Google: entrare con la password e collegarlo |
+| `AUTH_GOOGLE_ACCOUNT_TAKEN` | `409` | l'account Google è già collegato a un utente |
+| `USER_GOOGLE_ALREADY_LINKED` | `409` | l'utente ha già un account Google collegato |
 
 ## Endpoint pubblici e protetti
 
