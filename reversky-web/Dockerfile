@@ -13,6 +13,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules node_modules
 COPY . .
 ARG REVERSKY_PUBLIC_ORIGIN
+# Configurazione Web di Firebase per l'accesso con Google: Next la inserisce nel bundle durante la build
+ARG NEXT_PUBLIC_FIREBASE_API_KEY
+ARG NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+ARG NEXT_PUBLIC_FIREBASE_PROJECT_ID
+ARG NEXT_PUBLIC_FIREBASE_APP_ID
 RUN npm run build
 
 # ---- Runtime: server Node di Next, senza sorgenti né devDependencies ----

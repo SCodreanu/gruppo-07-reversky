@@ -207,3 +207,33 @@
   .description { margin-bottom: 20px; }
   .form { gap: 15px; }
 }
+
+/* Google sign-in (google-sign-in.tsx) */
+.googleBlock { display: grid; gap: 14px; margin-top: 18px; }
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ash);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.divider::before,
+.divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+
+.googleButton { width: 100%; gap: 10px; }
+
+.googleMark { width: 16px; height: 16px; flex: 0 0 auto; }
+
+.googleCancel {
+  justify-self: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+}

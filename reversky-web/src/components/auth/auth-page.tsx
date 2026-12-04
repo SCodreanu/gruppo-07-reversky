@@ -33,7 +33,7 @@ export function AuthPage({
   return (
     <div className={view ? `${styles.page} ${styles.editorial}` : styles.page} data-auth-view={view}>
       {view && <a className={styles.skipLink} href="#auth-main-content">Skip to main content</a>}
-      <PublicHeader active={view === "forgot" ? "none" : active} variant={view ? "auth" : undefined} />
+      <PublicHeader active={view === "forgot" || view === "reset" ? "none" : active} variant={view ? "auth" : undefined} />
       <main className={styles.main} id={view ? "auth-main-content" : undefined} tabIndex={view ? -1 : undefined}>
         {view ? <AuthScene view={view}>{storyCopy}</AuthScene> : <section className={styles.story} aria-label="Reversky">{storyCopy}</section>}
         <section className={styles.panelWrap}>

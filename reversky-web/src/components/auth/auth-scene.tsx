@@ -4,9 +4,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import styles from "./auth-scene.module.css";
 
-export type AuthView = "login" | "register" | "forgot";
+export type AuthView = "login" | "register" | "forgot" | "reset";
 
-const cardCount = { login: 3, register: 4, forgot: 2 } satisfies Record<AuthView, number>;
+const cardCount = { login: 3, register: 4, forgot: 2 };
 const particles = Array.from({ length: 12 }, (_, index) => ({
   "--rain-x": `${59 + ((index * 17) % 27)}%`,
   "--rain-y": `${26 + ((index * 13) % 29)}%`,
@@ -16,6 +16,7 @@ const particles = Array.from({ length: 12 }, (_, index) => ({
 
 export function AuthScene({ view, children }: { view: AuthView; children: ReactNode }) {
   const sceneRef = useRef<HTMLElement>(null);
+  const scene = view === "reset" ? "forgot" : view;
 
   useEffect(() => {
     const element = sceneRef.current;
@@ -77,7 +78,7 @@ export function AuthScene({ view, children }: { view: AuthView; children: ReactN
   }, []);
 
   return (
-    <section ref={sceneRef} className={styles.scene} data-auth-scene={view} aria-label="Reversky">
+    <section ref={sceneRef} className={styles.scene} data-auth-scene={scene} aria-label="Reversky">
       <div className={styles.art} aria-hidden="true">
         <div className={styles.landscape}>
           <div className={styles.riftLight} />
@@ -88,7 +89,7 @@ export function AuthScene({ view, children }: { view: AuthView; children: ReactN
         <span className={styles.pointerGlow} />
         {view === "register" && <div className={styles.ground}><span /><span /><span /><span /><span /></div>}
         <div className={styles.cards}>
-          {Array.from({ length: cardCount[view] }, (_, index) => (
+          {Array.from({ length: cardCount[scene] }, (_, index) => (
             <span className={styles.card} key={index}>
               <span className={styles.cardBody}><span className={styles.cardFace} /></span>
             </span>

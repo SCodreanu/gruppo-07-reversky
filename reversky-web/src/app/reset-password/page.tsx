@@ -13,6 +13,7 @@ export default async function ResetPasswordPage({
 
   return (
     <AuthPage
+      view="reset"
       title="A new key."
       description="Set a new password for your Reversky account."
     >
