@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { GoogleLinkCard } from "@/components/auth/google-link-card";
 import { ProfileAvatar } from "@/components/home/profile-avatar";
 import { usePortalProfile } from "@/components/home/portal-page-frame";
 import { PROFILE_AVATARS } from "@/lib/profile-avatar";
@@ -80,6 +81,8 @@ export function AccountSettings() {
         </div>
         <Link className="button button--quiet" href="/forgot-password">Reset password</Link>
       </section>
+
+      <GoogleLinkCard />
     </>
   );
 }
