@@ -188,6 +188,7 @@ Decise il 10 novembre, prima della revisione degli effetti (dettagli nel [docume
 | Illustrazioni del seed in WebP da 600 px dentro il jar (`seed-images`), servite quando il file non è nella cartella dei caricamenti | gli originali (2,3–3,9 MB) superano il limite di 2 MB dei caricamenti; il seed funziona senza copiare file | 30 nov |
 | Carte speciali (D-23) fuori dal seed | servono la rarità `Special` e due effetti nuovi nell'engine | 30 nov |
 | Crediti di benvenuto e ricompense restano 500 / 30 / 10 **[DA CONFERMARE]** | l'Economia 2.0 dei DSG li lega alle missioni, da bilanciare prima | 30 nov |
+| Revisione dei DSG: nomi accorciati (niente numero SCP, niente "The" in molte carte), Bottomless Feast Spell `DAMAGE` ed Endless Water Spell `BURN`; *The Index Maw* e *The Masked Bloom* disattivate, con le versioni evento *The Last Gift* e *The Thirteenth Bell* come varianti. Sostituisce le righe sulle carte speciali e su *The Index Maw* qui sopra: niente rarità `Special` né effetti nuovi | per i DSG le carte evento sono copie delle stesse carte con un'altra illustrazione, quindi bastano le varianti; con le Spell 4/4/4 e 22 creature per fazione il catalogo è simmetrico | 2 dic |
 
 ### Economia, mazzo iniziale e missioni (30 novembre)
 
