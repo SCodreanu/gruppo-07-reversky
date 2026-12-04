@@ -1,5 +1,6 @@
 package it.downfall.reversky.api.user.service;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Locale;
@@ -10,9 +11,8 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.downfall.reversky.api.auth.exception.EmailAlreadyUsedException;
 import it.downfall.reversky.api.auth.exception.GoogleAccountAlreadyExistsException;
-import it.downfall.reversky.api.auth.exception.UsernameAlreadyUsedException;
+import it.downfall.reversky.api.auth.exception.InvalidGoogleTokenException;
 import it.downfall.reversky.api.auth.google.GoogleIdentity;
 import it.downfall.reversky.api.auth.google.GoogleTokenVerifier;
 import it.downfall.reversky.api.inventory.service.InventoryService;
@@ -40,6 +40,7 @@ public class UserService {
 	private final RoleRepository roleRepository;
 	private final InventoryService inventoryService;
 	private final GoogleTokenVerifier googleTokenVerifier;
+	private final Clock clock;
 
 	/**
 	 * @return true se lo username è già usato da un altro utente
@@ -119,51 +120,62 @@ public class UserService {
 	}
 
 	/**
-	 * Crea un nuovo utente con ruolo USER, abilitato, con email verificata e identità Google già collegata.
-	 * Usato dalla registrazione con Google.
+	 * Crea un utente registrato con Google: ruolo USER, abilitato, senza password, con l'identità Google
+	 * collegata e l'email già verificata (Google l'ha verificata, il token lo garantisce).
+	 * <p>
+	 * Come {@link #createUser}, non controlla username ed email: lo fa prima {@code AuthService}.
 	 *
-	 * @param username  username scelto
-	 * @param email     email fornita da Google
-	 * @param googleUid l'uid univoco di Firebase
-	 * @return l'utente salvato
+	 * @param email      email dell'account Google
+	 * @param googleUid  uid Firebase dell'account Google
+	 * @param acceptedAt momento di accettazione di privacy e termini, usato anche come data di verifica dell'email
+	 * @return l'utente salvato, con l'id assegnato
 	 */
 	@Transactional
-	public User createGoogleUser(String username, String email, String googleUid) {
-		if (userRepository.existsByUsername(username)) {
-			throw new UsernameAlreadyUsedException(username);
-		}
-		
-		String normalizedEmail = normalizeEmail(email);
-		if (userRepository.existsByEmail(normalizedEmail)) {
-			throw new EmailAlreadyUsedException();
-		}
+	public User createGoogleUser(String username, String email, String googleUid, Instant acceptedAt) {
 
 		Role userRole = roleRepository.findByName(Role.USER)
 			.orElseThrow(() -> new IllegalStateException("Role USER not found: check migration V2"));
 
-		Instant now = Instant.now();
-		User user = new User(userRole, username, normalizedEmail, null, now);
-		user.markEmailVerified(now);
+		User user = new User(userRole, username, normalizeEmail(email), null, acceptedAt);
 		user.linkGoogle(googleUid);
-		
+		user.markEmailVerified(acceptedAt);
 		return userRepository.save(user);
 	}
 
 	/**
-	 * Collega un'identità Google all'account dell'utente autenticato.
+	 * Cerca l'utente collegato a un'identità Google, con il ruolo già caricato (serve al JWT).
+	 */
+	@Transactional(readOnly = true)
+	public Optional<User> findByGoogleUid(String googleUid) {
+		return userRepository.findByGoogleUid(googleUid);
+	}
+
+	/**
+	 * @return true se l'identità Google è già collegata a un utente
+	 */
+	@Transactional(readOnly = true)
+	public boolean isGoogleUidTaken(String googleUid) {
+		return userRepository.existsByGoogleUid(googleUid);
+	}
+
+	/**
+	 * Collega un'identità Google all'account dell'utente autenticato (POST /api/v1/users/me/google).
+	 * <p>
+	 * L'email di Google può essere diversa da quella dell'account: il login con Google usa l'uid, non l'email.
+	 * Se invece coincide e l'account non era ancora verificato, l'email risulta verificata.
 	 *
-	 * @param userId id dell'utente loggato
-	 * @param idToken il token Firebase ottenuto dal frontend
+	 * @param idToken ID token Firebase ottenuto dal frontend
 	 * @return il profilo aggiornato
-	 * @throws GoogleAlreadyLinkedException se l'utente ha già un'identità Google collegata
-	 * @throws GoogleAccountAlreadyExistsException se l'identità Google è già di un altro utente
+	 * @throws InvalidGoogleTokenException         se il token non è valido
+	 * @throws GoogleAlreadyLinkedException        se l'utente ha già un account Google collegato
+	 * @throws GoogleAccountAlreadyExistsException se l'account Google è collegato a un altro utente
 	 */
 	@Transactional
 	public UserResponse linkGoogle(Integer userId, String idToken) {
 		GoogleIdentity identity = googleTokenVerifier.verify(idToken);
 		User user = getById(userId);
 
-		if (user.getGoogleUid() != null) {
+		if (user.isGoogleLinked()) {
 			throw new GoogleAlreadyLinkedException();
 		}
 		if (userRepository.existsByGoogleUid(identity.uid())) {
@@ -171,13 +183,10 @@ public class UserService {
 		}
 
 		user.linkGoogle(identity.uid());
-
-		// Se le email coincidono e l'account non era verificato, lo verifichiamo
-		if (user.getEmail().equalsIgnoreCase(identity.email()) && !user.isEmailVerified()) {
-			user.markEmailVerified(Instant.now());
+		if (!user.isEmailVerified() && user.getEmail().equals(normalizeEmail(identity.email()))) {
+			user.markEmailVerified(Instant.now(clock));
 		}
-
-		return getProfile(userId); 
+		return UserResponse.from(user, inventoryService.getCredits(user.getId()));
 	}
 
 	/**
