@@ -6,8 +6,8 @@ const groups = [
   {
     title: "Discover",
     links: [
-      { label: "The game", href: "/rules" },
-      { label: "The lore", href: "/lore" },
+      { label: "The world", href: "/lore" },
+      { label: "How to play", href: "/rules" },
       { label: "Meet the Theories", href: "/lore#theories" },
     ],
   },

@@ -206,10 +206,10 @@ button { color: inherit; }
 .public-header {
   width: min(1440px, 100%);
   min-height: 100px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  gap: clamp(12px, 1.8vw, 24px);
   margin: 0 auto;
   padding: 12px var(--page-gutter);
 }
@@ -218,9 +218,17 @@ button { color: inherit; }
 .brand__logo { display: block; width: 108px; height: auto; mix-blend-mode: screen; }
 .brand--compact .brand__logo { width: 84px; }
 .public-header__nav { display: flex; align-items: center; gap: 24px; font-size: 11px; }
-.public-header__links { display: flex; flex: 1; align-items: center; gap: 24px; color: var(--bone-muted); font-size: var(--secondary-size); }
+.public-header > .brand { justify-self: start; }
+.public-header__links { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 28px); color: var(--bone-muted); font-size: var(--label-size); }
+.public-header__nav, .public-header__session-loading, .public-header__actions { justify-self: end; }
 .public-header__links > a { display: inline-flex; min-height: 44px; align-items: center; }
 .public-header__links > a:hover { color: var(--bone); }
+.public-header__links > a[aria-current="page"] {
+  color: var(--bone);
+  text-decoration: underline;
+  text-decoration-color: var(--bronze);
+  text-underline-offset: .55em;
+}
 .public-header__nav > a:not(.button) { color: var(--bone-muted); }
 .public-header__nav > a:not(.button):hover,
 .public-header__current { color: var(--bone) !important; }
@@ -239,14 +247,18 @@ button { color: inherit; }
   :root { --page-gutter: 24px; }
 }
 
+@media (max-width: 1024px) {
+  .public-header { grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; }
+  .public-header__links { grid-column: 1 / -1; grid-row: 2; }
+  :is(.public-header__nav, .public-header__session-loading, .public-header__actions) { grid-column: 2; grid-row: 1; }
+}
+
 @media (max-width: 600px) {
   :root { --page-gutter: 16px; }
-  .public-header { flex-wrap: wrap; column-gap: 12px; row-gap: 0; }
-  .public-header__links { order: 1; flex-basis: 100%; gap: clamp(12px, 5vw, 24px); }
 }
 
 @media (max-width: 520px) {
-  .public-header { min-height: 72px; gap: 12px; padding: 8px var(--page-gutter); }
+  .public-header { min-height: 72px; padding: 8px var(--page-gutter); }
   .brand__logo { width: 82px; }
   .public-header__nav { gap: 14px; font-size: 10px; }
   .public-header__cta { padding: 0 11px; font-size: 10px; }

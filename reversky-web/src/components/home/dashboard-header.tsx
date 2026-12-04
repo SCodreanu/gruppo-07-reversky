@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/brand-mark";
-import { authNavigation } from "@/components/auth/auth-navigation";
+import { PublicNavigation } from "@/components/public-navigation";
 import { CreditMark } from "@/components/credit-mark";
 import { gameFetch } from "@/lib/api/browser";
 import type { Inventory, UserProfile } from "@/lib/api/contracts";
@@ -21,11 +21,6 @@ const mainLinks = [
   { href: "/shop", label: "Shop" },
   { href: "/inventory", label: "Inventory" },
 ] as const;
-const publicLinks = [
-  { href: "/rules", label: "The game" },
-  { href: "/lore", label: "The lore" },
-] as const;
-
 export function DashboardHeader({
   user,
   avatarIndex,
@@ -48,7 +43,8 @@ export function DashboardHeader({
   const playRef = useRef<HTMLDetailsElement>(null);
   const publicVariant = variant !== "dashboard";
   const auth = variant === "auth";
-  const navLinks = auth ? authNavigation : publicVariant ? publicLinks : mainLinks;
+  const headerClass = auth ? `auth-header ${styles.authVariant}` : publicVariant ? "public-header" : styles.header;
+  const actionsClass = auth ? "auth-header__actions" : publicVariant ? "public-header__actions" : "";
 
   useEffect(() => {
     let active = true;
@@ -95,15 +91,19 @@ export function DashboardHeader({
   }, [menuOpen]);
 
   return (
-    <header className={auth ? `auth-header ${styles.authVariant}` : `${styles.header} ${publicVariant ? styles.publicVariant : ""}`}>
-      <Brand compact wordmark={auth} href={publicVariant ? "/" : "/home"} />
-      <nav className={auth ? "auth-header__primary" : styles.nav} aria-label={publicVariant ? "Primary" : "Home navigation"}>
-        {navLinks.map(({ href, label }) => {
-          const current = pathname === href ? "page" : pathname.startsWith(`${href}/`) ? "location" : undefined;
-          return <Link key={href} href={href} aria-current={current}>{label}</Link>;
-        })}
-      </nav>
-      <div className={`${styles.account} ${auth ? "auth-header__actions" : ""} ${publicVariant ? styles.publicAccount : ""}`}>
+    <header className={headerClass}>
+      <Brand compact={!publicVariant} wordmark={auth} href={publicVariant ? "/" : "/home"} />
+      {publicVariant ? (
+        <PublicNavigation className={auth ? "auth-header__primary" : "public-header__links"} />
+      ) : (
+        <nav className={styles.nav} aria-label="Home navigation">
+          {mainLinks.map(({ href, label }) => {
+            const current = pathname === href ? "page" : pathname.startsWith(`${href}/`) ? "location" : undefined;
+            return <Link key={href} href={href} aria-current={current}>{label}</Link>;
+          })}
+        </nav>
+      )}
+      <div className={`${styles.account} ${actionsClass} ${publicVariant ? styles.publicAccount : ""}`}>
         {auth && (
           <details className={styles.playDisclosure} ref={playRef} onKeyDown={(event) => {
             if (event.key === "Escape" && playRef.current?.open) {

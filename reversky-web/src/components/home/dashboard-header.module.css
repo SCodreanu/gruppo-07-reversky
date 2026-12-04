@@ -9,8 +9,6 @@
   padding: 10px max(32px, calc((100vw - 1360px) / 2));
 }
 
-.publicVariant { grid-template-columns: minmax(100px, 1fr) auto minmax(200px, 1fr); }
-
 .nav { display: flex; align-items: center; gap: 28px; color: var(--ash); font-size: 10px; }
 .nav a:hover, .nav a[aria-current] { color: var(--bone); }
 .nav a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
@@ -94,8 +92,8 @@
   .walletBalance strong { font-size: 8px; }
   .walletIcon { width: 14px; height: 14px; flex-basis: 14px; }
   .publicAccount { gap: 7px; }
-  .publicVariant .username { display: none; }
-  .publicVariant .trigger { gap: 5px; padding: 4px; }
+  .publicAccount .username { display: none; }
+  .publicAccount .trigger { gap: 5px; padding: 4px; }
   .homeCta { min-height: 36px; padding-inline: 10px; font-size: 8px; }
 }
 

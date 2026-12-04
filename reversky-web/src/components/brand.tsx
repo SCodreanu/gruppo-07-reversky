@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DashboardHeader } from "@/components/home/dashboard-header";
 import { Brand } from "@/components/brand-mark";
-import { authNavigation } from "@/components/auth/auth-navigation";
+import { PublicNavigation } from "@/components/public-navigation";
 import type { UserProfile } from "@/lib/api/contracts";
 import { getOrCreateProfileAvatar } from "@/lib/profile-avatar";
 
@@ -13,7 +13,6 @@ export { Brand } from "@/components/brand-mark";
 
 export function PublicHeader({ active = "login", variant }: { active?: "login" | "register" | "none"; variant?: "auth" }) {
   const router = useRouter();
-  const pathname = usePathname();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [avatarIndex, setAvatarIndex] = useState(0);
   const [sessionState, setSessionState] = useState<"checking" | "guest" | "signed-in">("checking");
@@ -61,22 +60,11 @@ export function PublicHeader({ active = "login", variant }: { active?: "login" |
     return (
       <header className="auth-header">
         <Brand wordmark />
-        <nav className="auth-header__primary" aria-label="Primary">
-          {authNavigation.map(({ href, label }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>)}
-        </nav>
+        <PublicNavigation className="auth-header__primary" />
         <nav className="auth-header__nav" aria-label="Account">
           <Link href="/login" aria-current={active === "login" ? "page" : undefined}>Sign in</Link>
           <Link href="/register" aria-current={active === "register" ? "page" : undefined}>Create account</Link>
         </nav>
-      </header>
-    );
-  }
-
-  if (sessionState === "checking") {
-    return (
-      <header className="public-header">
-        <Brand />
-        <span className="public-header__session-loading" role="status" aria-label="Checking account" />
       </header>
     );
   }
@@ -96,19 +84,19 @@ export function PublicHeader({ active = "login", variant }: { active?: "login" |
   return (
     <header className="public-header">
       <Brand />
-      <nav className="public-header__links" aria-label="Explore Reversky">
-        <Link href="/lore">The world</Link>
-        <Link href="/rules">How to play</Link>
-        <Link href="/faq">FAQ</Link>
-      </nav>
-      <nav className="public-header__nav" aria-label="Account">
-        <Link className={active === "login" ? "public-header__current" : ""} aria-current={active === "login" ? "page" : undefined} href="/login">
-          Sign in
-        </Link>
-        <Link className="button public-header__cta" aria-current={active === "register" ? "page" : undefined} href="/register">
-          Create account
-        </Link>
-      </nav>
+      <PublicNavigation className="public-header__links" />
+      {sessionState === "checking" ? (
+        <span className="public-header__session-loading" role="status" aria-label="Checking account" />
+      ) : (
+        <nav className="public-header__nav" aria-label="Account">
+          <Link className={active === "login" ? "public-header__current" : ""} aria-current={active === "login" ? "page" : undefined} href="/login">
+            Sign in
+          </Link>
+          <Link className="button public-header__cta" aria-current={active === "register" ? "page" : undefined} href="/register">
+            Create account
+          </Link>
+        </nav>
+      )}
     </header>
   );
 }
