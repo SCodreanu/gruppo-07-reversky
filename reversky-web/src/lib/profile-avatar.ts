@@ -11,24 +11,6 @@ function isValidAvatarIndex(value: number): boolean {
   return Number.isInteger(value) && value >= 0 && value < PROFILE_AVATARS.length;
 }
 
-export function getOrCreateProfileAvatar(userId: number): number {
-  if (typeof window === "undefined") return 0;
-
-  try {
-    const storedValue = window.localStorage.getItem(storageKey(userId));
-    if (storedValue !== null) {
-      const stored = Number(storedValue);
-      if (isValidAvatarIndex(stored)) return stored;
-    }
-
-    const selected = Math.floor(Math.random() * PROFILE_AVATARS.length);
-    window.localStorage.setItem(storageKey(userId), String(selected));
-    return selected;
-  } catch {
-    return Math.floor(Math.random() * PROFILE_AVATARS.length);
-  }
-}
-
 export function saveProfileAvatar(userId: number, avatarIndex: number): number {
   const selected = isValidAvatarIndex(avatarIndex) ? avatarIndex : 0;
   if (typeof window === "undefined") return selected;
@@ -48,8 +30,9 @@ export function saveProfileAvatar(userId: number, avatarIndex: number): number {
 export function playerAvatar(userId: number): number {
   if (typeof window !== "undefined") {
     try {
-      const stored = Number(window.localStorage.getItem(storageKey(userId)));
-      if (window.localStorage.getItem(storageKey(userId)) !== null && isValidAvatarIndex(stored)) return stored;
+      const value = window.localStorage.getItem(storageKey(userId));
+      const stored = Number(value);
+      if (value !== null && isValidAvatarIndex(stored)) return stored;
     } catch {
       // Fall back to the stable avatar below.
     }

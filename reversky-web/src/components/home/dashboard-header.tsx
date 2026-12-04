@@ -92,7 +92,7 @@ export function DashboardHeader({
 
   return (
     <header className={headerClass}>
-      <Brand compact={!publicVariant} wordmark={auth} href={publicVariant ? "/" : "/home"} />
+      <Brand wordmark href={publicVariant ? "/" : "/home"} />
       {publicVariant ? (
         <PublicNavigation className={auth ? "auth-header__primary" : "public-header__links"} />
       ) : (

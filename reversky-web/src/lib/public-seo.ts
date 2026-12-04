@@ -1,4 +1,4 @@
-export const publicPages = ["/", "/rules", "/lore", "/faq", "/about", "/glossary"] as const;
+export const publicPages = ["/", "/rules", "/lore", "/faq", "/about", "/glossary", "/privacy", "/terms"] as const;
 
 export function publicOrigin(): string | undefined {
   const configured = process.env.REVERSKY_PUBLIC_ORIGIN?.trim();
