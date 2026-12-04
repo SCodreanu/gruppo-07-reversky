@@ -9,7 +9,7 @@ import { GoogleMark, googleErrorMessage, googleFailureCode, useGoogleSignInAvail
 
 /**
  * Links a Google account to the signed-in Reversky account (POST /users/me/google), so the person
- * can also sign in with Google. Hidden when the build has no Firebase configuration.
+ * can also sign in with Google. Hidden when Firebase configuration is unavailable.
  */
 export function GoogleLinkCard() {
   const { updateUser } = usePortalProfile();

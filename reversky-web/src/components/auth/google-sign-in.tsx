@@ -1,13 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { flushSync } from "react-dom";
 import {
   GoogleSignInCancelledError,
   GoogleSignInPopupBlockedError,
-  isGoogleSignInConfigured,
+  loadGoogleSignInConfig,
   signInWithGoogle,
   type GoogleSignInResult,
 } from "@/lib/api/firebase-google";
@@ -63,10 +63,18 @@ async function postJson(url: string, payload: unknown): Promise<{ ok: true } | {
   }
 }
 
-// The Firebase values are inlined at build time; reading them only on the client avoids a hydration mismatch.
-const noSubscription = () => () => undefined;
 export function useGoogleSignInAvailable(): boolean {
-  return useSyncExternalStore(noSubscription, isGoogleSignInConfigured, () => false);
+  const [available, setAvailable] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void loadGoogleSignInConfig().then((configured) => {
+      if (active) setAvailable(configured);
+    });
+    return () => { active = false; };
+  }, []);
+
+  return available;
 }
 
 /**
