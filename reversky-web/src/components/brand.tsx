@@ -7,7 +7,7 @@ import { DashboardHeader } from "@/components/home/dashboard-header";
 import { Brand } from "@/components/brand-mark";
 import { PublicNavigation } from "@/components/public-navigation";
 import type { UserProfile } from "@/lib/api/contracts";
-import { getOrCreateProfileAvatar } from "@/lib/profile-avatar";
+import { playerAvatar } from "@/lib/profile-avatar";
 
 export { Brand } from "@/components/brand-mark";
 
@@ -26,7 +26,7 @@ export function PublicHeader({ active = "login", variant }: { active?: "login" |
         const result = (await response.json().catch(() => ({}))) as { user?: UserProfile };
         if (cancelled) return;
         if (response.ok && result.user) {
-          setAvatarIndex(getOrCreateProfileAvatar(result.user.id));
+          setAvatarIndex(playerAvatar(result.user.id));
           setUser(result.user);
           setSessionState("signed-in");
         } else {
@@ -83,7 +83,7 @@ export function PublicHeader({ active = "login", variant }: { active?: "login" |
 
   return (
     <header className="public-header">
-      <Brand />
+      <Brand wordmark />
       <PublicNavigation className="public-header__links" />
       {sessionState === "checking" ? (
         <span className="public-header__session-loading" role="status" aria-label="Checking account" />

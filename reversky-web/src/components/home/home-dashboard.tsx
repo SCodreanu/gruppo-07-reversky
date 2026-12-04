@@ -8,7 +8,8 @@ import { DashboardHeader } from "@/components/home/dashboard-header";
 import { PortalMobileNav } from "@/components/home/portal-mobile-nav";
 import type { UserProfile } from "@/lib/api/contracts";
 import { fetchSession, type SessionLoad } from "@/lib/api/session-client";
-import { getOrCreateProfileAvatar } from "@/lib/profile-avatar";
+import { LegalLinks } from "@/components/site-footer";
+import { playerAvatar } from "@/lib/profile-avatar";
 import styles from "./home-dashboard.module.css";
 
 type ProblemResponse = { message?: string; code?: string };
@@ -39,7 +40,7 @@ export function HomeDashboard({ welcome = false }: { welcome?: boolean }) {
     }
     if (result.kind === "error") setLoadError(result.message);
     else {
-      setAvatarIndex(getOrCreateProfileAvatar(result.user.id));
+      setAvatarIndex(playerAvatar(result.user.id));
       setUser(result.user);
     }
     setLoading(false);
@@ -207,7 +208,7 @@ export function HomeDashboard({ welcome = false }: { welcome?: boolean }) {
 
       <footer className={styles.footer}>
         <Brand compact href="/home" />
-        <span>Where reality meets legend.</span>
+        <LegalLinks />
       </footer>
       <PortalMobileNav />
     </div>

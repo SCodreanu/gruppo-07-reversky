@@ -2,6 +2,11 @@ import Link from "next/link";
 import { Brand } from "@/components/brand";
 import styles from "./site-footer.module.css";
 
+const legalLinks = [
+  { label: "Privacy Policy", href: "/privacy" },
+  { label: "Terms of Service", href: "/terms" },
+];
+
 const groups = [
   {
     title: "Discover",
@@ -24,11 +29,18 @@ const groups = [
       { label: "About", href: "/about" },
       { label: "Glossary", href: "/glossary" },
       { label: "FAQ", href: "/faq" },
-      { label: "Privacy policy", href: "#" },
-      { label: "Terms of use", href: "#" },
+      ...legalLinks,
     ],
   },
 ];
+
+export function LegalLinks() {
+  return (
+    <nav className={styles.legalLinks} aria-label="Legal">
+      {legalLinks.map(({ href, label }) => <Link href={href} key={href}>{label}</Link>)}
+    </nav>
+  );
+}
 
 export function SiteFooter() {
   return (

@@ -204,22 +204,23 @@ button { color: inherit; }
 }
 
 .public-header {
-  width: min(1440px, 100%);
-  min-height: 100px;
+  min-height: 72px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
   align-items: center;
   gap: clamp(12px, 1.8vw, 24px);
-  margin: 0 auto;
-  padding: 12px var(--page-gutter);
+  padding: 8px var(--header-gutter);
 }
 
 .brand { display: inline-flex; align-items: center; min-width: 0; }
 .brand__logo { display: block; width: 108px; height: auto; mix-blend-mode: screen; }
 .brand--compact .brand__logo { width: 84px; }
-.public-header__nav { display: flex; align-items: center; gap: 24px; font-size: 11px; }
+:root { --header-gutter: clamp(14px, 2vw, 40px); --header-text: clamp(12px, 0.6vw, 16px); }
+.brand--wordmark { min-height: 44px; gap: 7px; color: var(--bone); font-size: clamp(17px, 2.3vw, 23px); line-height: 1; text-transform: uppercase; }
+.brand__seal { width: auto; height: clamp(24px, 2.2vw, 35px); flex-shrink: 0; }
+.public-header__nav { display: flex; align-items: center; gap: clamp(10px, 1.7vw, 24px); font-size: var(--header-text); }
 .public-header > .brand { justify-self: start; }
-.public-header__links { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 28px); color: var(--bone-muted); font-size: var(--label-size); }
+.public-header__links { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 2vw, 28px); color: var(--bone-muted); font-size: var(--header-text); }
 .public-header__nav, .public-header__session-loading, .public-header__actions { justify-self: end; }
 .public-header__links > a { display: inline-flex; min-height: 44px; align-items: center; }
 .public-header__links > a:hover { color: var(--bone); }
@@ -232,7 +233,7 @@ button { color: inherit; }
 .public-header__nav > a:not(.button) { color: var(--bone-muted); }
 .public-header__nav > a:not(.button):hover,
 .public-header__current { color: var(--bone) !important; }
-.public-header__cta { min-height: 44px; padding: 0 16px; font-size: 11px; }
+.public-header__cta { min-height: 44px; padding: 0 16px; font-size: var(--header-text); white-space: nowrap; }
 .public-header__session-loading { width: 112px; height: 38px; border: 1px solid var(--line); border-radius: 4px; background: rgb(233 228 216 / 3%); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -258,8 +259,11 @@ button { color: inherit; }
 }
 
 @media (max-width: 520px) {
-  .public-header { min-height: 72px; padding: 8px var(--page-gutter); }
   .brand__logo { width: 82px; }
-  .public-header__nav { gap: 14px; font-size: 10px; }
-  .public-header__cta { padding: 0 11px; font-size: 10px; }
+  .brand--wordmark { font-size: clamp(14px, 3.8vw, 17px); }
+  .public-header__cta { padding-inline: 8px; }
+}
+
+@media (max-width: 359px) {
+  .brand--wordmark .display-type { display: none; }
 }

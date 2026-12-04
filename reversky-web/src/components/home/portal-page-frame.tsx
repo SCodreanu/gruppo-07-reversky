@@ -9,7 +9,8 @@ import { DashboardHeader } from "@/components/home/dashboard-header";
 import { PortalMobileNav } from "@/components/home/portal-mobile-nav";
 import type { UserProfile } from "@/lib/api/contracts";
 import { fetchSession, type SessionLoad } from "@/lib/api/session-client";
-import { getOrCreateProfileAvatar, saveProfileAvatar } from "@/lib/profile-avatar";
+import { LegalLinks } from "@/components/site-footer";
+import { playerAvatar, saveProfileAvatar } from "@/lib/profile-avatar";
 import styles from "./portal-page-frame.module.css";
 
 type PortalProfileContextValue = {
@@ -56,7 +57,7 @@ export function PortalPageFrame({
     }
     if (result.kind === "error") setLoadError(result.message);
     else {
-      setAvatarIndex(getOrCreateProfileAvatar(result.user.id));
+      setAvatarIndex(playerAvatar(result.user.id));
       setUser(result.user);
     }
     setLoading(false);
@@ -134,7 +135,7 @@ export function PortalPageFrame({
         </main>
         <footer className={styles.footer}>
           <Brand compact href="/home" />
-          <span>Where reality meets legend.</span>
+          <LegalLinks />
         </footer>
         <PortalMobileNav />
       </div>

@@ -53,6 +53,7 @@
 .section p + p { margin-top: 12px; }
 .section a { color: var(--bone); text-decoration: underline; text-decoration-color: var(--bronze); text-underline-offset: 3px; }
 .section a:hover { color: var(--bronze); }
+.documentHeader { width: min(900px, 100%); margin: 0 auto; padding: 32px 0 24px; border-bottom: 1px solid var(--line); }
 .deckGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 20px; }
 .deckItem { border-top: 1px solid var(--line-strong); padding: 12px 8px 4px 0; }
 .deckItem strong { display: block; color: var(--bronze); font-family: var(--font-display); font-size: 30px; font-weight: 400; line-height: 1; }

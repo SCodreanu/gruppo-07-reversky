@@ -73,3 +73,6 @@
   .identity { grid-column: 1 / -1; }
   .bottom { flex-direction: column; gap: 4px; font-size: 8px; }
 }
+.legalLinks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 16px; }
+.legalLinks a { color: var(--bone-muted); font-size: 0.75rem; }
+.legalLinks a:hover { color: var(--bronze); text-decoration: underline; }
