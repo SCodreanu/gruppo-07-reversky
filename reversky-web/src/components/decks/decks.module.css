@@ -27,7 +27,7 @@
   font-size: 11px;
 }
 .confirm { display: flex; gap: 12px; }
-.plainLink, .dangerLink { border: 0; padding: 0; background: none; cursor: pointer; font-size: 11px; }
+.plainLink, .dangerLink { border: 0; padding: 0; background: none; cursor: var(--cursor-action, pointer); font-size: 11px; }
 .plainLink { color: var(--ash); }
 .plainLink:hover { color: var(--bone); }
 .dangerLink { color: #f08b8f; font-weight: 600; }
@@ -85,7 +85,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 4px;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-action, pointer);
   line-height: 1;
 }
 .stepper button:hover:not(:disabled) { border-color: var(--bronze); }

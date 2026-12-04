@@ -17,7 +17,7 @@
 .draftLabel { padding: 5px 8px; border: 1px solid rgb(166 124 61 / 27%); border-radius: 3px; color: var(--bronze); font-size: 8px; letter-spacing: .08em; text-transform: uppercase; }
 .layout { display: grid; grid-template-columns: minmax(245px, .78fr) minmax(0, 1.22fr); align-items: start; gap: 16px; }
 .packList { display: grid; gap: 9px; }
-.packOption { min-height: 111px; position: relative; display: flex; align-items: center; gap: 14px; border: 1px solid var(--line); border-radius: 6px; padding: 11px 12px; overflow: hidden; color: var(--bone); background: var(--night-soft); text-align: left; cursor: pointer; transition: border-color 150ms ease, background 150ms ease, transform 150ms ease; }
+.packOption { min-height: 111px; position: relative; display: flex; align-items: center; gap: 14px; border: 1px solid var(--line); border-radius: 6px; padding: 11px 12px; overflow: hidden; color: var(--bone); background: var(--night-soft); text-align: left; cursor: var(--cursor-action, pointer); transition: border-color 150ms ease, background 150ms ease, transform 150ms ease; }
 .packOption:hover { border-color: var(--line-strong); transform: translateY(-1px); }
 .packOptionActive { border-color: var(--red-bright); background: linear-gradient(110deg, rgb(152 20 24 / 13%), var(--night-soft) 58%); box-shadow: inset 0 0 0 1px rgb(152 20 24 / 19%); }
 .packThumbnail { width: 61px; height: 86px; position: relative; display: block; flex: 0 0 61px; overflow: hidden; border: 1px solid rgb(152 20 24 / 70%); border-radius: 5px; background: #11100f; box-shadow: 0 5px 16px rgb(0 0 0 / 35%); }
@@ -60,7 +60,7 @@
 .oddsNote { margin: 7px 0 0; color: var(--ash-dim); font-size: 8px; line-height: 1.55; }
 .limitNote { margin: 11px 0 0; color: var(--bronze); font-size: 9px; }
 .ownedCopy { margin: 10px 0 -5px; color: var(--rain); font-size: 9px; }
-.openButton, .previewButton { width: 100%; min-height: 39px; display: flex; align-items: center; justify-content: space-between; border: 1px solid rgb(166 124 61 / 43%); border-radius: 4px; margin-top: 9px; padding: 0 12px; color: var(--bone); background: rgb(166 124 61 / 7%); font-size: 8px; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; }
+.openButton, .previewButton { width: 100%; min-height: 39px; display: flex; align-items: center; justify-content: space-between; border: 1px solid rgb(166 124 61 / 43%); border-radius: 4px; margin-top: 9px; padding: 0 12px; color: var(--bone); background: rgb(166 124 61 / 7%); font-size: 8px; letter-spacing: .04em; text-transform: uppercase; cursor: var(--cursor-action, pointer); }
 .openButton:hover { border-color: var(--bronze); background: rgb(166 124 61 / 14%); }
 .openButton:disabled { cursor: progress; opacity: .65; }
 .openButton span { color: var(--bronze); font-size: 13px; }
@@ -75,20 +75,20 @@
 .footerNote { margin: -10px 0 0; color: var(--ash-dim); font-size: 8px; text-align: center; }
 .dialogBackdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgb(0 0 0 / 73%); backdrop-filter: blur(5px); }
 .dialog { width: min(430px, 100%); position: relative; border: 1px solid var(--line-strong); border-radius: 8px; padding: 25px; background: #171513; box-shadow: 0 20px 70px rgb(0 0 0 / 55%); }
-.dialogClose { width: 30px; height: 30px; position: absolute; top: 13px; right: 13px; border: 1px solid var(--line); border-radius: 50%; color: var(--ash); background: transparent; font-size: 19px; cursor: pointer; }
+.dialogClose { width: 30px; height: 30px; position: absolute; top: 13px; right: 13px; border: 1px solid var(--line); border-radius: 50%; color: var(--ash); background: transparent; font-size: 19px; cursor: var(--cursor-action, pointer); }
 .dialog h2 { max-width: 310px; margin: 6px 0; font-size: 30px; line-height: 1.1; }
 .dialogSummary { margin: 8px 0 20px; color: var(--bone-muted); font-size: 10px; }
 .dialogSummary span { padding: 0 5px; color: var(--bronze); }
 .quantityRow, .totalRow, .balanceAfter { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 12px 0; color: var(--bone-muted); font-size: 10px; }
 .quantityControl { display: flex; align-items: center; gap: 12px; }
-.quantityControl button { width: 28px; height: 28px; border: 1px solid var(--line-strong); border-radius: 4px; background: transparent; cursor: pointer; }
+.quantityControl button { width: 28px; height: 28px; border: 1px solid var(--line-strong); border-radius: 4px; background: transparent; cursor: var(--cursor-action, pointer); }
 .quantityControl button:disabled { color: var(--ash-dim); cursor: not-allowed; opacity: .5; }
 .quantityControl strong { min-width: 18px; color: var(--bone); font-size: 11px; text-align: center; }
 .totalRow { border-top-color: var(--line-strong); color: var(--bone); }
 .totalRow strong { display: inline-flex; align-items: center; gap: 5px; color: var(--bronze); font-size: 11px; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; line-height: 1; }
 .balanceAfter { padding-top: 0; border: 0; color: var(--ash); font-size: 8px; }
 .balanceAfter span { color: var(--bone-muted); }
-.cancelButton { width: 100%; min-height: 39px; border: 0; margin-top: 7px; color: var(--ash); background: transparent; font-size: 9px; cursor: pointer; }
+.cancelButton { width: 100%; min-height: 39px; border: 0; margin-top: 7px; color: var(--ash); background: transparent; font-size: 9px; cursor: var(--cursor-action, pointer); }
 .cancelButton:hover { color: var(--bone); }
 .openingBackdrop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: rgb(0 0 0 / 78%); backdrop-filter: blur(7px); }
 .openingDialog { width: min(570px, 100%); position: relative; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 8px; padding: 26px; background: radial-gradient(ellipse at 50% 38%, rgb(152 20 24 / 11%), transparent 55%), #171513; box-shadow: 0 24px 90px rgb(0 0 0 / 62%); }

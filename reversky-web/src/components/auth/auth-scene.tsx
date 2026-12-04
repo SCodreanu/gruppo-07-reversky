@@ -10,7 +10,7 @@ const cardCount = { login: 3, register: 4, forgot: 2 } satisfies Record<AuthView
 const particles = Array.from({ length: 12 }, (_, index) => ({
   "--rain-x": `${59 + ((index * 17) % 27)}%`,
   "--rain-y": `${26 + ((index * 13) % 29)}%`,
-  "--rain-delay": `${index * 115}ms`,
+  "--rain-delay": `-${index * 197}ms`,
   "--rain-duration": `${2300 + (index % 5) * 180}ms`,
 })) as CSSProperties[];
 
@@ -39,7 +39,7 @@ export function AuthScene({ view, children }: { view: AuthView; children: ReactN
       scene.style.setProperty("--py", String(y * 2 - 1));
       scene.style.setProperty("--glow-x", `${x * bounds.width}px`);
       scene.style.setProperty("--glow-y", `${y * bounds.height}px`);
-      scene.style.setProperty("--rift-response", String(.12 + x * .44));
+      scene.style.setProperty("--rift-response", String(.08 + x * .14));
     }
 
     function move(event: PointerEvent) {
@@ -80,7 +80,7 @@ export function AuthScene({ view, children }: { view: AuthView; children: ReactN
     <section ref={sceneRef} className={styles.scene} data-auth-scene={view} aria-label="Reversky">
       <div className={styles.art} aria-hidden="true">
         <div className={styles.landscape}>
-          <div className={styles.riftLight}><span /><span /><span /></div>
+          <div className={styles.riftLight} />
           <div className={styles.rain}>
             {particles.map((particle, index) => <span key={index} style={particle} />)}
           </div>
@@ -95,7 +95,9 @@ export function AuthScene({ view, children }: { view: AuthView; children: ReactN
           ))}
           {[0, 1, 2].map((slot) => (
             <span className={styles.coin} data-coin-slot={slot} key={`coin-${slot}`}>
-              <span className={styles.coinSpin}><span /><span /></span>
+              <span className={styles.coinDrift}>
+                <span className={styles.coinSpin}><span /><span /></span>
+              </span>
             </span>
           ))}
         </div>

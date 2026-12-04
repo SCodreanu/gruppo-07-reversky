@@ -15,7 +15,7 @@
 .selectionCount { color: var(--ash); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; }
 .cardIntro, .securityCard p:not(.eyebrow) { margin: 9px 0 0; color: var(--ash); font-size: 10px; line-height: 1.7; }
 .avatarGrid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
-.avatarChoice { display: grid; justify-items: center; gap: 7px; border: 1px solid transparent; border-radius: 7px; padding: 8px 4px; color: var(--ash); background: transparent; cursor: pointer; font-size: 8px; }
+.avatarChoice { display: grid; justify-items: center; gap: 7px; border: 1px solid transparent; border-radius: 7px; padding: 8px 4px; color: var(--ash); background: transparent; cursor: var(--cursor-action, pointer); font-size: 8px; }
 .avatarChoice:hover { border-color: var(--line-strong); background: rgb(233 228 216 / 3%); }
 .avatarChoice:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
 .choiceAvatar { width: clamp(48px, 6vw, 76px); height: clamp(48px, 6vw, 76px); border-color: var(--line-strong); transition: transform 140ms ease, border-color 140ms ease; }

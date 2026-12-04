@@ -261,7 +261,8 @@
   .mascotPose[data-mascot-pose="curious"] { background-image: url("/images/auth-mascot-curious.webp"); }
   .mascotPose[data-mascot-pose="alert"] { background-image: url("/images/auth-mascot-alert.webp"); }
   .mascotSlot:not([data-typing-ready]) .mascotLine { visibility: hidden; }
-  .mascotSlot[data-typing-ready] .mascotFigure { animation: mascot-speak 420ms ease-out; }
+  .mascotPose { transition: opacity 240ms ease-out; }
+  .mascotSlot[data-typing-ready] .mascotFigure { animation: mascot-speak 5.8s ease-in-out infinite; }
   .editorial .panel { animation: auth-panel-enter 450ms cubic-bezier(.22, 1, .36, 1); }
   .editorial[data-auth-view="register"] .panel { --panel-entry-x: -12px; }
   .editorial .panel > div > :not(form), .editorial .panel form > * {
@@ -279,7 +280,7 @@
 
 @keyframes mascot-speak {
   0%, 100% { transform: translateY(0); }
-  48% { transform: translateY(-5px) rotate(-3deg); }
+  48% { transform: translateY(-3px) rotate(-1.5deg); }
 }
 
 @keyframes auth-enter {

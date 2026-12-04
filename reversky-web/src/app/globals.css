@@ -77,6 +77,30 @@ button { color: inherit; }
 ::selection { color: var(--bone); background: var(--rust); }
 :focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
 
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  :root {
+    --cursor-default: url("/images/cursors/reversky.svg") 12 12, auto;
+    --cursor-action: url("/images/cursors/reversky-action.svg") 6 3, pointer;
+    --cursor-inspect: url("/images/cursors/reversky-inspect.svg") 9 9, zoom-in;
+  }
+
+  body { cursor: var(--cursor-default); }
+  :where(
+    a[href], button, select, summary, [role="button"], [role="tab"],
+    input:is([type="checkbox"], [type="radio"], [type="submit"]),
+    label:has(input:is([type="checkbox"], [type="radio"]):enabled)
+  ) {
+    cursor: var(--cursor-action);
+  }
+  :where(
+    textarea, [contenteditable]:read-write, input:not([type]),
+    input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="tel"], [type="url"], [type="number"])
+  ) {
+    cursor: text;
+  }
+  :where(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }
+}
+
 .display-type {
   font-family: var(--font-display);
   font-weight: 400;
@@ -104,7 +128,7 @@ button { color: inherit; }
   padding: 0 20px;
   background: var(--red);
   color: var(--bone);
-  cursor: pointer;
+  cursor: var(--cursor-action, pointer);
   font-size: var(--secondary-size);
   font-weight: 600;
   letter-spacing: 0.06em;

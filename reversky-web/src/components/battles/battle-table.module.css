@@ -32,7 +32,7 @@
   border-radius: 4px;
   padding: 8px 18px;
   background: var(--surface);
-  cursor: pointer;
+  cursor: var(--cursor-action, pointer);
   font-size: 12px;
 }
 .logButton:hover, .logButton[aria-expanded="true"] { border-color: var(--bronze); }
@@ -72,9 +72,9 @@
 .support { display: grid; gap: 10px; }
 .terrainColumn { display: grid; gap: 10px; }
 
-.tableCard { cursor: default; box-shadow: 0 10px 28px rgb(0 0 0 / 55%); }
+.tableCard { cursor: var(--cursor-default, default); box-shadow: 0 10px 28px rgb(0 0 0 / 55%); }
 /* Every face-up card on the table opens its details */
-.inspectable { cursor: zoom-in; font: inherit; }
+.inspectable { cursor: var(--cursor-inspect, zoom-in); font: inherit; }
 .inspectable:hover { border-color: var(--tone); transform: translateY(-2px); }
 .inspectable:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
 .onTable { margin: 6px 0 0; color: var(--bone-muted); font-size: 12px; }
@@ -265,7 +265,7 @@
 }
 .drawer header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 14px 18px; }
 .drawer h2 { margin: 0; font-size: 24px; }
-.drawer header button { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; background: transparent; cursor: pointer; font-size: 18px; }
+.drawer header button { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; background: transparent; cursor: var(--cursor-action, pointer); font-size: 18px; }
 .drawer ol { flex: 1; overflow-y: auto; margin: 0; padding: 8px 18px 24px; list-style: none; }
 .drawer ol > li { border-left: 2px solid transparent; padding: 8px 0 8px 10px; }
 .drawer ol > li ul { margin: 4px 0 0; padding-left: 16px; color: var(--bone-muted); font-size: 11px; line-height: 1.6; }

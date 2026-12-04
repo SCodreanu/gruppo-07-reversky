@@ -38,7 +38,7 @@ export function AuthPage({
         {view ? <AuthScene view={view}>{storyCopy}</AuthScene> : <section className={styles.story} aria-label="Reversky">{storyCopy}</section>}
         <section className={styles.panelWrap}>
           <div className={styles.panel}>{children}</div>
-          {view && <AuthMascot view={view} />}
+          {view && <AuthMascot key={view} view={view} />}
         </section>
       </main>
       {!view && <SiteFooter />}

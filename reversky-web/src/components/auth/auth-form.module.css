@@ -35,7 +35,7 @@
   padding: 0;
   color: var(--bone-muted);
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-action, pointer);
 }
 
 .passwordToggle svg { width: 20px; height: 20px; }
@@ -72,7 +72,7 @@
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
   color: var(--bone-muted);
-  cursor: pointer;
+  cursor: var(--cursor-action, pointer);
   font-size: var(--secondary-size);
   line-height: 1.6;
 }

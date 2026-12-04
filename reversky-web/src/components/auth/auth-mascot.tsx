@@ -1,21 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { authDialogue } from "./auth-dialogue";
 import type { AuthView } from "./auth-scene";
 import styles from "./auth-page.module.css";
 
 const poses = ["calm", "curious", "alert"] as const;
-const dialogue = {
-  login: ["Your deck missed you.", "The Rift left a light on.", "One more duel before the rain?"],
-  register: ["Every deck starts with one card.", "Four Theories. Five with snacks.", "Try not to feed the Rift."],
-  forgot: ["Blame the Reverse Rain.", "Even the Rift forgets things.", "A fresh link beats wandering the ruins."],
-} satisfies Record<AuthView, string[]>;
+const typingIntervalMs = 24;
 
 type DialogueFrame = { index: number; characters: number };
 
 export function AuthMascot({ view }: { view: AuthView }) {
   const [frame, setFrame] = useState<DialogueFrame | null>(null);
-  const lines = dialogue[view];
+  const lines = authDialogue[view];
   const index = frame?.index ?? 0;
   const line = lines[index];
   const characters = frame?.characters ?? line.length;
@@ -36,13 +33,14 @@ export function AuthMascot({ view }: { view: AuthView }) {
 
       function typeNext() {
         setFrame({ index: phrase, characters: length });
-        if (length < lines[phrase].length) {
+        const charactersInLine = lines[phrase].length;
+        if (length < charactersInLine) {
           length++;
-          timer = window.setTimeout(typeNext, 24);
+          timer = window.setTimeout(typeNext, typingIntervalMs);
         } else if (phrase < lines.length - 1) {
           phrase++;
           length = 1;
-          timer = window.setTimeout(typeNext, 1000);
+          timer = window.setTimeout(typeNext, Math.min(7000, 4000 + charactersInLine * 52));
         }
       }
 
@@ -59,7 +57,7 @@ export function AuthMascot({ view }: { view: AuthView }) {
 
   return (
     <aside className={styles.mascotSlot} aria-label="Reversky mascot" data-auth-mascot={view} data-typing-ready={frame ? "true" : undefined}>
-      <span className={styles.mascotFigure} aria-hidden="true" data-pose={poses[index]} key={index}>
+      <span className={styles.mascotFigure} aria-hidden="true" data-pose={poses[index % poses.length]}>
         {poses.map((pose) => <span className={styles.mascotPose} data-mascot-pose={pose} key={pose} />)}
       </span>
       <p className={styles.mascotSpeech}>
