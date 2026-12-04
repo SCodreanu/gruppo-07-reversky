@@ -35,7 +35,7 @@ class EffectAblationTest {
 	@Test
 	@DisplayName("Senza effetto, una creatura perde solo il codice: stesse statistiche, stessa carta")
 	void withoutEffect_creatureLosesOnlyTheCode() {
-		CardDefinition card = byName("SCP-053 The Young Girl");
+		CardDefinition card = byName("Young Girl");
 
 		CardDefinition off = EffectAblation.withoutEffect(card);
 
@@ -48,7 +48,7 @@ class EffectAblationTest {
 	void withoutEffect_nonCreatureGetsADoNothingStub() {
 		EffectRegistry registry = EffectAblation.registry();
 
-		for (String name : List.of("SCP-500 Emergency Pill", "Last Sanctuary", "Echo Rift", "Sealed File Zero")) {
+		for (String name : List.of("Emergency Pill", "Last Sanctuary", "Echo Rift", "Sealed File Zero")) {
 			CardDefinition card = byName(name);
 
 			CardDefinition off = EffectAblation.withoutEffect(card);
@@ -58,7 +58,7 @@ class EffectAblationTest {
 			assertThat(registry.exists(off.effectCode(), card.type())).isTrue();
 		}
 		// gli effetti veri restano registrati
-		assertThat(registry.exists(byName("SCP-500 Emergency Pill").effectCode(), CardType.SPELL)).isTrue();
+		assertThat(registry.exists(byName("Emergency Pill").effectCode(), CardType.SPELL)).isTrue();
 	}
 
 	@Test
@@ -70,8 +70,8 @@ class EffectAblationTest {
 
 		assertThat(plus.defense()).isEqualTo(card.defense() + 1);
 		assertThat(plus).usingRecursiveComparison().ignoringFields("defense").isEqualTo(card);
-		assertThatThrownBy(() -> EffectAblation.withExtraDefense(byName("SCP-500 Emergency Pill")))
-				.isInstanceOf(IllegalArgumentException.class).hasMessageContaining("SCP-500 Emergency Pill");
+		assertThatThrownBy(() -> EffectAblation.withExtraDefense(byName("Emergency Pill")))
+				.isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Emergency Pill");
 	}
 
 	@Test
@@ -143,7 +143,7 @@ class EffectAblationTest {
 	void measure_withoutEffectRunsForEveryType() {
 		EffectAblation ablation = ablation();
 
-		for (String name : List.of("SCP-053 The Young Girl", "Reverse Bite", "Echo Rift", "Denied Exit Badge")) {
+		for (String name : List.of("Young Girl", "Reverse Bite", "Echo Rift", "Denied Exit Badge")) {
 			Measure measure = ablation.measure(byName(name), EffectAblation::withoutEffect);
 
 			assertThat(measure.matches()).as(name).isPositive();

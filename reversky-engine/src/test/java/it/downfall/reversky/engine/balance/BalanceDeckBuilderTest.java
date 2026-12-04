@@ -69,8 +69,8 @@ class BalanceDeckBuilderTest {
 	void build_mutantsInBothFactions() {
 		assertThat(appearsIn("Rootwraith", TestFactions.INVITATION)).isTrue();
 		assertThat(appearsIn("Rootwraith", TestFactions.DREAM)).isTrue();
-		assertThat(appearsIn("The Stitched Corridor", TestFactions.WOUND)).isTrue();
-		assertThat(appearsIn("The Stitched Corridor", TestFactions.ARCHIVE)).isTrue();
+		assertThat(appearsIn("Stitched Corridor", TestFactions.WOUND)).isTrue();
+		assertThat(appearsIn("Stitched Corridor", TestFactions.ARCHIVE)).isTrue();
 	}
 
 	@Test
