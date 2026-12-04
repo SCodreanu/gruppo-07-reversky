@@ -4,6 +4,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -12,8 +14,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.user.dto.LinkGoogleRequest;
 import it.downfall.reversky.api.user.dto.UserResponse;
 import it.downfall.reversky.api.user.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -36,5 +40,17 @@ public class UserController {
 	public ResponseEntity<UserResponse> me(@AuthenticationPrincipal Jwt jwt) {
 		Integer userId = Integer.valueOf(jwt.getSubject());
 		return ResponseEntity.ok().body(userService.getProfile(userId));
+	}
+
+	@Operation(summary = "Link a Google account", description = "Links a Google identity to the authenticated user.")
+	@ApiResponse(responseCode = "200", description = "Google account linked, profile returned")
+	@ApiResponse(responseCode = "401", description = "Invalid Google token")
+	@ApiResponse(responseCode = "409", description = "Account already linked, or Google identity belongs to another user")
+	@PostMapping("/me/google")
+	public ResponseEntity<UserResponse> linkGoogle(
+			@AuthenticationPrincipal Jwt jwt,
+			@Valid @RequestBody LinkGoogleRequest request) {
+		Integer userId = Integer.valueOf(jwt.getSubject());
+		return ResponseEntity.ok(userService.linkGoogle(userId, request.idToken()));
 	}
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { GoogleLinkCard } from "@/components/auth/google-link-card";
 import { ProfileAvatar } from "@/components/home/profile-avatar";
 import { usePortalProfile } from "@/components/home/portal-page-frame";
 import { PROFILE_AVATARS } from "@/lib/profile-avatar";
@@ -75,11 +76,13 @@ export function AccountSettings() {
       <section className={styles.securityCard} aria-labelledby="security-title">
         <div>
           <p className="eyebrow">Account security</p>
-          <h2 id="security-title" className="display-type">Keep your account safe</h2>
-          <p>Use a password reset link to choose a new password for this account.</p>
+          <h2 id="security-title" className="display-type">Password</h2>
+          <p>Set a password if you signed up with Google, or reset your current password. We’ll send you a link by email.</p>
         </div>
-        <Link className="button button--quiet" href="/forgot-password">Reset password</Link>
+        <Link className="button button--quiet" href="/forgot-password">Set or reset password</Link>
       </section>
+
+      <GoogleLinkCard />
     </>
   );
 }

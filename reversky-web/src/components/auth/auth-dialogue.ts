@@ -43,4 +43,14 @@ export const authDialogue = {
     "I forget my own name when the thunder starts.",
     "The way back is shorter than it looks.",
   ],
+  reset: [
+    "A new key for the same threshold.",
+    "Your cards are still where you left them.",
+    "I can look away while you type.",
+    "The Rift can wait while you choose.",
+    "Almost back. I kept the threshold open.",
+    "Your next encounter is still waiting.",
+    "Type it twice. The second time is for luck.",
+    "Leave the old password with the shadows.",
+  ],
 } as const satisfies Record<AuthView, readonly string[]>;

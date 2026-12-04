@@ -60,6 +60,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-reversky}
       REVERSKY_ENGINE_BASEURL: http://engine:8081              # reversky.engine.base-url
       REVERSKY_SECURITY_JWTSECRET: ${JWT_SECRET:-dev-only-secret-change-me-at-least-32-chars}  # reversky.security.jwt-secret
+      REVERSKY_FIREBASE_PROJECTID: ${FIREBASE_PROJECT_ID:-reversky-595e8}  # reversky.firebase.project-id (accesso con Google)
       SPRING_MAIL_HOST: mailpit                                # spring.mail.host
       SPRING_MAIL_PORT: 1025                                   # spring.mail.port
       IMAGES_DIR: /app/uploads                                 # reversky.storage.images-dir (API-14)
@@ -69,7 +70,13 @@ services:
       - images:/app/uploads                  # illustrazioni caricate dal backoffice, servite su /images/**
 
   web:
-    build: ./reversky-web
+    build:
+      context: ./reversky-web
+      args:                                                   # accesso con Google: valori pubblici della app Web di Firebase
+        NEXT_PUBLIC_FIREBASE_API_KEY: ${FIREBASE_WEB_API_KEY:-}
+        NEXT_PUBLIC_FIREBASE_APP_ID: ${FIREBASE_WEB_APP_ID:-}
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-reversky-595e8}
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${FIREBASE_AUTH_DOMAIN:-reversky-595e8.firebaseapp.com}
     restart: unless-stopped
     depends_on:
       api:

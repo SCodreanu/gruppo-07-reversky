@@ -134,6 +134,32 @@ async function handlePost(request: NextRequest, segments: string[]): Promise<Nex
     return response;
   }
 
+  // Google: the browser sends the Firebase ID token here, Spring verifies it and answers with Reversky tokens.
+  if (route === "google") {
+    return startSession(await callApi<AuthTokenResponse>("/auth/google", { idToken: body?.idToken }));
+  }
+
+  if (route === "google/register") {
+    const result = await callApi<AuthTokenResponse>("/auth/google/register", {
+      idToken: body?.idToken,
+      username: body?.username,
+      acceptPrivacy: body?.acceptPrivacy,
+      acceptTerms: body?.acceptTerms,
+    });
+    return startSession(result, 201);
+  }
+
+  if (route === "google/link") {
+    const { result, refreshedTokens, sessionEnded } = await callWithSession(request, (accessToken) =>
+      callApi<UserProfile>("/users/me/google", { idToken: body?.idToken }, accessToken),
+    );
+    const response = result.ok ? NextResponse.json({ user: result.body }) : problemResponse(result);
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+    if (sessionEnded) clearSessionCookies(response);
+    else if (refreshedTokens) setSessionCookies(response, refreshedTokens);
+    return response;
+  }
+
   if (route === "forgot-password") return noContentOrProblem(await callApi("/auth/password/forgot", body));
   if (route === "reset-password") {
     const result = await callApi("/auth/password/reset", body);
@@ -167,6 +193,21 @@ async function handlePost(request: NextRequest, segments: string[]): Promise<Nex
   }
 
   return NextResponse.json({ code: "NOT_FOUND", message: "Path not found." }, { status: 404 });
+}
+
+/** Stores the Reversky tokens from a successful Spring sign-in in the session cookies. */
+function startSession(result: ApiResult<AuthTokenResponse>, status = 200): NextResponse {
+  if (!result.ok) return problemResponse(result);
+  const tokens = asTokenSet(result.body);
+  if (!tokens) {
+    return NextResponse.json(
+      { code: "AUTH_SESSION_FAILED", message: "Sign in failed. Please try again.", errors: [] },
+      { status: 502 },
+    );
+  }
+  const response = NextResponse.json({ sessionStarted: true }, { status });
+  setSessionCookies(response, tokens);
+  return response;
 }
 
 function noContentOrProblem(result: ApiResult): NextResponse {
