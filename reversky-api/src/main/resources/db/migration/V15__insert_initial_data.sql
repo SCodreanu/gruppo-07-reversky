@@ -77,7 +77,8 @@ JOIN (VALUES
 ) AS link (faction_name, tag_name) ON link.faction_name = f.name
 JOIN tags t ON t.name = link.tag_name;
 
--- Catalogo iniziale di 120 carte: 92 Creature, 12 Spell, 8 Hidden, 4 Terreni e 4 Oggetti. Statistiche ed effetti da
+-- Catalogo iniziale di 120 carte: 92 Creature, 12 Spell, 8 Hidden, 4 Terreni e 4 Oggetti; dal 2 dicembre due creature
+-- sono disattivate e tornano come versioni evento (sotto), quindi le originali attive sono 118. Statistiche ed effetti da
 -- reversky-engine/docs/bilanciamento/catalogo-finale.csv (ENG-42, commit 2c6ec71), come la vecchia V11.
 -- - Nomi inglesi (D-44) dal catalogo dei DSG e dalle illustrazioni definitive del 30 novembre, accorciati con la
 --   revisione dei DSG del 2 dicembre: niente numero SCP e niente "The" in molte carte, The Preacher, Doppelganger.
@@ -85,8 +86,8 @@ JOIN tags t ON t.name = link.tag_name;
 --   quelli dei file in seed-images.
 -- - Spell 4 DAMAGE, 4 SHIELD e 4 BURN dal 2 dicembre: Bottomless Feast è DAMAGE ed Endless Water è BURN, con gli
 --   effetti nuovi dell'engine (stessi codici SCP_458 e SCP_109).
--- - Illustrazioni in seed-images/cards (WebP 600 px). The Index Maw e The Masked Bloom non hanno ancora la loro:
---   [DA CONFERMARE] il loro image_path resta senza file (404) finché i DSG non la mandano.
+-- - Illustrazioni in seed-images/cards (WebP 600 px). The Index Maw e The Masked Bloom non hanno la loro: dal 2
+--   dicembre sono disattivate e tornano come versioni evento (sotto).
 -- - [DA CONFERMARE] effect_description ancora in italiano: la traduzione arriva nell'ultima settimana (D-44).
 -- - Spell e Hidden non hanno rarità nel CSV: sono Rare e non contano nel max_per_deck (docs/mazzi).
 -- - copy_limit e flavor_text vuoti; effect_code è quello dell'engine (tabella effects di V13).
@@ -212,6 +213,28 @@ INSERT INTO catalog_cards (rarity_id, faction_id, secondary_faction_id, name, ty
 	((SELECT id FROM rarities WHERE sorting_order = 3), (SELECT id FROM factions WHERE name = 'Theory of the Invitation'), NULL, 'False Paths Compass', 'ITEM', NULL, 'FALSE_PATHS_COMPASS', 'cards/false-paths-compass.webp', 'Strada lunga: all''inizio del prossimo scontro, uno scudo di 2 DEF all''inizio di ognuno dei primi tre round (si rinnova, non si somma)', NULL, NULL),
 	((SELECT id FROM rarities WHERE sorting_order = 3), (SELECT id FROM factions WHERE name = 'Theory of the Archive'), NULL, 'Sealed File Zero', 'ITEM', NULL, 'SEALED_FILE_ZERO', 'cards/sealed-file-zero.webp', 'Censurato: il primo effetto di creatura, Spell o Hidden avversaria che colpirebbe la creatura del proprietario viene annullato del tutto (non gli attacchi, non i Terreni)', NULL, NULL),
 	((SELECT id FROM rarities WHERE sorting_order = 3), (SELECT id FROM factions WHERE name = 'Theory of the Dream'), NULL, 'Torii Bell', 'ITEM', NULL, 'TORII_BELL', 'cards/torii-bell.webp', 'Campana d''allarme: quando la prima Hidden nemica starebbe per attivarsi, viene annullata (scartata senza effetto)', NULL, NULL);
+
+-- Versioni evento (revisione dei DSG, 2 dicembre): The Index Maw e The Masked Bloom escono dalle Uncommon del
+-- catalogo e tornano solo come carte evento, The Last Gift (Natale) e The Thirteenth Bell (Capodanno). Sono varianti
+-- (docs/backoffice, regola 8): stessa carta con un'altra illustrazione, i campi di gioco si copiano dall'originale.
+-- - Le due originali restano, disattivate: servono alle varianti e non si pescano, non contano nella collezione e
+--   non entrano nei mazzi. Il catalogo attivo ha 118 carte originali, 22 creature per fazione.
+-- - Le varianti sono attive ma fuori dalle bustine normali (una bustina senza tag dà solo originali, docs/pacchetti):
+--   si distribuiscono con una bustina evento che ha il loro tag.
+-- - [DA CONFERMARE] image_path senza file (404) finché i DSG non mandano le illustrazioni evento.
+UPDATE catalog_cards SET is_active = FALSE
+WHERE name IN ('The Index Maw', 'The Masked Bloom') AND variant_of_id IS NULL;
+
+INSERT INTO catalog_cards (rarity_id, faction_id, secondary_faction_id, name, type, subtype, effect_code, image_path,
+	effect_description, atk, def, variant_of_id)
+SELECT o.rarity_id, o.faction_id, o.secondary_faction_id, event.name, o.type, o.subtype, o.effect_code, event.image_path,
+	o.effect_description, o.atk, o.def, o.id
+FROM (VALUES
+	('The Index Maw', 'The Last Gift', 'cards/the-last-gift.webp'),
+	('The Masked Bloom', 'The Thirteenth Bell', 'cards/the-thirteenth-bell.webp')
+) AS event (original, name, image_path)
+JOIN catalog_cards o ON o.name = event.original AND o.variant_of_id IS NULL
+ORDER BY event.name;
 
 -- Le tre bustine del negozio dalla proposta DSG "Economia di gioco 2.0" (novembre 2026), come V16 del frontend.
 -- [DA CONFERMARE] prezzi e probabilità: la proposta li dichiara "da validare". Lo slot flessibile è uno slot Rare che un
