@@ -118,8 +118,8 @@ class InitialCatalogMigrationIT {
 		List<String> names = jdbcTemplate.queryForList("SELECT c.name" + SEED, String.class);
 
 		// Assert: un campione per tipo, la Mutant rinominata e qualche nome italiano che non deve esserci più
-		assertThat(names).contains("Ash Raven", "The Queen of Lost Paths", "SCP-131 Eye Pods", "SCP-173 The Sculpture",
-			"Rootwraith", "SCP-500 Emergency Pill", "Reverse Bite", "Torii Bell", "Echo Rift", "Last Sanctuary");
+		assertThat(names).contains("Ash Raven", "Queen of Lost Paths", "Eye Pods", "Sculpture",
+			"Rootwraith", "Emergency Pill", "Reverse Bite", "Torii Bell", "Echo Rift", "Last Sanctuary");
 		assertThat(names).doesNotContain("Corvo di Cenere", "La Regina dei Sentieri Perduti", "SCP-131",
 			"The Rootbound Doppelganger", "SCP-500", "Morso del Rovescio", "Campanello del Torii");
 	}
