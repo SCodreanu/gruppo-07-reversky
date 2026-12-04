@@ -1,11 +1,12 @@
 # Catalogo degli effetti
 
-Elenco di **tutti** gli effetti delle 120 carte, tradotti in termini del motore: codice, momenti dell'interfaccia `CreatureEffect`
+Elenco di **tutti** gli effetti delle 118 carte del catalogo (più le 2 [carte evento](#carte-evento)), tradotti in termini del motore: codice, momenti dell'interfaccia `CreatureEffect`
 (vedi [effetti](effetti.md)), stato da tenere e note. È il backlog delle issue `ENG-19`, `ENG-20`, `ENG-21`, `ENG-23`, `ENG-25`, `ENG-26`, `ENG-33`.
 
 **Fonte:** il *Catalogo completo 120 carte* (bozza di game design del 9 novembre), che **sostituisce** il documento di lavoro (`docs/idee`) e la proposta al cliente del 2 novembre,
 con gli effetti decisi nella **revisione carta per carta del 10 e 11 novembre** ([revisione degli effetti](../bilanciamento/revisione-effetti.md)): lì ci sono, per ogni carta, l'effetto originale, il motivo del cambiamento, il valore e le interazioni.
 La struttura (quante carte per tipo, fazione e rarità) è decisa (D-24). Gli **effetti sono decisi**; il bilanciamento del 12 e 13 novembre ha cambiato i numeri di 13 effetti (già riportati qui sotto) e ha fissato ATK, DEF e PS di ogni carta nel [catalogo finale](../bilanciamento/catalogo-finale.csv), da confermare con il motore vero (`ENG-28`). Il 20 e 21 novembre `ENG-42` ha cambiato ATK e DEF delle creature in quel file e i numeri di alcuni effetti, segnati qui sotto ([sintesi](../test/test.md#ribilanciamento-delle-statistiche-eng-42)); con l'approvazione di D-04 i suoi numeri sono **decisi dal 30 novembre** (D-24, D-26).
+**2 dicembre (revisione dei DSG):** i nomi del gioco sono quelli del [catalogo finale](../bilanciamento/catalogo-finale.csv), più corti (niente "The" in molte carte, niente prefisso "SCP-" nell'Archivio, The Preacher, Doppelganger); The Index Maw e The Masked Bloom sono diventate [carte evento](#carte-evento); le Spell sono 4 per sottotipo, con Bottomless Feast `DAMAGE` ed Endless Water `BURN`. Le tabelle qui sotto tengono i nomi di lavoro.
 L'engine si sviluppa e si testa con **dati di prova** ([`examples/`](../../examples/README.md)).
 
 - **Carta:** nome come nel catalogo; tra parentesi il nome inglese di lavoro usato finora, dove esiste. Il gioco è in inglese (D-44): i nomi definitivi li danno i DSG.
@@ -83,7 +84,7 @@ Common senza effetto: SCP-131 (Eye Pods), SCP-999 (Tickle Monster), SCP-1762 (He
 | Il Collezionista di Nomi | Uncommon | `NAME_COLLECTOR` | all'entrata avv. −1 DEF e −1 DEF alla prossima creatura avversaria che entra | `onEnterPlay` | — | P1 | come Cervo Bianco (D-08, D-34) |
 | SCP-053 (The Young Girl) | Uncommon | `SCP_053` | *Paranoia*: all'entrata avv. −3 DEF; l'avv. ha +2 ATK nel primo round | `onEnterPlay` | round dello scontro | P1 | il −3 è danno da effetto (D-08) |
 | SCP-2006 (Too Spooky) | Uncommon | `SCP_2006` | *Imitazione*: all'entrata, se l'ATK base dell'avv. è più alto del suo, prende quell'ATK base finché resta in campo | `onEnterPlay` | — | P1 | confronto sui valori base (`CardDefinition.atk`); a parità non cambia nulla |
-| The Index Maw | Uncommon | `INDEX_MAW` | all'entrata +2 DEF finché resta in campo | `onEnterPlay` | — | P1 | come Il Raccoglitore di Orme |
+| The Index Maw | Uncommon | `INDEX_MAW` | all'entrata +2 DEF finché resta in campo | `onEnterPlay` | — | P1 | come Il Raccoglitore di Orme; dal 2 dicembre è la [carta evento](#carte-evento) The Last Gift, fuori dal catalogo |
 | SCP-106 (Old Man) | Rare | `SCP_106` | *Riflesso più forte*: riflette 3 danni all'attaccante per ciascuno dei primi due attacchi subiti | `afterDamage` | attacchi subiti | P1 | conta solo un attacco con danno > 0 (D-33); D-08 |
 | SCP-682 (Hard-to-Destroy Reptile) | Rare | `SCP_682` | *Adattamento*: ogni attacco subito riduce di 3 i danni degli attacchi successivi, massimo −3 (quindi −3 a ogni attacco dopo il primo) (`ENG-42`, proposta del 21 novembre, decisa il 30 novembre; era 2) | `modifyIncomingDamage`, `afterDamage` | attacchi subiti | P1 | — |
 | SCP-2521 | Rare | `SCP_2521` | *Abilità rubata*: all'entrata annulla l'effetto dell'avv. finché resta in campo; se l'avv. è Rare o inferiore, SCP-2521 usa quell'effetto come proprio finché resta in campo | `onEnterPlay` (`NULLIFY`) | effetto rubato | P2 | effetto rubato: nuova istanza dal registro collegata a un'altra creatura |
@@ -128,7 +129,7 @@ Common senza effetto: Kasa-obake, Chōchin-obake, Zashiki-warashi, Kodama, Tanuk
 | Rokurokubi | Uncommon | `ROKUROKUBI` | all'entrata avv. −1 DEF e −1 DEF alla prossima creatura avversaria che entra | `onEnterPlay` | — | P1 | come Cervo Bianco (D-08, D-34) |
 | The Threadbound Doll | Uncommon | `THREADBOUND_DOLL` | quando muore, 4 danni all'avv. | `onDeath` | — | P1 | D-08 |
 | L'Ombra del Torii | Uncommon | `TORII_SHADOW` | all'entrata +3 DEF se c'è il Terreno della Theory of the Dream, altrimenti +2, finché resta in campo | `onEnterPlay` | — | P1 | il Terreno di chiunque (D-17), controllato solo all'entrata |
-| The Masked Bloom | Uncommon | `MASKED_BLOOM` | all'entrata avv. −2 ATK nel primo round e −1 nel secondo | `onEnterPlay` | round dello scontro | P1 | come Howlers |
+| The Masked Bloom | Uncommon | `MASKED_BLOOM` | all'entrata avv. −2 ATK nel primo round e −1 nel secondo | `onEnterPlay` | round dello scontro | P1 | come Howlers; dal 2 dicembre è la [carta evento](#carte-evento) The Thirteenth Bell, fuori dal catalogo |
 | Yuki-onna | Rare | `YUKI_ONNA` | *Congelata*: all'entrata l'avv. non attacca nel primo round (il suo attacco è 0) | `onEnterPlay` | round dello scontro | P1 | — |
 | Jorōgumo | Rare | `JOROGUMO` | *Doppia illusione*: previene 3 danni da ciascuno dei primi due attacchi subiti | `modifyIncomingDamage` | attacchi subiti | P1 | D-33 |
 | Nure-onna | Rare | `NURE_ONNA` | *Ogni vittima*: una volta per ogni creatura avversaria, quando la sua DEF scende a metà o meno, 3 danni | `afterDamage` e controllo dopo ogni fase | ultima avversaria colpita | P1 | soglia M-06, anche per danni da effetto; D-08 |
@@ -150,7 +151,7 @@ Ognuna prende vantaggi e svantaggi di entrambe le fazioni (D-22, [regola](../faz
 
 ## Spell
 
-Senza fazione. Valore di ognuna circa 4–5 PS. Le `DAMAGE` colpiscono subito la creatura avversaria in campo (senza bersaglio: la prossima che entra); le `SHIELD` e le `BURN` restano in attesa e si sommano sulla prossima creatura del proprietario; poi vengono scartate (D-10, D-11, D-34).
+Senza fazione. Valore di ognuna circa 4–5 PS. Dal 2 dicembre sono 4 per sottotipo: i DSG hanno reso Bottomless Feast (SCP-458) `DAMAGE` ed Endless Water (SCP-109) `BURN`, che prima erano `SHIELD`, e gli effetti sono stati riscritti per il nuovo sottotipo tenendo la loro idea (le due fette, la borraccia); i codici restano `SCP_458` e `SCP_109`. Le `DAMAGE` colpiscono subito la creatura avversaria in campo (senza bersaglio: la prossima che entra); le `SHIELD` e le `BURN` restano in attesa e si sommano sulla prossima creatura del proprietario; poi vengono scartate (D-10, D-11, D-34).
 Una Spell si pesca solo quando la propria creatura è morta: la "creatura attiva" del catalogo è quindi sempre la **prossima** creatura del proprietario. I modificatori durano finché quella creatura resta in campo (D-12).
 
 | Carta | Sottotipo | Codice | Effetto | Lotto |
@@ -158,19 +159,30 @@ Una Spell si pesca solo quando la propria creatura è morta: la "creatura attiva
 | Morso del Rovescio (Bite of the Reverse) | `DAMAGE` | `BITE_OF_REVERSE` | avv. −3 ATK | P1 |
 | Frattura della Pelle (Skin Fracture) | `DAMAGE` | `SKIN_FRACTURE` | avv. −5 DEF | P1 |
 | Dissoluzione (Dissolution) | `DAMAGE` | `DISSOLUTION` | avv. −2 ATK, −2 DEF | P1 |
+| SCP-458 · Pizza Senza Fine (Bottomless Feast) | `DAMAGE` | `SCP_458` | *Fette avvelenate*: avv. −2 DEF, e −2 DEF alla prossima creatura avversaria che entra (senza creatura avversaria in campo: alla prossima e a quella dopo) | P1 (D-34), 2 dicembre |
 | Velo degli Ancorati (Veil of the Anchored) | `SHIELD` | `VEIL_OF_ANCHORED` | +5 DEF | P1 |
 | Patto del Registro (Registry Pact) | `SHIELD` | `REGISTRY_PACT` | +2 DEF, +1 ATK | P1 |
 | Armatura della Pioggia (Rain Armor) | `SHIELD` | `RAIN_ARMOR` | +2 ATK | P1 |
 | SCP-500 · Pillola di Emergenza | `SHIELD` | `SCP_500` | la prossima creatura subisce 5 danni in meno dal **primo danno di qualunque tipo** (attacco o effetto) | P1 (D-33) |
-| SCP-109 · Acqua Infinita | `SHIELD` | `SCP_109` | *Borraccia*: +2 DEF; una volta, quando la creatura scende a metà DEF o meno, recupera 3 DEF (fino alla DEF all'entrata) | P2 (M-06, `heal()`) |
-| SCP-458 · Pizza Senza Fine | `SHIELD` | `SCP_458` | *Fette da dividere*: +2 DEF alla prossima creatura e +2 DEF a quella dopo | P1 (D-34) |
 | Richiamo della Crepa (Call of the Rift) | `BURN` | `CRACK_CALL` | se la carta rivelata è una creatura, entra con +2 ATK e +2 DEF; altrimenti nulla | P1 (D-13) |
 | Fusione del Rovescio (Reverse Fusion) | `BURN` | `REVERSE_FUSION` | se la carta rivelata è una creatura, entra con +2 ATK e +1 DEF; altrimenti la prossima creatura ottiene comunque +1 ATK | P1 (D-13) |
 | Eco dei Dimenticati (Echo of the Forgotten) | `BURN` | `FORGOTTEN_ECHO` | se la carta rivelata è una creatura, entra con +2 ATK e +1 DEF; altrimenti la prossima creatura ottiene comunque +2 DEF | P1 (D-13) |
+| SCP-109 · Acqua Infinita (Endless Water) | `BURN` | `SCP_109` | *Borraccia*: se la carta rivelata è una creatura, entra con +1 ATK e +2 DEF e, una volta, quando scende a metà DEF o meno recupera 3 DEF (fino alla DEF all'entrata); altrimenti nulla | P2 (D-13, M-06, `heal()`), 2 dicembre |
 
 **Regola Burn (D-13, decisa l'11 novembre, *Nessuna carta persa*):** la Burn rivela la prossima carta del mazzo del proprietario. Se è una creatura, entra con il bonus fisso della Burn (è proprio la prossima creatura che verrà pescata). Se non è una creatura, **non si scarta nulla** e la carta resta al suo posto; con il mazzo vuoto non succede nulla. Il bonus è un modificatore in attesa (D-34) e dura finché la creatura resta in campo (D-12). Evento di log: `BURN_REVEALED`.
 
-Nessuna Spell domina un'altra: le `DAMAGE` e le prime tre `SHIELD` sono speculari (tutta DEF: Frattura −5 / Velo +5; tutta ATK: Morso −3 / Armatura +2; misto: Dissoluzione / Patto); tra le Burn, Richiamo dà di più quando esce una creatura, Fusione ed Eco danno qualcosa anche quando non esce.
+Nessuna Spell domina un'altra: le prime tre `DAMAGE` e le prime tre `SHIELD` sono speculari (tutta DEF: Frattura −5 / Velo +5; tutta ATK: Morso −3 / Armatura +2; misto: Dissoluzione / Patto); Bottomless Feast è l'unica `DAMAGE` che arriva a due creature. Tra le Burn, Richiamo dà di più quando esce una creatura, Fusione ed Eco danno qualcosa anche quando non esce, Endless Water dà meno statistiche ma la cura. I PS di Bottomless Feast (4,4) ed Endless Water (4,8) nel catalogo finale sono stime; `effectTest` del 4 dicembre le misura 3,7 ± 0,2 e 5,2 ± 0,2 punti di V, tutte e due nella banda delle Spell (riferimento 4,5, giudizio "ok", [report](../bilanciamento/report-effetti.md)).
+
+## Carte evento
+
+Decise dai DSG il 2 dicembre: due Uncommon escono dal catalogo e diventano carte speciali per gli eventi. Sono **copie delle stesse carte con un'illustrazione diversa**: stessa fazione, ATK, DEF ed effetto, quindi per l'engine non cambia niente (stesso codice effetto). Così Archive e Dream hanno 22 creature come le altre fazioni (6 Uncommon ciascuna) e il catalogo passa da 120 a 118 carte. Non sono nel [catalogo finale](../bilanciamento/catalogo-finale.csv) e non entrano nel bilanciamento.
+
+| Carta evento | Evento | Copia di | Fazione | ATK/DEF | Codice |
+|---|---|---|---|---|---|
+| The Last Gift | Natale | The Index Maw | Theory of the Archive | 8/4 | `INDEX_MAW` |
+| The Thirteenth Bell | Capodanno | The Masked Bloom | Theory of the Dream | 5/10 | `MASKED_BLOOM` |
+
+Il documento dei DSG dà a queste carte anche un testo d'effetto suo (*Do Not Open*, *Stolen Midnight*): per ora vale quello della carta copiata. Rarità, disponibilità e illustrazioni sono dati dell'API (backoffice).
 
 ## Hidden
 
@@ -232,7 +244,7 @@ Prima degli effetti di Spell, Hidden, Terreni e Oggetti serve il registro (`ENG-
 | Stato "ultima avversaria": l'effetto riparte contro ogni nuova creatura avversaria | Hidebehind, Sala d'Attesa Vivente, Nurikabe, Spearfinger, Nure-onna, The Rootbound Doppelganger, The Stitched Corridor | D-33 |
 | Controllo delle morti dopo ogni fase | danni all'entrata (SCP-173, The Gnawing Witness, Cervo Bianco, Cartellino Sbiadito, Il Collezionista di Nomi, Rokurokubi, The Nameless Caller, SCP-053, Il Direttore dell'Edificio, Mothman, The Null Witness, La Regina dei Sentieri Perduti, The Hollow Wyrm, SCP-001, The Stitched Corridor), a inizio o fine round (Bell Witch, The Thorned Matriarch, Wendigo, SCP-001), dopo i danni (SCP-106, Nure-onna, The Unseen Matriarch, The Undying Blossom), alla morte (The Threadbound Doll, SCP-2317), Spell e Hidden (Frattura della Pelle, Dissoluzione, Echo Strike, Breaking Point, Static Interference), Terreno (Devouring Abyss) | D-08 |
 | Momento "a ogni eliminazione" (`onKill`) e momento "dopo un suo attacco che fa danni" (`afterAttack`) | The Bloodless Hound, Wendigo, La Regina dei Sentieri Perduti: fatto con `ENG-34`; un'eliminazione è ogni morte dell'avversaria, per qualunque causa (D-42) | — |
-| Modificatori in attesa nel `PlayerState`, sommati sulla prossima creatura | Spell `SHIELD` e `BURN`, Spell `DAMAGE` senza bersaglio, Il Pastore Muto, Cervo Bianco e il suo gruppo, Bell Witch, SCP-2317, SCP-458 (due modificatori in fila) | D-34 |
+| Modificatori in attesa nel `PlayerState`, sommati sulla prossima creatura | Spell `SHIELD` e `BURN`, Spell `DAMAGE` senza bersaglio, Il Pastore Muto, Cervo Bianco e il suo gruppo, Bell Witch, SCP-2317, SCP-458 (il colpo per la prossima creatura avversaria, o due in fila) | D-34 |
 | `StatModifier` con origine e durata in round, sospendibile | modificatori sull'avversario per N round (Howlers, SCP-049, Noppera-bō, The Masked Bloom, SCP-053, Yuki-onna, The Face Collector, The Rootbound Doppelganger, Hostile Presence, Echo Strike), bonus per N round (Kappa, Il Doppio di Servizio), bonus "nello scontro corrente" (Last Sanctuary, Survival Instinct, Echo Rift), sospensioni e rimozioni (L'Addetto alle Uscite, Deathmoths, Kitsune, Static Interference, SCP-3999, The Null Witness, The Undying Blossom, Remnants of Reality); il sigillo dei bonus ATK (`StatModifier.sealAttack`) e la rimozione dei bonus (`CreatureInPlay.removeBonuses`) sono fatti con `ENG-35` | D-35 |
 | Contatore delle creature perse nel `PlayerState` | The Drowned Memory, The Nameless Caller | M-07 |
 | `CreatureInPlay.heal()` con tetto alla DEF all'entrata (o ai valori di prima) | The Bloodless Hound, Wendigo, SCP-109, Remnants of Reality: fatto con `ENG-34` (scudi compresi nel tetto, niente per una creatura morta), "ai valori di prima" arriva con Remnants of Reality | — |
@@ -243,7 +255,7 @@ Prima degli effetti di Spell, Hidden, Terreni e Oggetti serve il registro (`ENG-
 | Momento "prima dell'attivazione di un effetto avversario" | Baku: fatto con `ENG-38` (`onEnemyEffectActivating`, chiesto prima di ogni chiamata di un effetto avversario) | M-10 |
 | Effetto rubato o copiato: nuova istanza dal registro collegata a un'altra creatura | SCP-2521 (ruba e annulla), Kitsune (copia senza annullare): fatto con `ENG-38` (`CreatureContext.borrowEffect`, un solo effetto in prestito per creatura) | — |
 | Filtro sul bersaglio | Il Custode delle Porte Incrociate (tutti gli effetti di creatura avversari), Fascicolo Sigillato 0 (una sola applicazione, anche Spell e Hidden): Il Custode fatto con `ENG-38` (`immuneToEnemyCreatureEffects`, in `targetEnemy()` prima del Fascicolo e sui modificatori in attesa) | — |
-| Spell che collega un effetto alla creatura che la riceve | SCP-109: fatto con `ENG-34` (effetto collegato nel modificatore in attesa) | — |
+| Spell che collega un effetto alla creatura che la riceve | SCP-109: fatto con `ENG-34` (effetto collegato nel modificatore in attesa); dal 2 dicembre è una Burn e lo collega solo se la carta rivelata è una creatura (`BurnSpellEffect.creatureAttachment`) | — |
 | Protezione dal primo danno di qualunque tipo | SCP-500: fatto con `ENG-40` (`PendingModifier.firstDamageWard`, `CreatureInPlay.addDamageWard`; usata al passo 3 prima degli effetti della creatura e in `Penalties.defense` dopo il Terreno) | D-33 |
 | Modifica dell'ordine del mazzo avversario | La Regina dei Sentieri Perduti (`DECK_REORDERED`): fatto con `ENG-39` (`PlayerState.moveToBottom`) | — |
 | Rivelazione della prossima carta del mazzo | Richiamo della Crepa, Fusione del Rovescio, Eco dei Dimenticati (`BURN_REVEALED`) | D-13, M-15 |
