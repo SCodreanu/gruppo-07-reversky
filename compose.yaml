@@ -60,6 +60,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-reversky}
       REVERSKY_ENGINE_BASEURL: http://engine:8081              # reversky.engine.base-url
       REVERSKY_SECURITY_JWTSECRET: ${JWT_SECRET:-dev-only-secret-change-me-at-least-32-chars}  # reversky.security.jwt-secret
+      REVERSKY_FIREBASE_PROJECTID: ${FIREBASE_PROJECT_ID:-reversky-595e8}  # reversky.firebase.project-id (accesso con Google)
       SPRING_MAIL_HOST: mailpit                                # spring.mail.host
       SPRING_MAIL_PORT: 1025                                   # spring.mail.port
       IMAGES_DIR: /app/uploads                                 # reversky.storage.images-dir (API-14)

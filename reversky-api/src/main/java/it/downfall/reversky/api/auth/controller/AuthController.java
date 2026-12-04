@@ -14,6 +14,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.auth.dto.ForgotPasswordRequest;
+import it.downfall.reversky.api.auth.dto.GoogleLoginRequest;
+import it.downfall.reversky.api.auth.dto.GoogleRegisterRequest;
 import it.downfall.reversky.api.auth.dto.LoginRequest;
 import it.downfall.reversky.api.auth.dto.RefreshTokenRequest;
 import it.downfall.reversky.api.auth.dto.RegisterRequest;
@@ -54,6 +56,27 @@ public class AuthController {
 	@PostMapping("/login")
 	public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
 		return ResponseEntity.ok(authService.login(request));
+	}
+
+	@Operation(summary = "Login with Google", description = "Exchanges a Firebase ID token for Reversky access and refresh tokens.")
+	@ApiResponse(responseCode = "200", description = "Logged in")
+	@ApiResponse(responseCode = "401", description = "Invalid Google token")
+	@ApiResponse(responseCode = "403", description = "Account disabled")
+	@ApiResponse(responseCode = "404", description = "Account not found")
+	@ApiResponse(responseCode = "409", description = "Email already used by a password account")
+	@PostMapping("/google")
+	public ResponseEntity<TokenResponse> googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
+		return ResponseEntity.ok(authService.googleLogin(request.idToken()));
+	}
+
+	@Operation(summary = "Register with Google", description = "Creates a new Reversky account using a Firebase ID token.")
+	@ApiResponse(responseCode = "201", description = "Account created")
+	@ApiResponse(responseCode = "400", description = "Invalid fields")
+	@ApiResponse(responseCode = "401", description = "Invalid Google token")
+	@ApiResponse(responseCode = "409", description = "Username or email already used, or Google account already linked")
+	@PostMapping("/google/register")
+	public ResponseEntity<TokenResponse> googleRegister(@Valid @RequestBody GoogleRegisterRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(authService.googleRegister(request));
 	}
 
 	@Operation(summary = "Refresh the session", description = "Rotates the refresh token: the one sent stops working and a new pair is returned.")
