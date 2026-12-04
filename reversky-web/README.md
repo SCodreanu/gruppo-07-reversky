@@ -37,12 +37,14 @@ If port `3000` is busy, use `npm run dev -- --hostname 127.0.0.1 --port 0` and o
 
 ## Google sign-in
 
-Google sign-in uses Firebase Authentication in the `reversky-595e8` project. The button appears on the sign-in and registration pages, and the account page shows a **Link Google** card, once the build has the public Web app values from **Firebase project settings → Reversky Web**:
+With the standard Docker startup at `http://localhost:3000`, the browser loads the restricted Firebase Web key and App ID from `https://reversky-595e8-web-config.web.app/firebase-web.json`. No local Firebase settings are required. If the file is unavailable, the email and password forms still work and the Google buttons stay hidden.
 
-- for `npm run dev`, copy them into `NEXT_PUBLIC_FIREBASE_API_KEY` and `NEXT_PUBLIC_FIREBASE_APP_ID` in `.env.local`;
-- for Docker Compose, set `FIREBASE_WEB_API_KEY` and `FIREBASE_WEB_APP_ID` in the root `.env`, then rebuild `web`. Next.js inlines these values at build time.
+To use a different origin or Firebase project, provide the Web app settings and use the same project ID in Spring:
 
-The project id and auth domain default to `reversky-595e8`. Spring must check tokens against the same project (`FIREBASE_PROJECT_ID`, see [reversky-api authentication](../reversky-api/docs/autenticazione/autenticazione.md)). Add the deployed web origin to **Authentication → Settings → Authorized domains** in Firebase; `localhost` is allowed by default.
+- For `npm run dev`, set the four `NEXT_PUBLIC_FIREBASE_*` values in `reversky-web/.env.local`.
+- For Docker Compose, set `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_APP_ID`, `FIREBASE_PROJECT_ID`, and `FIREBASE_AUTH_DOMAIN` in the root `.env`, then rebuild `web`.
+
+The browser must have internet access and the portal's domain must be authorized in **Authentication → Settings → Authorized domains** in Firebase. See [reversky-api authentication](../reversky-api/docs/autenticazione/autenticazione.md) for the backend project setting.
 
 Flow:
 

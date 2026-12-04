@@ -1,0 +1,38 @@
+.page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.main {
+  display: grid;
+  justify-items: start;
+  gap: var(--layout-gap);
+  width: min(100% - 2 * var(--page-gutter), 640px);
+  margin: clamp(24px, 6vw, 64px) auto;
+}
+
+.main h1 {
+  margin: 0;
+  font-size: var(--title-size);
+  line-height: 1.2;
+}
+
+.main > p:not(:first-child) {
+  margin: 0;
+  color: var(--bone-muted);
+}
+
+.artwork {
+  width: 100%;
+  min-height: clamp(120px, 24vw, 230px);
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  background:
+    linear-gradient(rgb(15 14 13 / 16%), rgb(15 14 13 / 52%)),
+    url("/images/reverse-rain-banner.png") center / cover;
+}
+
+@media (max-width: 600px) {
+  .main > a { width: 100%; }
+}

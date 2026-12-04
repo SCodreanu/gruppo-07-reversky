@@ -7,15 +7,15 @@
 .listHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .deckGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: var(--layout-gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .deckCard { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; background: var(--night-soft); }
 .deckLink { display: grid; gap: 4px; padding: 18px 18px 12px; }
-.deckLink strong { font-size: 24px; line-height: 1.1; }
+.deckLink strong { font-size: var(--subheading-size); line-height: 1.25; overflow-wrap: anywhere; }
 .deckLink:hover strong { color: #fff; }
 .deckMark { color: var(--bronze); font-size: 16px; }
 .deckActions {
@@ -27,14 +27,14 @@
   font-size: 11px;
 }
 .confirm { display: flex; gap: 12px; }
-.plainLink, .dangerLink { border: 0; padding: 0; background: none; cursor: pointer; font-size: 11px; }
+.plainLink, .dangerLink { border: 0; padding: 0; background: none; cursor: var(--cursor-action, pointer); font-size: 11px; }
 .plainLink { color: var(--ash); }
 .plainLink:hover { color: var(--bone); }
 .dangerLink { color: #f08b8f; font-weight: 600; }
 
 /* Builder */
 
-.builder { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 18px; }
+.builder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); align-items: start; gap: var(--layout-gap); }
 .picker { display: grid; gap: 12px; min-width: 0; }
 .picker h2, .panel h2 { margin: 0; font-size: 24px; line-height: 1.1; }
 .panel {
@@ -85,7 +85,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 4px;
   background: transparent;
-  cursor: pointer;
+  cursor: var(--cursor-action, pointer);
   line-height: 1;
 }
 .stepper button:hover:not(:disabled) { border-color: var(--bronze); }

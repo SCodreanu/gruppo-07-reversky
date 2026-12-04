@@ -1,15 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { flushSync } from "react-dom";
 import {
   GoogleSignInCancelledError,
   GoogleSignInPopupBlockedError,
-  isGoogleSignInConfigured,
+  loadGoogleSignInConfig,
   signInWithGoogle,
   type GoogleSignInResult,
 } from "@/lib/api/firebase-google";
+import { AuthConsents, inputError, validateAuthInputs } from "./auth-fields";
+import { AuthSpinner } from "./auth-spinner";
 import styles from "./auth-form.module.css";
 
 type FieldViolation = { field: string; message: string };
@@ -60,10 +63,18 @@ async function postJson(url: string, payload: unknown): Promise<{ ok: true } | {
   }
 }
 
-// The Firebase values are inlined at build time; reading them only on the client avoids a hydration mismatch.
-const noSubscription = () => () => undefined;
 export function useGoogleSignInAvailable(): boolean {
-  return useSyncExternalStore(noSubscription, isGoogleSignInConfigured, () => false);
+  const [available, setAvailable] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void loadGoogleSignInConfig().then((configured) => {
+      if (active) setAvailable(configured);
+    });
+    return () => { active = false; };
+  }, []);
+
+  return available;
 }
 
 /**
@@ -142,11 +153,19 @@ export function GoogleRegistration({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPending(true);
     setFormError("");
+    const form = event.currentTarget;
+    const { firstInvalid, errors: validationErrors } = validateAuthInputs(form);
+    if (firstInvalid) {
+      flushSync(() => setErrors(validationErrors));
+      firstInvalid.focus();
+      return;
+    }
+
+    setPending(true);
     setErrors({});
 
-    const data = new FormData(event.currentTarget);
+    const data = new FormData(form);
     const result = await postJson("/api/auth/google/register", {
       idToken: google.idToken,
       username: String(data.get("username") ?? "").trim(),
@@ -167,7 +186,12 @@ export function GoogleRegistration({
   const invalid = (field: string) => Boolean(errors[field]);
 
   return (
-    <form className={styles.form} onSubmit={submit}>
+    <form className={styles.form} onSubmit={submit} noValidate aria-busy={pending} onChange={(event) => {
+      const input = event.target;
+      if (input instanceof HTMLInputElement && errors[input.name]) {
+        setErrors((current) => ({ ...current, [input.name]: inputError(input) }));
+      }
+    }}>
       {google.email && (
         <p className={`notice ${styles.registeredNotice}`} role="status">
           Signing up with Google as <strong>{google.email}</strong>.
@@ -197,22 +221,11 @@ export function GoogleRegistration({
             {invalid("username") && <span id="google-username-error" className="input-error">{errors.username}</span>}
           </div>
 
-          <div className={styles.consents}>
-            <label className={styles.consent}>
-              <input name="acceptPrivacy" type="checkbox" required />
-              <span>I agree to the <a href="#">Privacy Policy</a>.</span>
-            </label>
-            <label className={styles.consent}>
-              <input name="acceptTerms" type="checkbox" required />
-              <span>I agree to the <a href="#">Terms of Service</a>.</span>
-            </label>
-            {invalid("acceptPrivacy") && <span className="input-error">You must accept the Privacy Policy.</span>}
-            {invalid("acceptTerms") && <span className="input-error">You must accept the Terms of Service.</span>}
-          </div>
+          <AuthConsents errors={errors} />
 
-          <button className="button" type="submit" disabled={pending}>
+          <button className={`button ${styles.submit} ${styles.editorialSubmit}`} type="submit" disabled={pending}>
             {pending ? "Please wait…" : "Create my account"}
-            {!pending && <span aria-hidden="true">→</span>}
+            {pending ? <AuthSpinner /> : <span className={styles.submitArrow} aria-hidden="true">→</span>}
           </button>
         </>
       )}

@@ -10,8 +10,8 @@
 .panel label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .5rem; }
 .panel select, .panel input, .stack button { font: inherit; color: var(--bone); background: var(--surface); padding: .4rem .65rem; border: 1px solid var(--line-strong); max-width: 100%; }
 .panel input[type="number"] { width: 5rem; }
-.stack button { cursor: pointer; }
-.stack button:disabled { opacity: .55; cursor: default; }
+.stack button { cursor: var(--cursor-action, pointer); }
+.stack button:disabled { opacity: .55; cursor: not-allowed; }
 .row, .stack button.row { display: flex; width: 100%; flex-wrap: wrap; justify-content: space-between; align-items: center; text-align: left; gap: .4rem; padding: .7rem 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; overflow-wrap: anywhere; }
 .stack a:hover, .stack button:enabled:hover { color: var(--bronze); }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }

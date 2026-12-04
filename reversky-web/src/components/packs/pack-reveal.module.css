@@ -34,7 +34,7 @@
   border-radius: 50%;
   background: transparent;
   color: var(--ash);
-  cursor: pointer;
+  cursor: var(--cursor-action, pointer);
   font-size: 19px;
   line-height: 1;
 }
@@ -100,7 +100,7 @@
   animation: flipIn 620ms cubic-bezier(.2, .8, .25, 1) both;
 }
 .glow { animation: flipIn 620ms cubic-bezier(.2, .8, .25, 1) both, glow 1800ms ease-in-out 620ms infinite alternate; }
-.bigCard { cursor: default; }
+.bigCard { cursor: var(--cursor-default, default); }
 .bigCard strong { font-size: 26px; }
 .caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
 .caption > span { color: var(--tone); font-weight: 600; }
@@ -115,7 +115,7 @@
 }
 
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
-.skip { border: 0; padding: 0; background: none; color: var(--ash); cursor: pointer; font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
+.skip { border: 0; padding: 0; background: none; color: var(--ash); cursor: var(--cursor-action, pointer); font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
 .skip:hover { color: var(--bone); }
 
 /* Whole pack */
