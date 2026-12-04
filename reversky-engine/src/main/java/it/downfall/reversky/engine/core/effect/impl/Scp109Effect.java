@@ -4,32 +4,30 @@ import java.util.List;
 
 import it.downfall.reversky.engine.core.effect.CreatureContext;
 import it.downfall.reversky.engine.core.effect.CreatureEffect;
-import it.downfall.reversky.engine.core.effect.EffectContext;
-import it.downfall.reversky.engine.core.effect.SpellEffect;
-import it.downfall.reversky.engine.core.log.MatchLog;
 import it.downfall.reversky.engine.core.model.CreatureInPlay;
-import it.downfall.reversky.engine.core.model.ModifierSource;
-import it.downfall.reversky.engine.core.model.PendingModifier;
 
 /**
- * SCP-109 · Acqua Infinita, Spell {@code SHIELD}, <i>Borraccia</i>: "+2 DEF; una volta, quando la creatura scende a
- * metà DEF o meno, recupera 3 DEF (fino alla DEF all'entrata)".
+ * Endless Water, Spell {@code BURN}, <i>Borraccia</i>: "se la carta rivelata è una creatura, entra con +1 ATK e +2 DEF
+ * e, una volta, quando scende a metà DEF o meno recupera 3 DEF (fino alla DEF all'entrata); altrimenti nulla".
  * <p>
- * Come le altre Spell {@code SHIELD}, il +2 DEF è uno scudo in attesa della prossima creatura del proprietario (D-10,
- * D-34, D-35). Il modificatore collega alla creatura un effetto (ENG-34, deciso il 18 novembre) che controlla la
- * soglia "metà DEF" dopo ogni fase ({@code onDefenseCheck}, M-06) e recupera una volta sola. È l'effetto di una Spell,
- * non della creatura: annullare l'effetto della creatura non lo tocca.
+ * Era una Spell {@code SHIELD} ("+2 DEF; una volta, a metà DEF o meno, recupera 3 DEF"): la revisione dei DSG del 2
+ * dicembre l'ha resa {@code BURN} per avere 4 Spell per sottotipo. Segue la regola delle Burn ({@link BurnSpellEffect},
+ * D-13) e tiene la borraccia: alla creatura rivelata, insieme al bonus, si collega un effetto (ENG-34) che controlla la
+ * soglia "metà DEF" dopo ogni fase ({@code onDefenseCheck}, M-06) e recupera una volta sola. Il +1 ATK compensa la
+ * condizione della Burn, che la Spell {@code SHIELD} non aveva. È l'effetto di una Spell, non della creatura:
+ * annullare l'effetto della creatura non lo tocca. Il codice resta {@code SCP_109}, come nella tabella {@code effects}
+ * dell'API.
  */
-public final class Scp109Effect implements SpellEffect {
+public final class Scp109Effect extends BurnSpellEffect {
 
 	/** Codice dell'effetto ({@code catalog_cards.effect_code}). */
 	public static final String CODE = "SCP_109";
 
-	private static final int DEFENSE_BONUS = 2;
 	private static final int HEAL = 3;
 
 	/** Crea l'effetto. */
 	public Scp109Effect() {
+		super(1, 2, 0, 0);
 	}
 
 	@Override
@@ -38,13 +36,13 @@ public final class Scp109Effect implements SpellEffect {
 	}
 
 	@Override
-	public void resolve(EffectContext ctx) {
-		String card = ctx.card().name();
-		PendingModifier flask = new PendingModifier(card, ModifierSource.SPELL, ctx.owner().side(), 0, DEFENSE_BONUS,
-				0, new FlaskEffect(card));
-		ctx.owner().addPendingModifier(flask);
-		ctx.log().spellResolved(ctx.owner().side(), ctx.card(),
-				MatchLog.describe(flask) + ", recovers " + HEAL + " DEF once at half DEF", null);
+	protected CreatureEffect creatureAttachment(String card) {
+		return new FlaskEffect(card);
+	}
+
+	@Override
+	protected String attachmentDescription() {
+		return ", recovers " + HEAL + " DEF once at half DEF";
 	}
 
 	/** Effetto collegato alla creatura che riceve la Spell: una nuova istanza per ogni Spell risolta. */
