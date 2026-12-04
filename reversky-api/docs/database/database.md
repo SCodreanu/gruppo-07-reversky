@@ -58,6 +58,7 @@ Dati inseriti con le migrazioni:
 | vincolo `chk_catalog_cards_secondary_faction_creature_only`: solo le creature hanno una seconda fazione, come chiede l'engine (deciso il 22 novembre) | `V14__add_secondary_faction_check.sql`, task API-71 (#146) |
 | tag delle quattro fazioni `WOUND`, `INVITATION`, `ARCHIVE`, `DREAM`, collegati per nome alla loro fazione | `V15__insert_faction_tags.sql`, task API-13 (#83) |
 | le tre bustine della proposta DSG "Economia di gioco 2.0" **[DA CONFERMARE]**: il Base Pack diventa *Standard* (600 crediti), più *Mini* (300 crediti, 1 Common, 1 Uncommon, 1 Rare, bonus 7%, 2,5%, 0,5%) e *Premium* (1.200 crediti, 5 Common, 4 Uncommon, 6 Rare, bonus 52,54%, 27,10%, 8,73%) | `V16__insert_mini_standard_premium_packs.sql`: vedi [pacchetti](../pacchetti/pacchetti.md#le-bustine-del-negozio) |
+| accesso con Google: `users.password_hash` facoltativa, colonna `google_uid` univoca, vincolo `chk_users_auth_method` (password o Google). `V18` perché `V16` è già usato da due migrazioni su altri branch e `V17` resta a una delle due | `V18__add_google_auth.sql`, task #245 |
 | utenti `admin`, `alice`, `bob`, collezioni, mazzi e amicizia di prova, **solo in sviluppo** | `db/dev/R__dev_seed.sql`, task API-25 (#95): vedi sotto |
 
 ### Catalogo iniziale (`V11`)
@@ -118,7 +119,7 @@ Quali tabelle usano `UUID`: token (`refresh_tokens`, `password_reset_tokens`, `e
 | Tabella | Contenuto |
 |---|---|
 | `roles` | ruoli degli utenti (`USER`, `ADMIN`), con `name` univoco |
-| `users` | username, email, `password_hash`, ruolo, `is_enabled`, `email_verified_at`, date di accettazione privacy e termini, `created_at` |
+| `users` | username, email, `password_hash` (`NULL` per gli account solo Google), `google_uid` (uid Firebase, univoco), ruolo, `is_enabled`, `email_verified_at`, date di accettazione privacy e termini, `created_at` |
 | `refresh_tokens` | refresh token (solo **hash**) con scadenza |
 | `password_reset_tokens` | token di reset password (solo hash) |
 | `email_verification_tokens` | token di verifica email (solo hash) |
