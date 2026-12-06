@@ -34,4 +34,9 @@ public interface FactionBonusRepository extends JpaRepository<FactionBonus, Fact
 	@Modifying
 	@Query(value = "LOCK TABLE faction_bonuses IN SHARE ROW EXCLUSIVE MODE", nativeQuery = true)
 	void lockForReplace();
+
+	/** Cancella tutte le righe svuotando anche il persistence context di Hibernate. */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("DELETE FROM FactionBonus")
+	void deleteAllClearingContext();
 }

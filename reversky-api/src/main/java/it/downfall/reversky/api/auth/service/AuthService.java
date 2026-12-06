@@ -2,12 +2,15 @@ package it.downfall.reversky.api.auth.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.downfall.reversky.api.auth.dto.ForgotPasswordRequest;
+import it.downfall.reversky.api.auth.dto.GoogleRegisterRequest;
 import it.downfall.reversky.api.auth.dto.LoginRequest;
 import it.downfall.reversky.api.auth.dto.RefreshTokenRequest;
 import it.downfall.reversky.api.auth.dto.RegisterRequest;
@@ -20,15 +23,25 @@ import it.downfall.reversky.api.auth.entity.RefreshToken;
 import it.downfall.reversky.api.auth.exception.AccountDisabledException;
 import it.downfall.reversky.api.auth.exception.EmailAlreadyUsedException;
 import it.downfall.reversky.api.auth.exception.EmailAlreadyVerifiedException;
+import it.downfall.reversky.api.auth.exception.GoogleAccountAlreadyExistsException;
+import it.downfall.reversky.api.auth.exception.GoogleAccountNotFoundException;
+import it.downfall.reversky.api.auth.exception.GoogleEmailAlreadyUsedException;
 import it.downfall.reversky.api.auth.exception.InvalidCredentialsException;
 import it.downfall.reversky.api.auth.exception.InvalidEmailVerificationTokenException;
+import it.downfall.reversky.api.auth.exception.InvalidGoogleTokenException;
 import it.downfall.reversky.api.auth.exception.InvalidPasswordResetTokenException;
 import it.downfall.reversky.api.auth.exception.InvalidRefreshTokenException;
 import it.downfall.reversky.api.auth.exception.UsernameAlreadyUsedException;
+import it.downfall.reversky.api.auth.google.GoogleIdentity;
+import it.downfall.reversky.api.auth.google.GoogleTokenVerifier;
 import it.downfall.reversky.api.auth.repository.EmailVerificationTokenRepository;
 import it.downfall.reversky.api.auth.repository.PasswordResetTokenRepository;
 import it.downfall.reversky.api.auth.repository.RefreshTokenRepository;
+import it.downfall.reversky.api.common.exception.TooManyRequestsException;
 import it.downfall.reversky.api.common.mail.EmailSender;
+import it.downfall.reversky.api.common.persistence.ConstraintNames;
+import it.downfall.reversky.api.common.ratelimit.RateLimitRule;
+import it.downfall.reversky.api.common.ratelimit.RateLimiter;
 import it.downfall.reversky.api.common.security.JwtService;
 import it.downfall.reversky.api.common.security.SecurityProperties;
 import it.downfall.reversky.api.common.security.TokenHasher;
@@ -61,6 +74,8 @@ public class AuthService {
 	private final JwtService jwtService;
 	private final EmailSender emailSender;
 	private final SecurityProperties securityProperties;
+	private final GoogleTokenVerifier googleTokenVerifier;
+	private final RateLimiter rateLimiter;
 	private final Clock clock;
 
 	/**
@@ -87,7 +102,12 @@ public class AuthService {
 		Instant now = Instant.now(clock);
 		String passwordHash = passwordEncoder.encode(request.password());
 
-		User user = userService.createUser(request.username(), request.email(), passwordHash, now);
+		User user;
+		try {
+			user = userService.createUser(request.username(), request.email(), passwordHash, now);
+		} catch (DataIntegrityViolationException e) {
+			throw duplicateUser(e, request.username(), new EmailAlreadyUsedException());
+		}
 
 		inventoryService.createInventory(user.getId());
 
@@ -122,14 +142,17 @@ public class AuthService {
 	 * @return access token e refresh token
 	 * @throws InvalidCredentialsException se l'email non esiste o la password è errata
 	 * @throws AccountDisabledException    se la password è corretta ma l'account è disabilitato
+	 * @throws TooManyRequestsException    oltre il limite di tentativi per email, anche se l'email non esiste (API-75)
 	 */
 	@Transactional
 	public TokenResponse login(LoginRequest request) {
+		rateLimiter.check(RateLimitRule.LOGIN_PER_EMAIL, request.email());
 
 		User user = userService.findByEmail(request.email())
 			.orElseThrow(() -> new InvalidCredentialsException());
 
-		if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+		// Controlla se l'account ha una password (potrebbe essere un account solo Google)
+		if (!user.hasPassword() || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
 			throw new InvalidCredentialsException();
 		}
 
@@ -138,6 +161,76 @@ public class AuthService {
 		}
 
 		return issueTokens(user, Instant.now(clock));
+	}
+
+	/**
+	 * Login con Google (POST /api/v1/auth/google): l'account si trova dall'uid Firebase, non dall'email.
+	 *
+	 * @param idToken ID token Firebase ottenuto dal frontend
+	 * @return access token e refresh token
+	 * @throws InvalidGoogleTokenException     se il token non è valido
+	 * @throws GoogleEmailAlreadyUsedException se nessun account ha questo Google ma uno ha la sua email
+	 * @throws GoogleAccountNotFoundException  se nessun account corrisponde: il frontend propone la registrazione
+	 * @throws AccountDisabledException        se l'account è disabilitato
+	 */
+	@Transactional
+	public TokenResponse googleLogin(String idToken) {
+		GoogleIdentity identity = googleTokenVerifier.verify(idToken);
+		// Lo stesso limite per email del login con la password (API-75)
+		rateLimiter.check(RateLimitRule.LOGIN_PER_EMAIL, identity.email());
+
+		User user = userService.findByGoogleUid(identity.uid()).orElseThrow(() ->
+			userService.isEmailTaken(identity.email())
+				? new GoogleEmailAlreadyUsedException()
+				: new GoogleAccountNotFoundException());
+
+		if (!user.isEnabled()) {
+			throw new AccountDisabledException();
+		}
+
+		log.info("User {} logged in with Google", user.getId());
+		return issueTokens(user, Instant.now(clock));
+	}
+
+	/**
+	 * Registrazione con Google (POST /api/v1/auth/google/register).
+	 * <p>
+	 * Come {@link #register} crea utente e inventario con i crediti di benvenuto, ma senza password e senza
+	 * email di verifica (Google ha già verificato l'email), e apre subito la sessione.
+	 *
+	 * @return access token e refresh token
+	 * @throws InvalidGoogleTokenException         se il token non è valido
+	 * @throws GoogleAccountAlreadyExistsException se l'account Google è già collegato a un utente
+	 * @throws UsernameAlreadyUsedException        se lo username è già usato
+	 * @throws GoogleEmailAlreadyUsedException     se l'email di Google è già usata da un altro account
+	 * @throws NoActiveRuleSetException            se nessun rule set è attivo: l'utente non viene creato
+	 */
+	@Transactional
+	public TokenResponse googleRegister(GoogleRegisterRequest request) {
+		GoogleIdentity identity = googleTokenVerifier.verify(request.idToken());
+		rateLimiter.check(RateLimitRule.LOGIN_PER_EMAIL, identity.email());
+
+		if (userService.isGoogleUidTaken(identity.uid())) {
+			throw new GoogleAccountAlreadyExistsException();
+		}
+		if (userService.isUsernameTaken(request.username())) {
+			throw new UsernameAlreadyUsedException(request.username());
+		}
+		if (userService.isEmailTaken(identity.email())) {
+			throw new GoogleEmailAlreadyUsedException();
+		}
+
+		Instant now = Instant.now(clock);
+		User user;
+		try {
+			user = userService.createGoogleUser(request.username(), identity.email(), identity.uid(), now);
+		} catch (DataIntegrityViolationException e) {
+			throw duplicateUser(e, request.username(), new GoogleEmailAlreadyUsedException());
+		}
+		inventoryService.createInventory(user.getId());
+
+		log.info("User {} registered with Google", user.getId());
+		return issueTokens(user, now);
 	}
 
 	/**
@@ -187,6 +280,10 @@ public class AuthService {
 	 */
 	@Transactional
 	public void forgotPassword(ForgotPasswordRequest request) {
+		// Oltre il limite per email non parte l'email ma la risposta resta 204: non rivela che l'indirizzo è preso di mira
+		if (!rateLimiter.tryConsume(RateLimitRule.FORGOT_PASSWORD_PER_EMAIL, request.email())) {
+			return;
+		}
 		userService.findByEmail(request.email()).ifPresent(user -> sendPasswordReset(user, Instant.now(clock)));
 	}
 
@@ -244,6 +341,7 @@ public class AuthService {
 	 */
 	@Transactional
 	public void resendEmailVerification(Integer userId) {
+		rateLimiter.check(RateLimitRule.RESEND_VERIFICATION_PER_USER, String.valueOf(userId));
 
 		User user = userService.getById(userId);
 		if (user.isEmailVerified()) {
@@ -269,4 +367,21 @@ public class AuthService {
 		emailSender.sendPasswordReset(user.getEmail(), token);
 	}
 
+	// Due registrazioni contemporanee con lo stesso username, la stessa email o lo stesso account Google passano
+	// entrambe i controlli isXxxTaken: la seconda trova il vincolo unico di users, e anche lei riceve 409 invece di
+	// 500 (API-73). emailTaken cambia tra registrazione normale e con Google; un vincolo che non conosciamo resta 500.
+	private RuntimeException duplicateUser(DataIntegrityViolationException e, String username,
+			RuntimeException emailTaken) {
+		Optional<String> constraint = ConstraintNames.of(e);
+		if (constraint.filter("uq_users_username"::equals).isPresent()) {
+			return new UsernameAlreadyUsedException(username);
+		}
+		if (constraint.filter("uq_users_email"::equals).isPresent()) {
+			return emailTaken;
+		}
+		if (constraint.filter("uq_users_google_uid"::equals).isPresent()) {
+			return new GoogleAccountAlreadyExistsException();
+		}
+		return e;
+	}
 }

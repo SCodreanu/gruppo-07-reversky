@@ -3,6 +3,8 @@ package it.downfall.reversky.api.catalog.entity;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 import org.hibernate.annotations.BatchSize;
@@ -231,5 +233,39 @@ public class CatalogCard {
 	public void replaceTags(Collection<Tag> newTags) {
 		tags.clear();
 		tags.addAll(newTags);
+	}
+
+	/**
+	 * Fotografia dei campi della carta per {@code audit_logs} (API-52). Le relazioni si scrivono come id.
+	 * <p>
+	 * Va chiamato dentro la transazione del service (rarity è LAZY e potrebbe non essere ancora carica).
+	 */
+	public Map<String, Object> toAuditValues() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("variantOfId", variantOf == null ? null : variantOf.getId());
+		values.put("rarityId", rarity.getId());
+		values.put("factionId", faction == null ? null : faction.getId());
+		values.put("secondaryFactionId", secondaryFaction == null ? null : secondaryFaction.getId());
+		values.put("name", name);
+		values.put("cardType", cardType);
+		values.put("cardSubtype", cardSubtype);
+		values.put("effectCode", effectCode);
+		values.put("imagePath", imagePath);
+		values.put("effectDescription", effectDescription);
+		values.put("flavorText", flavorText);
+		values.put("atk", atk);
+		values.put("def", def);
+		values.put("copyLimit", copyLimit);
+		values.put("active", isActive);
+		return values;
+	}
+
+	/**
+	 * Fotografia dei soli tag, per {@code CARD_TAGS_UPDATED}: {@code {tags: [nomi in ordine alfabetico]}} (API-52).
+	 */
+	public Map<String, Object> toTagsAuditValues() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("tags", tags.stream().map(Tag::getName).sorted().toList());
+		return values;
 	}
 }
