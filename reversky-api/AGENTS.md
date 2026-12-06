@@ -123,6 +123,7 @@ L'autenticazione è completa e testata (`auth/`, `user/`, `common/`, migrazioni 
 
 - registrazione, login, rinnovo con rotazione, logout, reset della password, verifica e reinvio della verifica email;
 - `GET /api/v1/users/me`;
+- l'id dell'utente corrente nei controller con `@CurrentUserId Integer userId` (API-74, `common/security/CurrentUserIdResolver`), nascosto in Swagger; senza token `401`. Restano su `@AuthenticationPrincipal Jwt` solo `GET /notifications/stream` (scadenza del token) e `GET /packs` (token facoltativo). Dettagli in [docs/autenticazione](docs/autenticazione/autenticazione.md#chi-sono-io);
 - pulizia giornaliera dei token scaduti (`TokenCleanupJob`);
 - limite di richieste (API-75, `common/ratelimit/`, Bucket4j in memoria): login e Google per IP e per email, registrazione per IP, recupero password per IP e per email (oltre quello per email `204` senza email), reinvio della verifica per IP e per utente; oltre il limite `429 TOO_MANY_REQUESTS` con `Retry-After`. Limiti in `reversky.rate-limit.*`; IP solo da `getRemoteAddr()`, quindi al deploy dietro un proxy serve `server.forward-headers-strategy=native`. Dettagli in [docs/autenticazione](docs/autenticazione/autenticazione.md#limite-di-richieste);
 - errori in formato ProblemDetail, Swagger con il pulsante Authorize;
