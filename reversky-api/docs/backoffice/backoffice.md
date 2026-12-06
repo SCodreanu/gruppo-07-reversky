@@ -327,6 +327,22 @@ Ogni azione del backoffice salva una riga:
 - `old_values` e `new_values` non contengono **mai** dati sensibili (`password_hash`, token), perché queste righe non si possono cancellare.
 - Il motivo di una correzione dei crediti sta in `new_values`, es. `{ "credits": 350, "reason": "..." }`.
 
+### Audit: comportamento già implementato (API-51, #121)
+
+Le classi stanno in `common/audit/` (`AuditLog`, `AuditAction`, `AuditLogRepository`, `AuditLogSpecifications`, `AuditService`, `AuditLogResponse`, `InvalidAuditPeriodException`); il controller è `admin/controller/AdminAuditLogController`. Le azioni non scrivono ancora nel registro: le collega API-52 (#122).
+
+- **Scrittura:** `AuditService.record(adminId, action, entityId, oldValues, newValues)` (con `entityId` intero o testo) è `@Transactional(propagation = MANDATORY)`: scrive dentro la transazione dell'azione, quindi se l'azione fallisce la riga sparisce con lei, e chiamarlo fuori da una transazione è un errore (`IllegalTransactionStateException`). `entity_id` va da 1 a 100 caratteri; per le chiavi composte c'è `AuditService.compositeId(2, 3)` = `"2:3"`.
+- **Azioni:** l'enum `AuditAction` elenca le azioni del backoffice e la tabella di ognuna (es. `CARD_UPDATED` → `catalog_cards`, `FACTION_BONUS_UPDATED` → `faction_bonuses`, `CREDITS_ADJUSTED` → `inventories` con l'id dell'utente). Nel database `action` ed `entity_type` sono testo: rinominare una costante non rompe la lettura delle righe vecchie.
+- **Valori:** si scrivono solo i campi cambiati; `old_values` è `null` se l'entità non esisteva. I valori si copiano (una modifica successiva dell'oggetto passato non cambia la riga); enum, date e UUID diventano testo, un campo `null` resta `null`.
+- **Dati sensibili** (deciso il 30 novembre): una chiave che contiene `password`, `hash` o `token`, con qualunque maiuscola e a qualunque profondità (mappe annidate ed elementi delle liste), fa lanciare `IllegalStateException`, quindi l'azione intera torna indietro. È un errore di programmazione, che i test di API-52 trovano; così nessun dato sensibile arriva in una riga che non si può cancellare.
+- **Righe immutabili** (deciso il 30 novembre, solo in Java): l'entità è `@Immutable` con tutte le colonne `updatable = false`, e `AuditLogRepository` estende `Repository` esponendo solo `save`, `findById` e `findAll(Specification, Pageable)`, senza update né delete. Non c'è un trigger nel database: avrebbe richiesto una migrazione nuova mentre `V16` è ancora solo sul branch del frontend.
+- **Consultazione:** `GET /admin/audit-logs?adminId=&entityType=&entityId=&from=&to=&page=&size=` (solo `ADMIN`, dalla riga più recente, `id` decrescente, al massimo 100 per pagina). Ogni filtro è facoltativo: `entityType` ed `entityId` sono confrontati esatti; `from` (compreso) e `to` (escluso) sono istanti ISO-8601, es. `2026-11-30T00:00:00Z`. Ogni riga: `id`, `adminUserId`, `adminUsername` (letto con una query sola per tutta la pagina), `action`, `entityType`, `entityId`, `oldValues`, `newValues`, `createdAt`.
+
+| Caso | Status | `code` |
+|---|---|---|
+| `from` o `to` che non è un istante ISO-8601, `adminId` non numerico | `400` | — |
+| `from` dopo `to` | `400` | `AUDIT_PERIOD_INVALID` |
+
 ## Test minimi
 
 - Utente `USER` su `/admin/**` → `403`.
