@@ -1,5 +1,7 @@
 package it.downfall.reversky.api.battle.repository;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,4 +48,21 @@ public interface BattleRepository extends JpaRepository<Battle, UUID> {
 		countQuery = "select count(b) from Battle b where (b.challengerId = :userId or b.opponentId = :userId) and b.mode = :mode")
 	public Page<BattleHistoryRow> findHistoryByMode(@Param("userId") Integer userId, @Param("mode") BattleMode mode,
 			Pageable pageable);
+
+	/**
+	 * Partite giocate nel periodo per modalità, per GET /admin/stats (API-53). Conta solo quelle con un risultato: una
+	 * simulazione fallita in attesa del retry non è ancora giocata. Una modalità senza partite non compare.
+	 *
+	 * @param from incluso
+	 * @param to   escluso
+	 */
+	@Query("""
+			select new it.downfall.reversky.api.battle.repository.BattleModeCount(b.mode, count(b))
+			from Battle b
+			where b.result is not null
+				and b.createdAt >= :from
+				and b.createdAt < :to
+			group by b.mode
+			""")
+	public List<BattleModeCount> countPlayedByMode(@Param("from") Instant from, @Param("to") Instant to);
 }
