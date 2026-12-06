@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,6 +30,8 @@ import lombok.RequiredArgsConstructor;
  * Gestione delle fazioni dal backoffice (docs/backoffice, "Dati di riferimento").
  * <p>
  * Solo ADMIN: lo garantisce SecurityConfig con la regola su /api/v1/admin/**.
+ * Ogni endpoint di scrittura ricava l'id dell'admin dal token e lo passa al service, che scrive la riga in
+ * {@code audit_logs} (API-52).
  */
 @Tag(name = "Admin: factions", description = "Backoffice management of the factions")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
@@ -54,8 +58,8 @@ public class AdminFactionController {
 	@ApiResponse(responseCode = "403", description = "Not an admin")
 	@ApiResponse(responseCode = "409", description = "Name already used by another faction")
 	@PostMapping
-	public ResponseEntity<AdminFactionResponse> create(@Valid @RequestBody FactionRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(factionService.create(request));
+	public ResponseEntity<AdminFactionResponse> create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody FactionRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(factionService.create(adminId(jwt), request));
 	}
 
 	@Operation(summary = "Update a faction", description = "Replaces name, emblem and description; the tags stay. The name must stay unique.")
@@ -66,8 +70,8 @@ public class AdminFactionController {
 	@ApiResponse(responseCode = "404", description = "Faction not found")
 	@ApiResponse(responseCode = "409", description = "Name already used by another faction")
 	@PutMapping("/{id}")
-	public ResponseEntity<AdminFactionResponse> update(@PathVariable Integer id, @Valid @RequestBody FactionRequest request) {
-		return ResponseEntity.ok(factionService.update(id, request));
+	public ResponseEntity<AdminFactionResponse> update(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id, @Valid @RequestBody FactionRequest request) {
+		return ResponseEntity.ok(factionService.update(adminId(jwt), id, request));
 	}
 
 	@Operation(summary = "Replace the tags of a faction", description = "Sets exactly these tags on the faction; an "
@@ -80,8 +84,12 @@ public class AdminFactionController {
 	@ApiResponse(responseCode = "404", description = "Faction not found")
 	@ApiResponse(responseCode = "422", description = "A tag does not exist (FACTION_TAG_INVALID): nothing changes")
 	@PutMapping("/{id}/tags")
-	public ResponseEntity<AdminFactionResponse> replaceTags(@PathVariable Integer id,
+	public ResponseEntity<AdminFactionResponse> replaceTags(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id,
 			@Valid @RequestBody FactionTagsRequest request) {
-		return ResponseEntity.ok(factionService.replaceTags(id, request));
+		return ResponseEntity.ok(factionService.replaceTags(adminId(jwt), id, request));
+	}
+
+	private static Integer adminId(Jwt jwt) {
+		return Integer.valueOf(jwt.getSubject());
 	}
 }

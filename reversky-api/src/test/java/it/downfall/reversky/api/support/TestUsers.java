@@ -35,6 +35,9 @@ public class TestUsers {
 	private final JdbcTemplate jdbcTemplate;
 	private final InventoryService inventoryService;
 
+	// Admin condiviso da adminId(): uno per contesto Spring, come il bean
+	private Integer sharedAdminId;
+
 	/**
 	 * Crea un utente USER abilitato, con email non verificata e password {@link #PASSWORD}.
 	 * <p>
@@ -46,6 +49,17 @@ public class TestUsers {
 		User user = userService.createUser("user_" + suffix, suffix + "@example.com", passwordEncoder.encode(PASSWORD), Instant.now());
 		inventoryService.createInventory(user.getId());
 		return user;
+	}
+
+	/**
+	 * Id di un admin da passare ai service del backoffice nei test che li chiamano direttamente: ogni azione scrive una
+	 * riga in {@code audit_logs}, che vuole un utente vero (API-52). Si crea la prima volta e poi si riusa.
+	 */
+	public synchronized Integer adminId() {
+		if (sharedAdminId == null) {
+			sharedAdminId = createAdmin().getId();
+		}
+		return sharedAdminId;
 	}
 
 	/**

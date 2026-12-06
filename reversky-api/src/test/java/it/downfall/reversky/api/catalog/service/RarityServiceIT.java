@@ -13,7 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import it.downfall.reversky.api.TestcontainersConfiguration;
 import it.downfall.reversky.api.catalog.dto.RarityCreateRequest;
@@ -25,6 +27,7 @@ import it.downfall.reversky.api.catalog.exception.RarityNotFoundException;
 import it.downfall.reversky.api.catalog.exception.RaritySortingOrderAlreadyUsedException;
 import it.downfall.reversky.api.catalog.repository.RarityRepository;
 import it.downfall.reversky.api.common.mail.EmailSender;
+import it.downfall.reversky.api.support.TestRaces;
 import it.downfall.reversky.api.support.TestUsers;
 
 /**
@@ -48,6 +51,15 @@ class RarityServiceIT {
 	@MockitoBean
 	private EmailSender emailSender;
 
+	@Autowired
+	private PlatformTransactionManager transactionManager;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private TestUsers testUsers;
+
 	// --- create ---
 
 	@Test
@@ -58,7 +70,7 @@ class RarityServiceIT {
 		int sortingOrder = uniqueSortingOrder();
 
 		// Act
-		RarityResponse response = rarityService.create(new RarityCreateRequest(name, 2, 5, sortingOrder));
+		RarityResponse response = rarityService.create(testUsers.adminId(), new RarityCreateRequest(name, 2, 5, sortingOrder));
 
 		// Assert
 		assertThat(response.id()).isNotNull();
@@ -73,7 +85,7 @@ class RarityServiceIT {
 	@DisplayName("An empty max per deck is saved as null: no limit")
 	void create_withoutMaxPerDeck_savesNull() {
 		// Act
-		RarityResponse response = rarityService.create(new RarityCreateRequest(uniqueName(), 1, null, uniqueSortingOrder()));
+		RarityResponse response = rarityService.create(testUsers.adminId(), new RarityCreateRequest(uniqueName(), 1, null, uniqueSortingOrder()));
 
 		// Assert
 		Rarity saved = rarityRepository.findById(response.id()).orElseThrow();
@@ -85,10 +97,10 @@ class RarityServiceIT {
 	void create_nameAlreadyUsed_throwsNameAlreadyUsed() {
 		// Arrange
 		String name = uniqueName();
-		rarityService.create(createRequest(name, uniqueSortingOrder()));
+		rarityService.create(testUsers.adminId(), createRequest(name, uniqueSortingOrder()));
 
 		// Act + Assert
-		assertThatThrownBy(() -> rarityService.create(createRequest(name, uniqueSortingOrder())))
+		assertThatThrownBy(() -> rarityService.create(testUsers.adminId(), createRequest(name, uniqueSortingOrder())))
 			.isInstanceOf(RarityNameAlreadyUsedException.class);
 	}
 
@@ -97,10 +109,10 @@ class RarityServiceIT {
 	void create_sortingOrderAlreadyUsed_throwsSortingOrderAlreadyUsed() {
 		// Arrange
 		int sortingOrder = uniqueSortingOrder();
-		rarityService.create(createRequest(uniqueName(), sortingOrder));
+		rarityService.create(testUsers.adminId(), createRequest(uniqueName(), sortingOrder));
 
 		// Act + Assert
-		assertThatThrownBy(() -> rarityService.create(createRequest(uniqueName(), sortingOrder)))
+		assertThatThrownBy(() -> rarityService.create(testUsers.adminId(), createRequest(uniqueName(), sortingOrder)))
 			.isInstanceOf(RaritySortingOrderAlreadyUsedException.class);
 	}
 
@@ -108,10 +120,10 @@ class RarityServiceIT {
 	@DisplayName("When both name and sorting order are taken, the name is reported")
 	void create_nameAndSortingOrderTaken_throwsNameAlreadyUsed() {
 		// Arrange
-		RarityResponse existing = rarityService.create(createRequest(uniqueName(), uniqueSortingOrder()));
+		RarityResponse existing = rarityService.create(testUsers.adminId(), createRequest(uniqueName(), uniqueSortingOrder()));
 
 		// Act + Assert
-		assertThatThrownBy(() -> rarityService.create(createRequest(existing.name(), existing.sortingOrder())))
+		assertThatThrownBy(() -> rarityService.create(testUsers.adminId(), createRequest(existing.name(), existing.sortingOrder())))
 			.isInstanceOf(RarityNameAlreadyUsedException.class);
 	}
 
@@ -122,8 +134,8 @@ class RarityServiceIT {
 	void findAll_createdInReverseOrder_returnsThemBySortingOrder() {
 		// Arrange: la rarità più rara viene creata per prima, quindi ha l'id più basso
 		int lowerOrder = uniqueSortingOrder();
-		RarityResponse rarer = rarityService.create(createRequest(uniqueName(), lowerOrder + 1));
-		RarityResponse commoner = rarityService.create(createRequest(uniqueName(), lowerOrder));
+		RarityResponse rarer = rarityService.create(testUsers.adminId(), createRequest(uniqueName(), lowerOrder + 1));
+		RarityResponse commoner = rarityService.create(testUsers.adminId(), createRequest(uniqueName(), lowerOrder));
 
 		// Act
 		List<RarityResponse> rarities = rarityService.findAll();
@@ -139,11 +151,11 @@ class RarityServiceIT {
 	@DisplayName("An update changes name and limits, and is saved")
 	void update_existingRarity_changesFields() {
 		// Arrange
-		RarityResponse created = rarityService.create(createRequest(uniqueName(), uniqueSortingOrder()));
+		RarityResponse created = rarityService.create(testUsers.adminId(), createRequest(uniqueName(), uniqueSortingOrder()));
 		String newName = uniqueName();
 
 		// Act
-		RarityResponse response = rarityService.update(created.id(), new RarityUpdateRequest(newName, 1, 4));
+		RarityResponse response = rarityService.update(testUsers.adminId(), created.id(), new RarityUpdateRequest(newName, 1, 4));
 
 		// Assert
 		assertThat(response.name()).isEqualTo(newName);
@@ -158,10 +170,10 @@ class RarityServiceIT {
 	void update_existingRarity_keepsSortingOrder() {
 		// Arrange
 		int sortingOrder = uniqueSortingOrder();
-		RarityResponse created = rarityService.create(createRequest(uniqueName(), sortingOrder));
+		RarityResponse created = rarityService.create(testUsers.adminId(), createRequest(uniqueName(), sortingOrder));
 
 		// Act
-		RarityResponse response = rarityService.update(created.id(), updateRequest(uniqueName()));
+		RarityResponse response = rarityService.update(testUsers.adminId(), created.id(), updateRequest(uniqueName()));
 
 		// Assert
 		assertThat(response.sortingOrder()).isEqualTo(sortingOrder);
@@ -173,10 +185,10 @@ class RarityServiceIT {
 	void update_sameName_keepsTheName() {
 		// Arrange
 		String name = uniqueName();
-		RarityResponse created = rarityService.create(createRequest(name, uniqueSortingOrder()));
+		RarityResponse created = rarityService.create(testUsers.adminId(), createRequest(name, uniqueSortingOrder()));
 
 		// Act
-		RarityResponse response = rarityService.update(created.id(), new RarityUpdateRequest(name, 3, null));
+		RarityResponse response = rarityService.update(testUsers.adminId(), created.id(), new RarityUpdateRequest(name, 3, null));
 
 		// Assert
 		assertThat(response.name()).isEqualTo(name);
@@ -188,11 +200,11 @@ class RarityServiceIT {
 	void update_nameOfAnotherRarity_throwsNameAlreadyUsed() {
 		// Arrange
 		String takenName = uniqueName();
-		rarityService.create(createRequest(takenName, uniqueSortingOrder()));
-		RarityResponse other = rarityService.create(createRequest(uniqueName(), uniqueSortingOrder()));
+		rarityService.create(testUsers.adminId(), createRequest(takenName, uniqueSortingOrder()));
+		RarityResponse other = rarityService.create(testUsers.adminId(), createRequest(uniqueName(), uniqueSortingOrder()));
 
 		// Act + Assert
-		assertThatThrownBy(() -> rarityService.update(other.id(), updateRequest(takenName)))
+		assertThatThrownBy(() -> rarityService.update(testUsers.adminId(), other.id(), updateRequest(takenName)))
 			.isInstanceOf(RarityNameAlreadyUsedException.class);
 	}
 
@@ -200,7 +212,7 @@ class RarityServiceIT {
 	@DisplayName("Updating a rarity that does not exist is rejected")
 	void update_unknownId_throwsNotFound() {
 		// Act + Assert
-		assertThatThrownBy(() -> rarityService.update(Integer.MAX_VALUE, updateRequest(uniqueName())))
+		assertThatThrownBy(() -> rarityService.update(testUsers.adminId(), Integer.MAX_VALUE, updateRequest(uniqueName())))
 			.isInstanceOf(RarityNotFoundException.class);
 	}
 
@@ -209,14 +221,67 @@ class RarityServiceIT {
 	void update_unknownIdAndTakenName_throwsNotFound() {
 		// Arrange
 		String takenName = uniqueName();
-		rarityService.create(createRequest(takenName, uniqueSortingOrder()));
+		rarityService.create(testUsers.adminId(), createRequest(takenName, uniqueSortingOrder()));
 
 		// Act + Assert
-		assertThatThrownBy(() -> rarityService.update(Integer.MAX_VALUE, updateRequest(takenName)))
+		assertThatThrownBy(() -> rarityService.update(testUsers.adminId(), Integer.MAX_VALUE, updateRequest(takenName)))
 			.isInstanceOf(RarityNotFoundException.class);
 	}
 
+	// --- richieste contemporanee (API-73) ---
+
+	@Test
+	@DisplayName("Two creations with the same name at the same time: the second gets 409 for the name, not 500")
+	void create_sameNameConcurrently_throwsNameAlreadyUsed() throws Exception {
+		// Arrange
+		String name = uniqueName();
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> rarityRepository.saveAndFlush(new Rarity(name, 2, null, uniqueSortingOrder())),
+			() -> rarityService.create(testUsers.adminId(), createRequest(name, uniqueSortingOrder())));
+
+		// Assert
+		assertThat(error).isInstanceOf(RarityNameAlreadyUsedException.class);
+	}
+
+	@Test
+	@DisplayName("Two creations with the same order at the same time: the second gets 409 for the order, not 500")
+	void create_sameSortingOrderConcurrently_throwsSortingOrderAlreadyUsed() throws Exception {
+		// Arrange
+		int sortingOrder = uniqueSortingOrder();
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> rarityRepository.saveAndFlush(new Rarity(uniqueName(), 2, null, sortingOrder)),
+			() -> rarityService.create(testUsers.adminId(), createRequest(uniqueName(), sortingOrder)));
+
+		// Assert
+		assertThat(error).isInstanceOf(RaritySortingOrderAlreadyUsedException.class);
+	}
+
+	@Test
+	@DisplayName("A rename to a name taken at the same time gets 409, not 500, and the rarity keeps its name")
+	void update_nameTakenConcurrently_throwsNameAlreadyUsed() throws Exception {
+		// Arrange
+		RarityResponse rarity = rarityService.create(testUsers.adminId(), createRequest(uniqueName(), uniqueSortingOrder()));
+		String name = uniqueName();
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> rarityRepository.saveAndFlush(new Rarity(name, 2, null, uniqueSortingOrder())),
+			() -> rarityService.update(testUsers.adminId(), rarity.id(), updateRequest(name)));
+
+		// Assert
+		assertThat(error).isInstanceOf(RarityNameAlreadyUsedException.class);
+		assertThat(rarityRepository.findById(rarity.id()).orElseThrow().getName()).isEqualTo(rarity.name());
+	}
+
 	// --- supporto ---
+
+	private TestRaces races() {
+		return new TestRaces(transactionManager, jdbcTemplate);
+	}
 
 	private static String uniqueName() {
 		return "Rarity " + uniqueSuffix();
