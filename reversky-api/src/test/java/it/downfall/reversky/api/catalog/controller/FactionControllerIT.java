@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import it.downfall.reversky.api.TestcontainersConfiguration;
 import it.downfall.reversky.api.catalog.dto.FactionRequest;
-import it.downfall.reversky.api.catalog.dto.FactionResponse;
+import it.downfall.reversky.api.catalog.dto.AdminFactionResponse;
 import it.downfall.reversky.api.catalog.service.FactionService;
 import it.downfall.reversky.api.common.mail.EmailSender;
 import it.downfall.reversky.api.support.TestUsers;
@@ -38,6 +38,9 @@ class FactionControllerIT {
 	@Autowired
 	private FactionService factionService;
 
+	@Autowired
+	private TestUsers testUsers;
+
 	// Non serve al test: con la stessa configurazione degli altri ControllerIT, Spring riusa
 	// il contesto già avviato (e il suo container) invece di crearne uno nuovo.
 	@MockitoBean
@@ -47,7 +50,7 @@ class FactionControllerIT {
 	@DisplayName("The list of factions is public: no token needed")
 	void findAll_withoutToken_returnsFactions() throws Exception {
 		// Arrange
-		FactionResponse faction = factionService.create(new FactionRequest("Faction " + uniqueSuffix(), "factions/test.svg", "A test faction"));
+		AdminFactionResponse faction = factionService.create(testUsers.adminId(), new FactionRequest("Faction " + uniqueSuffix(), "factions/test.svg", "A test faction"));
 
 		// Act + Assert
 		mockMvc.perform(get("/api/v1/factions"))

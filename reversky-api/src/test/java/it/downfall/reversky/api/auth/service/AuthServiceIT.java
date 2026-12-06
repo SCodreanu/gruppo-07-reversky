@@ -5,6 +5,7 @@ import static it.downfall.reversky.api.support.TestUsers.uniqueSuffix;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
@@ -25,7 +26,9 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import it.downfall.reversky.api.TestcontainersConfiguration;
 import it.downfall.reversky.api.auth.dto.ForgotPasswordRequest;
@@ -51,6 +54,13 @@ import it.downfall.reversky.api.auth.repository.PasswordResetTokenRepository;
 import it.downfall.reversky.api.auth.repository.RefreshTokenRepository;
 import it.downfall.reversky.api.common.mail.EmailSender;
 import it.downfall.reversky.api.common.security.TokenHasher;
+import it.downfall.reversky.api.inventory.entity.CreditReason;
+import it.downfall.reversky.api.inventory.entity.CreditTransaction;
+import it.downfall.reversky.api.inventory.repository.CreditTransactionRepository;
+import it.downfall.reversky.api.inventory.service.InventoryService;
+import it.downfall.reversky.api.ruleset.exception.NoActiveRuleSetException;
+import it.downfall.reversky.api.ruleset.service.RuleSetService;
+import it.downfall.reversky.api.support.TestRaces;
 import it.downfall.reversky.api.support.TestUsers;
 import it.downfall.reversky.api.user.entity.User;
 import it.downfall.reversky.api.user.exception.UserNotFoundException;
@@ -90,6 +100,21 @@ class AuthServiceIT {
 
 	@Autowired
 	private TestUsers testUsers;
+
+	@Autowired
+	private InventoryService inventoryService;
+
+	@Autowired
+	private CreditTransactionRepository creditTransactionRepository;
+
+	@Autowired
+	private RuleSetService ruleSetService;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
 
 	@MockitoBean
 	private EmailSender emailSender;
@@ -474,6 +499,45 @@ class AuthServiceIT {
 	}
 
 	@Test
+	@DisplayName("Registration creates the inventory with the signup bonus and its SIGNUP row")
+	void register_newUser_createsInventoryWithSignupBonus() {
+		// Arrange
+		String suffix = uniqueSuffix();
+		String email = suffix + "@example.com";
+		int signupBonus = ruleSetService.getActiveRuleSet().getSignupBonus();
+
+		// Act
+		authService.register(new RegisterRequest("user_" + suffix, email, PASSWORD, true, true));
+
+		// Assert
+		Integer userId = userService.findByEmail(email).orElseThrow().getId();
+		assertThat(inventoryService.getCredits(userId)).isEqualTo(signupBonus);
+		assertThat(creditTransactionRepository.findAllByUserIdOrderByIdAsc(userId))
+			.extracting(CreditTransaction::getAmount, CreditTransaction::getReason)
+			.containsExactly(tuple(signupBonus, CreditReason.SIGNUP));
+	}
+
+	@Test
+	@DisplayName("Without an active rule set registration fails and the user is not created")
+	void register_noActiveRuleSet_throwsAndCreatesNoUser() {
+		// Arrange: SQL diretto, il service non ha un'operazione "nessun rule set attivo"
+		Integer activeId = ruleSetService.getActiveRuleSet().getId();
+		String suffix = uniqueSuffix();
+		String email = suffix + "@example.com";
+		RegisterRequest request = new RegisterRequest("user_" + suffix, email, PASSWORD, true, true);
+		jdbcTemplate.update("UPDATE rule_sets SET is_active = false WHERE id = ?", activeId);
+
+		// Act + Assert
+		try {
+			assertThatThrownBy(() -> authService.register(request))
+				.isInstanceOf(NoActiveRuleSetException.class);
+			assertThat(userService.findByEmail(email)).isEmpty();
+		} finally {
+			jdbcTemplate.update("UPDATE rule_sets SET is_active = true WHERE id = ?", activeId);
+		}
+	}
+
+	@Test
 	@DisplayName("A username that is already used is rejected")
 	void register_usernameAlreadyUsed_throwsUsernameAlreadyUsed() {
 		// Arrange
@@ -579,6 +643,43 @@ class AuthServiceIT {
 		// Act + Assert
 		assertThatThrownBy(() -> authService.resendEmailVerification(Integer.MAX_VALUE))
 			.isInstanceOf(UserNotFoundException.class);
+	}
+
+	// --- registrazioni contemporanee (API-73) ---
+
+	@Test
+	@DisplayName("Two registrations with the same username at the same time: the second gets 409, not 500")
+	void register_sameUsernameConcurrently_throwsUsernameAlreadyUsed() throws Exception {
+		// Arrange
+		String username = "user_" + uniqueSuffix();
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> userService.createUser(username, uniqueSuffix() + "@example.com", "hash", Instant.now()),
+			() -> authService.register(new RegisterRequest(username, uniqueSuffix() + "@example.com", PASSWORD, true, true)));
+
+		// Assert
+		assertThat(error).isInstanceOf(UsernameAlreadyUsedException.class);
+	}
+
+	@Test
+	@DisplayName("Two registrations with the same email at the same time: the second gets 409, not 500")
+	void register_sameEmailConcurrently_throwsEmailAlreadyUsed() throws Exception {
+		// Arrange
+		String email = uniqueSuffix() + "@example.com";
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> userService.createUser("user_" + uniqueSuffix(), email, "hash", Instant.now()),
+			() -> authService.register(new RegisterRequest("user_" + uniqueSuffix(), email, PASSWORD, true, true)));
+
+		// Assert
+		assertThat(error).isInstanceOf(EmailAlreadyUsedException.class);
+		verify(emailSender, never()).sendEmailVerification(eq(email), any());
+	}
+
+	private TestRaces races() {
+		return new TestRaces(transactionManager, jdbcTemplate);
 	}
 
 	// Chiede un nuovo link e restituisce il token dell'ultima email inviata all'utente
