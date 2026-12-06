@@ -188,6 +188,7 @@ public class RuleSet {
 		values.put("signupBonus", signupBonus);
 		values.put("winReward", winReward);
 		values.put("drawReward", drawReward);
+		values.put("matchReward", matchReward);
 		return values;
 	}
 }
