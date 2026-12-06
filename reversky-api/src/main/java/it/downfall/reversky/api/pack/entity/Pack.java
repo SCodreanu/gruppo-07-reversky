@@ -188,7 +188,11 @@ public class Pack {
 	}
 
 	/**
-	 * Fotografia dei campi del pacchetto per {@code audit_logs} (API-52): solo i campi base, non slot, bonus e tag.
+	 * Fotografia del pacchetto per {@code audit_logs} (API-52): i campi base, poi slot e bonus dalla rarità più comune
+	 * ({@code {rarityId, quantity}} e {@code {rarityId, probabilityUnits}}) e i nomi dei tag in ordine alfabetico.
+	 * Così anche un PUT che cambia solo slot, bonus o tag scrive la sua riga (deciso il 6 dicembre).
+	 * <p>
+	 * Va chiamato dentro la transazione del service: slot, bonus e tag sono LAZY.
 	 */
 	public Map<String, Object> toAuditValues() {
 		Map<String, Object> values = new LinkedHashMap<>();
@@ -197,6 +201,20 @@ public class Pack {
 		values.put("purchaseLimit", purchaseLimit);
 		values.put("imagePath", imagePath);
 		values.put("active", active);
+		values.put("slots", getSlots().stream()
+			.map(slot -> auditRule(slot.getRarityId(), "quantity", slot.getQuantity()))
+			.toList());
+		values.put("bonuses", getBonuses().stream()
+			.map(bonus -> auditRule(bonus.getRarityId(), "probabilityUnits", bonus.getProbabilityUnits()))
+			.toList());
+		values.put("tags", tags.stream().map(Tag::getName).sorted().toList());
 		return values;
+	}
+
+	private static Map<String, Object> auditRule(Integer rarityId, String valueKey, Integer value) {
+		Map<String, Object> rule = new LinkedHashMap<>();
+		rule.put("rarityId", rarityId);
+		rule.put(valueKey, value);
+		return rule;
 	}
 }
