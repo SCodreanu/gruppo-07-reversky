@@ -299,6 +299,21 @@ Un admin non può disattivare se stesso né abbassarsi il ruolo.
 
 Il motivo sta nella riga `CREDITS_ADJUSTED` di `audit_logs`, con il saldo prima e dopo e l'importo (vedi "Audit").
 
+### Statistiche: comportamento già implementato (API-53, #123)
+
+`GET /admin/stats` (solo ADMIN) restituisce i numeri chiave per il marketing. Le classi stanno in `common/stats/` (`StatsService`, `AdminStatsResponse`, `InvalidStatsPeriodException`); il controller è `admin/controller/AdminStatsController`. Le scelte sono del 30 novembre.
+
+- **Periodo** facoltativo: `from` (incluso) e `to` (escluso), istanti ISO-8601 in UTC, come in `GET /admin/audit-logs`. Con un periodo ogni numero conta solo quello che è nato nel periodo: utenti registrati, pacchetti aperti, partite create. Senza periodo conta tutto. La risposta ripete `from` e `to` (`null` se mancano).
+- **`users`**: solo i giocatori (ruolo `USER`), gli admin non contano. `total` sono i registrati nel periodo; `enabled` e `verified` sono quanti di loro oggi hanno l'account attivo e l'email confermata.
+- **`packOpenings`**: righe di `pack_openings`. `byPack` elenca ogni pacchetto, anche disattivato o mai aperto (con `0`), in ordine di id; `total` è la somma.
+- **`battles`**: solo le partite con un risultato. Una partita la cui simulazione è fallita e aspetta `POST /battles/{id}/retry` non conta finché non finisce. `total`, `friendly` e `ranked`.
+- Tre query di aggregazione (`UserRepository.countByRole`, `PackOpeningRepository.countByPack`, `BattleRepository.countPlayedByMode`) in una transazione di sola lettura.
+
+| Caso | HTTP | `code` |
+|---|---|---|
+| `from` dopo `to` | `400` | `STATS_PERIOD_INVALID` |
+| data che non è un istante ISO-8601 | `400` | |
+
 ## Audit — `audit_logs`
 
 Ogni azione del backoffice salva una riga:
