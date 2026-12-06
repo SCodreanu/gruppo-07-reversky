@@ -109,12 +109,14 @@ class SecurityMatrixIT {
 			pub(HttpMethod.POST, "/auth/refresh"), pub(HttpMethod.POST, "/auth/logout"),
 			pub(HttpMethod.POST, "/auth/password/forgot"), pub(HttpMethod.POST, "/auth/password/reset"),
 			pub(HttpMethod.POST, "/auth/email/verify"), user(HttpMethod.POST, "/auth/email/resend"),
+			pub(HttpMethod.POST, "/auth/google"), pub(HttpMethod.POST, "/auth/google/register"),
 			// Catalogo e regole pubblici
 			pub(HttpMethod.GET, "/cards"), pub(HttpMethod.GET, "/cards/{id}"), pub(HttpMethod.GET, "/factions"),
 			pub(HttpMethod.GET, "/rarities"), pub(HttpMethod.GET, "/rules"), pub(HttpMethod.GET, "/packs"),
 			new Endpoint(HttpMethod.GET, "/images/{file}", Access.PUBLIC, false),
 			// Utente
-			user(HttpMethod.GET, "/users/me"), user(HttpMethod.GET, "/inventory"),
+			user(HttpMethod.GET, "/users/me"), user(HttpMethod.POST, "/users/me/google"),
+			user(HttpMethod.GET, "/inventory"),
 			user(HttpMethod.POST, "/packs/{id}/purchase"), user(HttpMethod.POST, "/inventory/packs/{packId}/open"),
 			user(HttpMethod.GET, "/collection"), user(HttpMethod.GET, "/collection/summary"),
 			user(HttpMethod.GET, "/users/{id}/collection"),
