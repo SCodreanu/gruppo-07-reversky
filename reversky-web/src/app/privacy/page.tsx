@@ -67,7 +67,8 @@ export default function PrivacyPage() {
           Reversky sets <code>reversky_access</code> (normally 15 minutes) and <code>reversky_refresh</code>{" "}
           (up to 30 days) when you sign in. These cookies authenticate requests and let the session renew.
           Signing out clears both cookies. If you choose an avatar, the browser saves that preference until you
-          change it or clear site data.
+          change it or clear site data. The Arena stores pending challenge IDs for this tab, so refreshing the
+          page can still take you to the battle once your opponent accepts.
         </p>
         <p>
           This demo uses browser storage for these functions. It does not use advertising or analytics trackers.
