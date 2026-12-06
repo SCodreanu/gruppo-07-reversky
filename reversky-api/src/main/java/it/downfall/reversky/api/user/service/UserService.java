@@ -116,7 +116,7 @@ public class UserService {
 		Role userRole = roleRepository.findByName(Role.USER)
 			.orElseThrow(() -> new IllegalStateException("Role USER not found: check migration V2"));
 
-		return userRepository.save(new User(userRole, username, normalizeEmail(email), passwordHash, acceptedAt));
+		return userRepository.saveAndFlush(new User(userRole, username, normalizeEmail(email), passwordHash, acceptedAt));
 	}
 
 	/**
@@ -139,7 +139,7 @@ public class UserService {
 		User user = new User(userRole, username, normalizeEmail(email), null, acceptedAt);
 		user.linkGoogle(googleUid);
 		user.markEmailVerified(acceptedAt);
-		return userRepository.save(user);
+		return userRepository.saveAndFlush(user);
 	}
 
 	/**

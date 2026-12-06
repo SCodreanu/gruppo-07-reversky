@@ -46,7 +46,7 @@ Nella **stessa transazione**:
 2. crea il suo `inventories` con i crediti di benvenuto e la riga `SIGNUP` in `credit_transactions` (vedi [crediti](../crediti/crediti.md)): il valore viene dal rule set attivo, e senza un rule set attivo la registrazione fallisce (`404 NO_ACTIVE_RULE_SET`) e l'utente non viene creato;
 3. crea un token di verifica email e invia la mail.
 
-Risposta `201 Created` senza corpo. Campi non validi → `400` con l'elenco dei campi in `errors`. Username o email già usati → `409 Conflict`.
+Risposta `201 Created` senza corpo. Campi non validi → `400` con l'elenco dei campi in `errors`. Username o email già usati → `409 Conflict`, anche con due registrazioni contemporanee: i vincoli `uq_users_username` e `uq_users_email` diventano lo stesso `409` (API-73).
 
 ## Login
 
@@ -116,7 +116,7 @@ L'account si riconosce dall'**uid Firebase** (`users.google_uid`, univoco), non 
 - `username`, `acceptPrivacy`, `acceptTerms`: stesse regole della registrazione; l'email è quella di Google, normalizzata.
 - Nella stessa transazione crea l'utente **senza password**, con `google_uid` collegato ed **email già verificata** (Google l'ha verificata), e il suo inventario con i crediti di benvenuto. Non invia l'email di verifica.
 - Risposta `201 Created` con access token e refresh token: l'utente è già dentro.
-- Google già collegato a un account → `409 AUTH_GOOGLE_ACCOUNT_TAKEN`; username usato → `409 AUTH_USERNAME_TAKEN`; email usata → `409 AUTH_GOOGLE_EMAIL_TAKEN`.
+- Google già collegato a un account → `409 AUTH_GOOGLE_ACCOUNT_TAKEN`; username usato → `409 AUTH_USERNAME_TAKEN`; email usata → `409 AUTH_GOOGLE_EMAIL_TAKEN`. Gli stessi `409` anche con due registrazioni contemporanee (vincoli `uq_users_google_uid`, `uq_users_username`, `uq_users_email`, API-73).
 
 ### Collegare Google a un account esistente
 

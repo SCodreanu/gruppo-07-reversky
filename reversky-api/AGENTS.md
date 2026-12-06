@@ -133,7 +133,7 @@ Inventario e crediti (`inventory/`, API-16 e API-17):
 
 - la registrazione crea l'inventario con i crediti di benvenuto del rule set attivo e la riga `SIGNUP`; `GET /api/v1/users/me` restituisce anche `credits`;
 - `InventoryService` è l'unico che modifica il saldo (`addCredits`, `spendCredits`, `lockInventories` in ordine di `user_id`), sempre con la riga di `credit_transactions`; `GET /api/v1/inventory` con il saldo;
-- `POST /api/v1/admin/users/{id}/credits` per la correzione dal backoffice, con motivo obbligatorio (per ora solo nel log, l'audit arriva con API-52);
+- `POST /api/v1/admin/users/{id}/credits` per la correzione dal backoffice, con motivo obbligatorio, scritto nella riga di audit `CREDITS_ADJUSTED`;
 - `V10__create_missing_inventories.sql` crea l'inventario per gli utenti registrati prima. Dettagli in [docs/crediti](docs/crediti/crediti.md#comportamento-già-implementato-api-16-86-api-17-87).
 
 Catalogo (`catalog/`):
@@ -146,11 +146,11 @@ Catalogo (`catalog/`):
 - fazioni delle carte (task #81): `PUT /admin/cards` riceve `factionId` (obbligatoria per Creature, Terreni e Oggetti, vietata per Spell e Hidden) e `secondaryFactionId` (facoltativa, diversa dalla prima, solo per le creature: `V14` e API-71); una fazione inesistente è `422 CARD_FACTION_INVALID`. Le carte restituiscono `faction` e `secondaryFaction` come `{ id, name }`, e `GET /cards` e `GET /admin/cards` hanno il filtro `factionId` (prima o seconda fazione).
 - tag delle carte (API-12): `PUT /api/v1/admin/cards/{id}/tags` sostituisce i tag propri della carta (non si copiano alle varianti; tag inesistente `422 CARD_TAG_INVALID`); `tags` solo in `GET /cards/{id}` e in `/admin/cards`; filtro `tag` (nome esatto, propri o di una delle fazioni, Spell e Hidden solo propri) su `GET /cards`, `GET /admin/cards`, `GET /collection` e `GET /users/{id}/collection`.
 - tag (API-07): `GET/POST /api/v1/admin/tags` e `PUT /api/v1/admin/tags/{id}` (`admin/controller/AdminTagController`, `catalog/service/TagService`), in ordine di nome; il nome si controlla così com'è (`^[A-Z0-9_]+$`, al massimo 100 caratteri, altrimenti `400`) ed è univoco (`409 TAG_NAME_TAKEN`). I collegamenti a carte, fazioni e pacchetti non ci sono ancora (API-12, API-13, API-21). Dettagli in [docs/backoffice](docs/backoffice/backoffice.md#tag-comportamento-già-implementato-api-07-77).
-- bonus di fazione: `GET/PUT /api/v1/admin/faction-bonuses` (`admin/controller/AdminFactionBonusController`, `catalog/service/FactionBonusService`): il `PUT` sostituisce tutta la matrice in una transazione, con due `PUT` contemporanei messi in fila. Senza audit. La matrice corrente compare anche in `GET /rules`. Dettagli ed errori in [docs/backoffice](docs/backoffice/backoffice.md#bonus-di-fazione-comportamento-già-implementato).
+- bonus di fazione: `GET/PUT /api/v1/admin/faction-bonuses` (`admin/controller/AdminFactionBonusController`, `catalog/service/FactionBonusService`): il `PUT` sostituisce tutta la matrice in una transazione, con due `PUT` contemporanei messi in fila. Una riga di audit per ogni coppia aggiunta, cambiata o tolta. La matrice corrente compare anche in `GET /rules`. Dettagli ed errori in [docs/backoffice](docs/backoffice/backoffice.md#bonus-di-fazione-comportamento-già-implementato).
 
 Regole di gioco (`ruleset/`):
 
-- `GET /api/v1/rules` pubblico (rule set attivo, con la matrice corrente dei bonus di fazione) e `GET/POST /api/v1/admin/rule-sets`, `PUT /api/v1/admin/rule-sets/{id}`, `POST /api/v1/admin/rule-sets/{id}/activate` (`admin/controller/AdminRuleSetController`). Una versione già usata da una partita non si modifica; l'attivazione disattiva la precedente nella stessa transazione. Senza audit e con `created_by_id` nullo. Il rule set `1.0` attivo, le sei rarità e le quattro fazioni (id 1–4 come nell'engine) sono inseriti da `V9__insert_reference_data.sql` (#85); la matrice dei bonus di fazione è vuota finché i DSG non decidono D-04.
+- `GET /api/v1/rules` pubblico (rule set attivo, con la matrice corrente dei bonus di fazione) e `GET/POST /api/v1/admin/rule-sets`, `PUT /api/v1/admin/rule-sets/{id}`, `POST /api/v1/admin/rule-sets/{id}/activate` (`admin/controller/AdminRuleSetController`). Una versione già usata da una partita non si modifica; l'attivazione disattiva la precedente nella stessa transazione. `created_by_id` è l'admin che l'ha creato. Il rule set `1.0` attivo, le sei rarità e le quattro fazioni (id 1–4 come nell'engine) sono inseriti da `V9__insert_reference_data.sql` (#85); la matrice dei bonus di fazione è vuota finché i DSG non decidono D-04.
 
 Amicizie (`friendship/`):
 
@@ -170,7 +170,7 @@ Sfide amichevoli (`battle/`, API-35, 37–44):
 
 Audit del backoffice (`common/audit/`, API-51):
 
-- `AuditService.record(adminId, AuditAction, entityId, oldValues, newValues)` scrive in `audit_logs` dentro la transazione dell'azione (`Propagation.MANDATORY`); l'enum `AuditAction` porta la tabella di ogni azione; una chiave con `password`, `hash` o `token` fa fallire l'azione; le righe non cambiano (`@Immutable`, repository senza update né delete). `GET /api/v1/admin/audit-logs` (`AdminAuditLogController`) con i filtri `adminId`, `entityType`, `entityId`, `from`, `to`, dalla riga più recente. Le azioni del backoffice lo chiamano con API-52. Dettagli in [docs/backoffice](docs/backoffice/backoffice.md#audit-comportamento-già-implementato-api-51-121).
+- `AuditService.record(adminId, AuditAction, entityId, oldValues, newValues)` scrive in `audit_logs` dentro la transazione dell'azione (`Propagation.MANDATORY`); l'enum `AuditAction` porta la tabella di ogni azione; una chiave con `password`, `hash` o `token` fa fallire l'azione; le righe non cambiano (`@Immutable`, repository senza update né delete). `GET /api/v1/admin/audit-logs` (`AdminAuditLogController`) con i filtri `adminId`, `entityType`, `entityId`, `from`, `to`, dalla riga più recente. Le 25 azioni di scrittura del backoffice lo chiamano dal loro service con la fotografia `toAuditValues()` prima e dopo, e non scrivono niente se non cambia niente (API-52). Dettagli in [docs/backoffice](docs/backoffice/backoffice.md#audit-comportamento-già-implementato-api-51-121) e [audit delle azioni](docs/backoffice/backoffice.md#audit-delle-azioni-api-52-122).
 
 Statistiche del backoffice (`common/stats/`, API-53):
 
