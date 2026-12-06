@@ -65,6 +65,7 @@ export function CardArt({
     <>
       <Image
         alt={card.name}
+        data-card-art=""
         className={`${styles.art} ${status === "loaded" ? styles.artLoaded : ""}`}
         fill
         onError={() => {
@@ -85,7 +86,7 @@ export function CardArt({
       />
       {status === "loaded" && atk !== null && def !== null && (
         // Decorative: the text face under the art keeps ATK and DEF for screen readers
-        <span className={styles.orbLayer} aria-hidden="true">
+        <span className={styles.orbLayer} data-card-orbs="" aria-hidden="true">
           <span className={`${styles.orb} ${statClass(atk, card.atk)}`} style={orbStyle(orbs[0])}>{atk}</span>
           <span className={`${styles.orb} ${statClass(def, card.def)}`} style={orbStyle(orbs[1])}>{def}</span>
         </span>
