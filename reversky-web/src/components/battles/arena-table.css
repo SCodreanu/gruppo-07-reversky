@@ -424,3 +424,62 @@
   .arena-phone > svg { animation: none; transform: rotate(90deg); }
   .arena-spell[data-occupied="true"] .arena-face { animation: none; }
 }
+
+/* Replay scrubber: a native range input, so keyboard and touch work for free. */
+.hud-scrub {
+  appearance: none;
+  height: 24px;
+  margin: 0;
+  overflow: visible;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.hud-scrub::-webkit-slider-runnable-track { height: 2px; background: var(--line-strong); border-radius: var(--control-radius); }
+.hud-scrub::-moz-range-track { height: 2px; background: var(--line-strong); border-radius: var(--control-radius); }
+.hud-scrub::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -6px; border: 1px solid var(--bronze); border-radius: 50%; background: var(--bone); }
+.hud-scrub::-moz-range-thumb { width: 12px; height: 12px; border: 1px solid var(--bronze); border-radius: 50%; background: var(--bone); }
+.hud-scrub:focus-visible { outline: 2px solid var(--bone); outline-offset: 4px; }
+
+/* Log: each heading jumps to that moment. */
+.hud-log-jump { all: unset; box-sizing: border-box; cursor: pointer; color: inherit; font: inherit; }
+.hud-log-jump:hover { color: var(--bronze); }
+.hud-log-jump:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
+.hud-log-empty { margin: 0; padding: 16px; color: var(--ash); }
+
+/* End of battle: a real modal, so the table underneath cannot be used. */
+.arena-end {
+  width: min(360px, calc(100vw - 32px));
+  padding: 32px 24px 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--dialog-radius);
+  background: var(--night);
+  color: var(--bone);
+  text-align: center;
+}
+.arena-end[open] { display: grid; justify-items: center; gap: 16px; }
+.arena-end::backdrop { background: color-mix(in srgb, var(--night) 72%, transparent); }
+.arena-end p, .arena-end h2 { margin: 0; }
+.arena-end p { color: var(--bronze); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.arena-end h2 { font: 400 36px/1.1 var(--font-display); }
+.hud-end-review { color: var(--bone-muted); text-decoration: underline; text-underline-offset: 4px; }
+.arena-result {
+  top: calc(var(--nav-edge, 56px) + 12px); translate: -50% 0;
+  display: flex; align-items: center; gap: 16px; width: auto; padding: 8px 16px;
+}
+.arena-result span { font: 400 20px/1 var(--font-display); }
+.arena-result a { color: var(--bronze); font-size: 14px; }
+
+/* Player badges: larger, with a clear life bar, away from the corner. */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .hud-rival { top: calc(var(--nav-edge) + 32px); left: calc(var(--page-gutter) + 16px); }
+  .hud-self { right: calc(var(--page-gutter) + 16px); bottom: calc(var(--page-gutter) + 16px); }
+  .hud-avatar .arena-avatar { width: 72px; height: 72px; }
+  .hud-player { gap: 16px; }
+  .hud-player-name { font-size: 20px; line-height: 28px; }
+  .hud-player-data { min-inline-size: 20ch; }
+  .hud-life { font-size: 14px; line-height: 20px; gap: 6px; }
+  .hud-life meter { height: 8px; }
+  .hud-life meter::-webkit-meter-optimum-value, .hud-life meter::-webkit-meter-suboptimum-value, .hud-life meter::-webkit-meter-even-less-good-value { background: var(--red-bright); transition: inline-size 400ms ease; }
+  .hud-life meter::-moz-meter-bar { background: var(--red-bright); }
+}
