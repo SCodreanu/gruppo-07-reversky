@@ -4,8 +4,6 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,6 +17,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import it.downfall.reversky.api.pack.dto.AdminPackResponse;
 import it.downfall.reversky.api.pack.dto.PackRequest;
 import it.downfall.reversky.api.pack.service.PackAdminService;
@@ -27,10 +26,6 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Gestione dei pacchetti dal backoffice (docs/backoffice, "Pacchetti").
- * <p>
- * Solo ADMIN: lo garantisce SecurityConfig con la regola su /api/v1/admin/**.
- * Ogni endpoint di scrittura ricava l'id dell'admin dal token e lo passa al service, che scrive la riga in
- * {@code audit_logs} (API-52).
  */
 @Tag(name = "Admin: packs", description = "Backoffice management of the packs")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
@@ -60,8 +55,8 @@ public class AdminPackController {
 	@ApiResponse(responseCode = "409", description = "Name already used by another pack")
 	@ApiResponse(responseCode = "422", description = "Unknown rarity, or a bonus not rarer than every base slot")
 	@PostMapping
-	public ResponseEntity<AdminPackResponse> create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PackRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(packAdminService.create(adminId(jwt), request));
+	public ResponseEntity<AdminPackResponse> create(@CurrentUserId Integer adminId, @Valid @RequestBody PackRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(packAdminService.create(adminId, request));
 	}
 
 	@Operation(summary = "Update a pack", description = "Replaces every field, slots and bonuses included. An active pack "
@@ -75,8 +70,8 @@ public class AdminPackController {
 	@ApiResponse(responseCode = "422", description = "Unknown rarity, bonus not rarer than every slot, or an active pack "
 		+ "that could no longer be filled")
 	@PutMapping("/{id}")
-	public ResponseEntity<AdminPackResponse> update(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id, @Valid @RequestBody PackRequest request) {
-		return ResponseEntity.ok(packAdminService.update(adminId(jwt), id, request));
+	public ResponseEntity<AdminPackResponse> update(@CurrentUserId Integer adminId, @PathVariable Integer id, @Valid @RequestBody PackRequest request) {
+		return ResponseEntity.ok(packAdminService.update(adminId, id, request));
 	}
 
 	@Operation(summary = "Activate a pack", description = "Puts the pack on sale, if every base slot can find a card.")
@@ -86,8 +81,8 @@ public class AdminPackController {
 	@ApiResponse(responseCode = "404", description = "Pack not found")
 	@ApiResponse(responseCode = "422", description = "A base slot could not find any card, not even with the fallback")
 	@PostMapping("/{id}/activate")
-	public ResponseEntity<AdminPackResponse> activate(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
-		return ResponseEntity.ok(packAdminService.activate(adminId(jwt), id));
+	public ResponseEntity<AdminPackResponse> activate(@CurrentUserId Integer adminId, @PathVariable Integer id) {
+		return ResponseEntity.ok(packAdminService.activate(adminId, id));
 	}
 
 	@Operation(summary = "Deactivate a pack", description = "Removes the pack from the shop. Packs already bought can "
@@ -97,11 +92,7 @@ public class AdminPackController {
 	@ApiResponse(responseCode = "403", description = "Not an admin")
 	@ApiResponse(responseCode = "404", description = "Pack not found")
 	@PostMapping("/{id}/deactivate")
-	public ResponseEntity<AdminPackResponse> deactivate(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
-		return ResponseEntity.ok(packAdminService.deactivate(adminId(jwt), id));
-	}
-
-	private static Integer adminId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
+	public ResponseEntity<AdminPackResponse> deactivate(@CurrentUserId Integer adminId, @PathVariable Integer id) {
+		return ResponseEntity.ok(packAdminService.deactivate(adminId, id));
 	}
 }

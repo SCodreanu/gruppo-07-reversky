@@ -1,8 +1,6 @@
 package it.downfall.reversky.api.battle.controller;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.battle.dto.RankingResponse;
 import it.downfall.reversky.api.battle.service.RankingService;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -33,8 +32,7 @@ public class RankingController {
 	@ApiResponse(responseCode = "200", description = "Rating returned")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping("/me")
-	public ResponseEntity<RankingResponse> getMine(@AuthenticationPrincipal Jwt jwt) {
-		Integer userId = Integer.valueOf(jwt.getSubject());
+	public ResponseEntity<RankingResponse> getMine(@CurrentUserId Integer userId) {
 		return ResponseEntity.ok(rankingService.getMine(userId));
 	}
 }

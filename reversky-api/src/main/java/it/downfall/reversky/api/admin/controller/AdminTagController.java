@@ -4,8 +4,6 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,14 +20,12 @@ import it.downfall.reversky.api.catalog.dto.TagRequest;
 import it.downfall.reversky.api.catalog.dto.TagResponse;
 import it.downfall.reversky.api.catalog.service.TagService;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
  * Tag del catalogo dal backoffice (docs/backoffice, API-07): solo ADMIN.
- * <p>
- * Ogni endpoint di scrittura ricava l'id dell'admin dal token e lo passa al service, che scrive la riga in
- * {@code audit_logs} (API-52).
  */
 @Tag(name = "Admin: tags", description = "Backoffice management of the tags used by the pack filters")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
@@ -57,8 +53,8 @@ public class AdminTagController {
 	@ApiResponse(responseCode = "403", description = "Not an admin")
 	@ApiResponse(responseCode = "409", description = "Name already used by another tag (TAG_NAME_TAKEN)")
 	@PostMapping
-	public ResponseEntity<TagResponse> create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TagRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(tagService.create(adminId(jwt), request));
+	public ResponseEntity<TagResponse> create(@CurrentUserId Integer adminId, @Valid @RequestBody TagRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(tagService.create(adminId, request));
 	}
 
 	@Operation(summary = "Rename a tag", description = "Cards, factions and packs with the tag keep it. The name must "
@@ -70,11 +66,7 @@ public class AdminTagController {
 	@ApiResponse(responseCode = "404", description = "Tag not found")
 	@ApiResponse(responseCode = "409", description = "Name already used by another tag (TAG_NAME_TAKEN)")
 	@PutMapping("/{id}")
-	public ResponseEntity<TagResponse> update(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id, @Valid @RequestBody TagRequest request) {
-		return ResponseEntity.ok(tagService.update(adminId(jwt), id, request));
-	}
-
-	private static Integer adminId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
+	public ResponseEntity<TagResponse> update(@CurrentUserId Integer adminId, @PathVariable Integer id, @Valid @RequestBody TagRequest request) {
+		return ResponseEntity.ok(tagService.update(adminId, id, request));
 	}
 }

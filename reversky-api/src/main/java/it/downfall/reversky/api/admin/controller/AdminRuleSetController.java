@@ -4,8 +4,6 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,6 +17,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import it.downfall.reversky.api.ruleset.dto.RuleSetRequest;
 import it.downfall.reversky.api.ruleset.dto.RuleSetResponse;
 import it.downfall.reversky.api.ruleset.dto.RuleSetSummaryResponse;
@@ -28,10 +27,6 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Regole di gioco dal backoffice (docs/backoffice, "Regole di gioco — rule_sets").
- * <p>
- * Solo ADMIN: lo garantisce SecurityConfig con la regola su /api/v1/admin/**.
- * Ogni endpoint di scrittura ricava l'id dell'admin dal token e lo passa al service, che scrive la riga in
- * {@code audit_logs} (API-52). La creazione registra anche l'admin in {@code created_by_id}.
  */
 @Tag(name = "Admin: rule sets", description = "Backoffice management of the game rule sets")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
@@ -62,8 +57,8 @@ public class AdminRuleSetController {
 	@ApiResponse(responseCode = "409", description = "Version already used")
 	@ApiResponse(responseCode = "422", description = "Deck parts do not match deckSize")
 	@PostMapping
-	public ResponseEntity<RuleSetResponse> create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody RuleSetRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(ruleSetService.create(adminId(jwt), request));
+	public ResponseEntity<RuleSetResponse> create(@CurrentUserId Integer adminId, @Valid @RequestBody RuleSetRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(ruleSetService.create(adminId, request));
 	}
 
 	@Operation(summary = "Update a rule set version",
@@ -76,8 +71,8 @@ public class AdminRuleSetController {
 	@ApiResponse(responseCode = "409", description = "Rule set already used by a battle, or version already used")
 	@ApiResponse(responseCode = "422", description = "Deck parts do not match deckSize")
 	@PutMapping("/{id}")
-	public ResponseEntity<RuleSetResponse> update(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id, @Valid @RequestBody RuleSetRequest request) {
-		return ResponseEntity.ok(ruleSetService.update(adminId(jwt), id, request));
+	public ResponseEntity<RuleSetResponse> update(@CurrentUserId Integer adminId, @PathVariable Integer id, @Valid @RequestBody RuleSetRequest request) {
+		return ResponseEntity.ok(ruleSetService.update(adminId, id, request));
 	}
 
 	@Operation(summary = "Activate a rule set",
@@ -89,11 +84,7 @@ public class AdminRuleSetController {
 	@ApiResponse(responseCode = "404", description = "Rule set not found")
 	@ApiResponse(responseCode = "409", description = "Another rule set was activated at the same time")
 	@PostMapping("/{id}/activate")
-	public ResponseEntity<RuleSetResponse> activate(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
-		return ResponseEntity.ok(ruleSetService.activate(adminId(jwt), id));
-	}
-
-	private static Integer adminId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
+	public ResponseEntity<RuleSetResponse> activate(@CurrentUserId Integer adminId, @PathVariable Integer id) {
+		return ResponseEntity.ok(ruleSetService.activate(adminId, id));
 	}
 }
