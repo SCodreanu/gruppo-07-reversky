@@ -107,7 +107,7 @@ Controller  →  Service  →  Repository  →  Database
 - DTO come **`record`** Java.
 - Non restituire mai `null` per una lista: restituisci una lista vuota.
 - Per "potrebbe non esserci" usa `Optional` nei repository, poi nel service trasformalo in eccezione.
-- Niente "numeri magici": i valori del regolamento stanno nel database (rule set attivo, rarità, `faction_bonus`) e si modificano dal backoffice; in `application.properties` solo la configurazione tecnica.
+- Niente "numeri magici": i valori del regolamento stanno nel database (rule set attivo, rarità, `faction_bonuses`) e si modificano dal backoffice; in `application.properties` solo la configurazione tecnica.
 
 ```java
 // SÌ
@@ -153,7 +153,7 @@ public record CreateDeckRequest(
 - Relazioni `@ManyToOne(fetch = FetchType.LAZY)` di default.
 - Enum PostgreSQL: `@Enumerated(EnumType.STRING)` + `@JdbcTypeCode(SqlTypes.NAMED_ENUM)`.
 - Colonne `jsonb`: `@JdbcTypeCode(SqlTypes.JSON)`.
-- Date `timestamp` in `LocalDateTime`, sempre in UTC.
+- Date `timestamptz` in `Instant`, sempre in UTC.
 - Le tabelle vengono create **solo da Flyway**: `spring.jpa.hibernate.ddl-auto=validate`.
 
 Esempi completi in [docs/database](docs/database/database.md).
@@ -269,7 +269,7 @@ Vedi [docs/test](docs/test/test.md). In breve:
 
 ## 13. Git e GitHub Projects
 
-- Branch: `feature/<n-issue>-descrizione-breve`, `fix/<n-issue>-descrizione`. Es: `feature/42-validazione-mazzi`.
+- Branch: `feature/<n-issue>-descrizione-breve`, `fix/<n-issue>-descrizione`. Es: `feature/42-validazione-mazzi`. Si creano da `backend`, l'unico branch di API ed engine (dal 6 dicembre), e la PR va verso `backend`.
 - Commit in italiano, formato *Conventional Commits*: `tipo(ambito): descrizione`.
   - tipi: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
   - es: `fix(trade): impedita accettazione di scambi già chiusi`.

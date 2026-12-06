@@ -49,7 +49,7 @@ Tutti i documenti del gruppo (presi dal Drive) sono nella cartella [`docs/`](doc
 | [`docs/assets/fazioni`](<docs/assets/fazioni>) | simboli delle quattro fazioni (Theory of the Wound, of the Invitation, of the Archive, of the Dream) |
 | [`docs/assets/carte`](<docs/assets/carte>) | esempi di carte, una per rarità, più una carta speciale |
 
-Esempi di carte:
+Esempi di carte (illustrazioni precedenti al catalogo di 120 carte: nel catalogo Kitsune è Legendary, mentre Ashen Kitsune e The Last Gift non ci sono):
 
 | Rarità | Carta |
 |---|---|
@@ -65,11 +65,12 @@ Esempi di carte:
 
 ## Come avviare il backend
 
-Il backend è composto da tre servizi, avviati insieme con Docker Compose:
+Il backend è composto da quattro servizi, avviati insieme con Docker Compose:
 
 | Servizio | Cosa fa | Indirizzo |
 |---|---|---|
 | `db` | database PostgreSQL 18 | `localhost:5432` |
+| `mailpit` | finto server email: cattura le email dell'API senza spedirle | `http://localhost:8025` |
 | `engine` | motore di gioco (`reversky-engine`) | solo interno, `http://engine:8081` |
 | `api` | backend REST (`reversky-api`) | `http://localhost:8080` |
 
@@ -96,13 +97,14 @@ Senza file `.env` vengono usati i valori di sviluppo di `.env.example`. Il file 
 
 ### Script per Windows
 
-Nella cartella [`scripts/`](scripts) ci sono tre script da lanciare con doppio clic o dal terminale (funzionano da qualsiasi cartella):
+Nella cartella [`scripts/`](scripts) ci sono tre script da lanciare con doppio clic o dal terminale, più uno di prova da PowerShell (funzionano da qualsiasi cartella):
 
 | Script | Cosa avvia | Serve Docker |
 |---|---|---|
 | [`start-backend.bat`](scripts/start-backend.bat) | tutto il backend con Docker Compose (database, engine, API); aggiungi `-d` per avviarlo in background | sì |
 | [`start-api.bat`](scripts/start-api.bat) | solo l'API con Gradle, su `http://localhost:8080` (il database parte da solo) | sì |
 | [`start-engine.bat`](scripts/start-engine.bat) | solo l'engine con Gradle, su `http://localhost:8081` | no |
+| [`prova-sfida.ps1`](scripts/prova-sfida.ps1) | non avvia niente: prova lo stack di Docker Compose già acceso con il profilo `dev` (sfida con carte speciali, engine spento e retry, scambio); da PowerShell con `powershell -ExecutionPolicy Bypass -File scripts\prova-sfida.ps1`, dettagli in [sfide](reversky-api/docs/sfide/sfide.md#prova-sullo-stack-completo) | sì |
 
 Per sviluppare dall'IDE di solito si usano `start-engine.bat` e `start-api.bat` insieme, in due terminali. Non avviare `start-backend.bat` nello stesso momento: userebbe le stesse porte.
 
@@ -116,6 +118,18 @@ Per sviluppare dall'IDE di solito si usano `start-engine.bat` e `start-api.bat` 
 | `docker compose down` | ferma tutto (i dati del database restano) |
 | `docker compose down -v` | ferma tutto e **cancella il database** |
 | `docker compose up --build api` | ricompila e riavvia solo l'API dopo una modifica |
+
+### Provare l'API con Swagger
+
+Con l'API avviata, la documentazione interattiva è su `http://localhost:8080/swagger-ui.html`. Per gli endpoint protetti:
+
+1. chiama `POST /api/v1/auth/login` e copia `accessToken` dalla risposta;
+2. premi **Authorize** in alto e incolla solo il token (senza `Bearer `);
+3. gli endpoint con il lucchetto ora ricevono il token.
+
+### Email in sviluppo
+
+Le email dell'API (verifica dell'indirizzo, reset della password) non partono davvero: le riceve **Mailpit**, e si leggono su `http://localhost:8025`. I link nelle email puntano al frontend (`http://localhost:3000/verify-email?token=...` e `/reset-password?token=...`); senza frontend avviato, copia il `token` dal link e usalo in Swagger con `POST /api/v1/auth/email/verify` o `POST /api/v1/auth/password/reset`.
 
 ### Collegarsi al database
 
@@ -144,7 +158,7 @@ cd reversky-api
 ./gradlew bootRun
 ```
 
-L'API avvia da sola un PostgreSQL in Docker usando `reversky-api/compose.yaml`, quindi Docker Desktop deve essere acceso. Se è già in esecuzione il compose principale, fermalo prima (`docker compose down`) per non avere due database.
+L'API avvia da sola PostgreSQL e Mailpit in Docker usando `reversky-api/compose.yaml`, quindi Docker Desktop deve essere acceso. Se è già in esecuzione il compose principale, fermalo prima (`docker compose down`) per non avere due database e due Mailpit sulle stesse porte.
 
 ### Test
 

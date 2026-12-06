@@ -1,0 +1,121 @@
+configurazione,id,nome,tipo,fazione,rarita,gruppo,partite_nel_mazzo,punteggio_nel_mazzo_pct,partite_giocata,punteggio_giocata_pct,media_gruppo_pct,scarto_pp,attivazioni_per_partita_giocata,controllo
+pv30-approvato,1,Squonk,CREATURE,Invitation,Common,Common,13645,50.86,12774,50.65,49.53,1.13,2.16,OK
+pv30-approvato,2,Will of the Wisp,CREATURE,Invitation,Common,Common,13775,50.64,12896,50.47,49.53,0.94,2.02,OK
+pv30-approvato,3,Ash Raven,CREATURE,Invitation,Common,Common,13752,50.76,12814,50.75,49.53,1.22,1.98,OK
+pv30-approvato,4,Shadowless Hound,CREATURE,Invitation,Common,Common,13738,50.58,12930,50.63,49.53,1.11,2.06,OK
+pv30-approvato,5,Limping Scarecrow,CREATURE,Invitation,Common,Common,13802,50.49,12969,50.45,49.53,0.92,2.14,OK
+pv30-approvato,6,The Coal Crawler,CREATURE,Invitation,Common,Common,13706,50.63,12847,50.49,49.53,0.97,2.08,OK
+pv30-approvato,7,Mine Moths,CREATURE,Invitation,Common,Common,13799,51.06,12910,51.12,49.53,1.59,2.16,OK
+pv30-approvato,8,Wampus Cat,CREATURE,Invitation,Uncommon,Uncommon,13713,50.74,12868,50.81,49.76,1.05,3.35,OK
+pv30-approvato,9,Hidebehind,CREATURE,Invitation,Uncommon,Uncommon,13674,50.88,12721,51.20,49.76,1.44,3.63,OK
+pv30-approvato,10,The Silent Shepherd,CREATURE,Invitation,Uncommon,Uncommon,13913,51.85,13005,51.85,49.76,2.08,3.24,OK
+pv30-approvato,11,White Stag,CREATURE,Invitation,Uncommon,Uncommon,13547,51.41,12626,51.31,49.76,1.55,3.26,OK
+pv30-approvato,12,The Nameless Caller,CREATURE,Invitation,Uncommon,Uncommon,13776,51.52,12919,51.50,49.76,1.74,3.20,OK
+pv30-approvato,13,The Footprint Collector,CREATURE,Invitation,Uncommon,Uncommon,13717,51.60,12860,51.43,49.76,1.67,3.34,OK
+pv30-approvato,14,Spearfinger,CREATURE,Invitation,Rare,Rare,10965,50.88,10014,50.98,49.73,1.26,3.23,OK
+pv30-approvato,15,Bell Witch,CREATURE,Invitation,Rare,Rare,10881,50.60,9956,50.29,49.73,0.56,3.73,OK
+pv30-approvato,16,The Preacher Beneath the Rain,CREATURE,Invitation,Rare,Rare,10954,50.98,10054,50.99,49.73,1.26,2.87,OK
+pv30-approvato,17,The Bloodless Hound,CREATURE,Invitation,Rare,Rare,11020,50.99,10016,51.05,49.73,1.33,3.38,OK
+pv30-approvato,18,Mothman,CREATURE,Invitation,Mythic,Mythic,11360,50.41,10140,50.02,49.66,0.36,2.69,OK
+pv30-approvato,19,Bigfoot,CREATURE,Invitation,Mythic,Mythic,11421,50.17,10237,50.08,49.66,0.42,3.12,OK
+pv30-approvato,20,The Thorned Matriarch,CREATURE,Invitation,Mythic,Mythic,11403,52.17,10273,52.28,49.66,2.62,2.88,OK
+pv30-approvato,21,Wendigo,CREATURE,Invitation,Legendary,Legendary,13526,51.73,12097,51.89,50.36,1.53,2.84,OK
+pv30-approvato,22,The Queen of Lost Paths,CREATURE,Invitation,Legendary,Legendary,13412,50.34,12011,50.08,50.36,-0.28,2.36,OK
+pv30-approvato,23,SCP-131 Eye Pods,CREATURE,Archive,Common,Common,13310,50.67,12822,50.51,49.53,0.98,1.78,OK
+pv30-approvato,24,SCP-999 Tickle Monster,CREATURE,Archive,Common,Common,13230,50.24,12698,50.13,49.53,0.60,1.74,OK
+pv30-approvato,25,SCP-1762 Here Be Dragons,CREATURE,Archive,Common,Common,13284,48.88,12712,48.68,49.53,-0.85,1.70,OK
+pv30-approvato,26,Archive Doll,CREATURE,Archive,Common,Common,13188,49.67,12683,49.30,49.53,-0.23,1.71,OK
+pv30-approvato,27,Eternal Cup,CREATURE,Archive,Common,Common,13157,49.98,12638,49.76,49.53,0.23,1.73,OK
+pv30-approvato,28,Nobody's Stamp,CREATURE,Archive,Common,Common,13196,47.55,12578,47.08,49.53,-2.45,1.57,OK
+pv30-approvato,29,The Red File Moth,CREATURE,Archive,Common,Common,13276,50.18,12791,49.86,49.53,0.33,1.77,OK
+pv30-approvato,30,SCP-173 The Sculpture,CREATURE,Archive,Uncommon,Uncommon,13292,49.19,12628,48.84,49.76,-0.93,2.90,OK
+pv30-approvato,31,SCP-096 Shy Guy,CREATURE,Archive,Uncommon,Uncommon,13224,49.86,12615,49.63,49.76,-0.13,2.90,OK
+pv30-approvato,32,SCP-049 Plague Doctor,CREATURE,Archive,Uncommon,Uncommon,13206,50.52,12659,50.38,49.76,0.61,2.92,OK
+pv30-approvato,33,The Name Collector,CREATURE,Archive,Uncommon,Uncommon,13136,50.36,12623,50.34,49.76,0.58,2.93,OK
+pv30-approvato,34,SCP-053 The Young Girl,CREATURE,Archive,Uncommon,Uncommon,13266,49.81,12686,49.41,49.76,-0.35,2.95,OK
+pv30-approvato,35,SCP-2006 Too Spooky,CREATURE,Archive,Uncommon,Uncommon,13204,49.99,12628,49.70,49.76,-0.07,2.13,OK
+pv30-approvato,36,The Index Maw,CREATURE,Archive,Uncommon,Uncommon,13132,48.62,12508,48.21,49.76,-1.55,2.82,OK
+pv30-approvato,37,SCP-106 Old Man,CREATURE,Archive,Rare,Rare,10907,50.87,10331,50.70,49.73,0.97,2.70,OK
+pv30-approvato,38,SCP-682 Reptile,CREATURE,Archive,Rare,Rare,10796,49.66,10166,49.51,49.73,-0.21,2.94,OK
+pv30-approvato,39,SCP-2521 The Unspoken,CREATURE,Archive,Rare,Rare,10690,49.88,10120,49.45,49.73,-0.28,2.69,OK
+pv30-approvato,40,The Drowned Memory,CREATURE,Archive,Rare,Rare,10747,49.70,10186,49.40,49.73,-0.33,2.54,OK
+pv30-approvato,41,SCP-2317 Woodland Door,CREATURE,Archive,Mythic,Mythic,11180,49.17,10304,48.74,49.66,-0.92,1.98,OK
+pv30-approvato,42,SCP-3000 Anantashesha,CREATURE,Archive,Mythic,Mythic,11254,50.18,10458,49.82,49.66,0.16,2.71,OK
+pv30-approvato,43,The Null Witness,CREATURE,Archive,Mythic,Mythic,11190,52.01,10432,51.86,49.66,2.20,2.20,OK
+pv30-approvato,44,SCP-001 Daybreak,CREATURE,Archive,Legendary,Legendary,13040,52.36,12122,51.98,50.36,1.62,3.82,OK
+pv30-approvato,45,SCP-3999 Epicenter,CREATURE,Archive,Legendary,Legendary,13017,51.73,12075,51.81,50.36,1.45,3.40,OK
+pv30-approvato,46,Dullers,CREATURE,Wound,Common,Common,13639,50.26,12984,49.66,49.53,0.13,2.10,OK
+pv30-approvato,47,Crawlers,CREATURE,Wound,Common,Common,13778,50.12,13110,49.55,49.53,0.02,2.10,OK
+pv30-approvato,48,Faceling,CREATURE,Wound,Common,Common,13803,49.85,13116,49.28,49.53,-0.25,1.94,OK
+pv30-approvato,49,Carpet Seeker,CREATURE,Wound,Common,Common,13782,49.60,13108,49.00,49.53,-0.52,2.10,OK
+pv30-approvato,50,Yellow Hum,CREATURE,Wound,Common,Common,13804,49.50,13151,48.98,49.53,-0.54,1.80,OK
+pv30-approvato,51,The Buttonless Elevator,CREATURE,Wound,Common,Common,13718,50.38,13060,49.75,49.53,0.23,2.23,OK
+pv30-approvato,52,The Ceiling Dweller,CREATURE,Wound,Common,Common,13778,50.68,13124,50.05,49.53,0.52,2.25,OK
+pv30-approvato,53,Howlers,CREATURE,Wound,Uncommon,Uncommon,13647,50.15,12908,49.45,49.76,-0.32,3.24,OK
+pv30-approvato,54,Wretches,CREATURE,Wound,Uncommon,Uncommon,13534,49.75,12817,49.09,49.76,-0.67,3.21,OK
+pv30-approvato,55,Faded Name Tag,CREATURE,Wound,Uncommon,Uncommon,13703,49.55,13000,48.92,49.76,-0.84,3.04,OK
+pv30-approvato,56,Living Waiting Room,CREATURE,Wound,Uncommon,Uncommon,13713,51.05,13015,50.39,49.76,0.63,4.39,OK
+pv30-approvato,57,The Gnawing Witness,CREATURE,Wound,Uncommon,Uncommon,13603,49.39,12831,48.62,49.76,-1.15,2.86,OK
+pv30-approvato,58,The Exit Attendant,CREATURE,Wound,Uncommon,Uncommon,13693,50.57,12927,49.76,49.76,-0.00,3.24,OK
+pv30-approvato,59,Skin-Stealers,CREATURE,Wound,Rare,Rare,11022,49.50,10273,48.48,49.73,-1.25,2.85,OK
+pv30-approvato,60,The Shift Doppelganger,CREATURE,Wound,Rare,Rare,11029,50.35,10256,49.73,49.73,0.00,2.77,OK
+pv30-approvato,61,The Building Director,CREATURE,Wound,Rare,Rare,10943,50.07,10132,49.09,49.73,-0.63,2.86,OK
+pv30-approvato,62,The Room Zero Operator,CREATURE,Wound,Rare,Rare,10964,51.79,10228,50.82,49.73,1.09,3.41,OK
+pv30-approvato,63,Hounds,CREATURE,Wound,Mythic,Mythic,11487,50.03,10569,49.17,49.66,-0.49,1.80,OK
+pv30-approvato,64,Deathmoths,CREATURE,Wound,Mythic,Mythic,11390,50.82,10431,49.72,49.66,0.06,2.32,OK
+pv30-approvato,65,The Caretaker,CREATURE,Wound,Mythic,Mythic,11486,49.91,10503,48.71,49.66,-0.96,2.46,OK
+pv30-approvato,66,Smiler,CREATURE,Wound,Legendary,Legendary,13544,50.55,12417,49.59,50.36,-0.77,2.34,OK
+pv30-approvato,67,The Hollow Wyrm,CREATURE,Wound,Legendary,Legendary,13421,50.59,12279,49.67,50.36,-0.69,2.44,OK
+pv30-approvato,68,Kasa-obake,CREATURE,Dream,Common,Common,13167,49.18,12646,49.00,49.53,-0.52,2.48,OK
+pv30-approvato,69,Chōchin-obake,CREATURE,Dream,Common,Common,13168,48.67,12627,48.49,49.53,-1.04,2.38,OK
+pv30-approvato,70,Zashiki-warashi,CREATURE,Dream,Common,Common,13222,49.22,12694,49.01,49.53,-0.52,2.53,OK
+pv30-approvato,71,Kodama,CREATURE,Dream,Common,Common,13164,49.24,12611,49.07,49.53,-0.46,2.56,OK
+pv30-approvato,72,Temple Tanuki,CREATURE,Dream,Common,Common,13256,48.73,12705,48.49,49.53,-1.04,2.45,OK
+pv30-approvato,73,The Bone Lantern,CREATURE,Dream,Common,Common,13167,47.05,12565,46.80,49.53,-2.73,2.22,OK
+pv30-approvato,74,The Bride of Bells,CREATURE,Dream,Common,Common,13266,49.69,12738,49.60,49.53,0.08,2.52,OK
+pv30-approvato,75,Kappa,CREATURE,Dream,Uncommon,Uncommon,13148,49.24,12513,49.19,49.76,-0.57,3.48,OK
+pv30-approvato,76,Nurikabe,CREATURE,Dream,Uncommon,Uncommon,13188,50.05,12617,49.92,49.76,0.16,4.32,OK
+pv30-approvato,77,Noppera-bō,CREATURE,Dream,Uncommon,Uncommon,13195,49.54,12652,49.46,49.76,-0.30,3.69,OK
+pv30-approvato,78,Rokurokubi,CREATURE,Dream,Uncommon,Uncommon,13326,47.53,12644,47.26,49.76,-2.50,3.31,OK
+pv30-approvato,79,The Threadbound Doll,CREATURE,Dream,Uncommon,Uncommon,13208,49.28,12562,49.05,49.76,-0.71,2.68,OK
+pv30-approvato,80,The Torii Shadow,CREATURE,Dream,Uncommon,Uncommon,13367,49.56,12813,49.15,49.76,-0.61,3.81,OK
+pv30-approvato,81,The Masked Bloom,CREATURE,Dream,Uncommon,Uncommon,13127,49.18,12577,48.82,49.76,-0.94,3.66,OK
+pv30-approvato,82,Yuki-onna,CREATURE,Dream,Rare,Rare,10776,50.51,10170,50.19,49.73,0.46,3.29,OK
+pv30-approvato,83,Jorōgumo,CREATURE,Dream,Rare,Rare,10691,50.09,10068,49.48,49.73,-0.25,4.29,OK
+pv30-approvato,84,Nure-onna,CREATURE,Dream,Rare,Rare,10916,47.21,10259,46.61,49.73,-3.12,2.37,OK
+pv30-approvato,85,The Face Collector,CREATURE,Dream,Rare,Rare,10884,49.06,10247,48.95,49.73,-0.78,3.20,OK
+pv30-approvato,86,Baku,CREATURE,Dream,Mythic,Mythic,11189,49.72,10358,49.06,49.66,-0.60,2.58,OK
+pv30-approvato,87,The Unseen Matriarch,CREATURE,Dream,Mythic,Mythic,11319,48.33,10532,47.58,49.66,-2.08,2.23,OK
+pv30-approvato,88,The Undying Blossom,CREATURE,Dream,Mythic,Mythic,11140,49.61,10406,48.98,49.66,-0.69,2.76,OK
+pv30-approvato,89,Shuten-dōji,CREATURE,Dream,Legendary,Legendary,13139,49.74,12190,49.19,50.36,-1.17,2.85,OK
+pv30-approvato,90,Kitsune,CREATURE,Dream,Legendary,Legendary,12993,49.30,12039,48.70,50.36,-1.66,3.88,OK
+pv30-approvato,91,Rootwraith,CREATURE,Invitation/Dream,Mutant,Mutant,26454,50.11,23967,49.88,50.02,-0.14,4.10,OK
+pv30-approvato,92,The Stitched Corridor,CREATURE,Wound/Archive,Mutant,Mutant,26503,50.86,24409,50.16,50.02,0.14,4.45,OK
+pv30-approvato,93,Reverse Bite,SPELL,,Uncommon,Spell,33454,50.16,30947,50.02,49.93,0.08,1.18,OK
+pv30-approvato,94,Skin Fracture,SPELL,,Uncommon,Spell,33102,50.38,30587,50.25,49.93,0.32,1.19,OK
+pv30-approvato,95,Dissolution,SPELL,,Uncommon,Spell,33141,49.77,30673,49.52,49.93,-0.42,1.19,OK
+pv30-approvato,96,Anchored Veil,SPELL,,Uncommon,Spell,33430,51.07,30992,51.04,49.93,1.10,1.19,OK
+pv30-approvato,97,Registry Pact,SPELL,,Uncommon,Spell,33204,50.30,30712,50.22,49.93,0.29,1.19,OK
+pv30-approvato,98,Rain Armor,SPELL,,Uncommon,Spell,33150,49.44,30646,49.23,49.93,-0.70,1.19,OK
+pv30-approvato,99,SCP-500 Emergency Pill,SPELL,,Uncommon,Spell,33070,49.37,30549,49.18,49.93,-0.75,1.19,OK
+pv30-approvato,100,SCP-109 Endless Water,SPELL,,Uncommon,Spell,32785,50.56,30245,50.55,49.93,0.61,1.19,OK
+pv30-approvato,101,SCP-458 The Bottomless Feast,SPELL,,Uncommon,Spell,33329,49.92,30716,49.77,49.93,-0.17,1.19,OK
+pv30-approvato,102,Rift Call,SPELL,,Uncommon,Spell,33110,50.18,30639,50.18,49.93,0.25,1.19,OK
+pv30-approvato,103,Reverse Fusion,SPELL,,Uncommon,Spell,33248,49.63,30766,49.42,49.93,-0.52,1.19,OK
+pv30-approvato,104,Echo of the Forgotten,SPELL,,Uncommon,Spell,33093,49.83,30605,49.83,49.93,-0.11,1.19,OK
+pv30-approvato,105,Last Sanctuary,HIDDEN,,Uncommon,Hidden,23657,50.63,20160,51.23,50.29,0.94,1.06,OK
+pv30-approvato,106,Survival Instinct,HIDDEN,,Uncommon,Hidden,23748,49.79,20215,50.02,50.29,-0.27,1.06,OK
+pv30-approvato,107,Remnants of Reality,HIDDEN,,Uncommon,Hidden,23793,47.90,18411,47.50,50.29,-2.79,1.06,OK
+pv30-approvato,108,Unseen Exit,HIDDEN,,Uncommon,Hidden,23965,51.72,19875,52.02,50.29,1.72,1.06,OK
+pv30-approvato,109,Hostile Presence,HIDDEN,,Uncommon,Hidden,14924,50.37,12589,50.91,50.29,0.62,1.01,OK
+pv30-approvato,110,Echo Strike,HIDDEN,,Uncommon,Hidden,15043,49.35,12678,49.50,50.29,-0.80,1.01,OK
+pv30-approvato,111,Breaking Point,HIDDEN,,Uncommon,Hidden,14977,50.26,12624,50.67,50.29,0.38,1.01,OK
+pv30-approvato,112,Static Interference,HIDDEN,,Uncommon,Hidden,14920,50.15,12526,50.39,50.29,0.10,1.01,OK
+pv30-approvato,113,Echo Rift,TERRAIN,Wound,Rare,Terreno,20000,50.10,18308,50.78,51.17,-0.39,0.00,OK
+pv30-approvato,114,Hollow Clearing,TERRAIN,Invitation,Rare,Terreno,20000,50.93,18003,53.04,51.17,1.88,0.00,OK
+pv30-approvato,115,Watching Rift,TERRAIN,Archive,Rare,Terreno,20000,49.95,18458,50.67,51.17,-0.50,0.00,OK
+pv30-approvato,116,Devouring Abyss,TERRAIN,Dream,Rare,Terreno,20000,49.02,18557,50.23,51.17,-0.94,0.00,OK
+pv30-approvato,117,Denied Exit Badge,ITEM,Wound,Rare,Oggetto,20000,50.10,18450,49.22,49.52,-0.30,0.96,OK
+pv30-approvato,118,False Paths Compass,ITEM,Invitation,Rare,Oggetto,20000,50.93,17725,50.98,49.52,1.47,0.98,OK
+pv30-approvato,119,Sealed File Zero,ITEM,Archive,Rare,Oggetto,20000,49.95,18395,49.35,49.52,-0.17,0.90,OK
+pv30-approvato,120,Torii Bell,ITEM,Dream,Rare,Oggetto,20000,49.02,18356,48.57,49.52,-0.94,0.64,OK
