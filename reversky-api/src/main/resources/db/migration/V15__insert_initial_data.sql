@@ -221,7 +221,6 @@ INSERT INTO catalog_cards (rarity_id, faction_id, secondary_faction_id, name, ty
 --   non entrano nei mazzi. Il catalogo attivo ha 118 carte originali, 22 creature per fazione.
 -- - Le varianti sono attive ma fuori dalle bustine normali (una bustina senza tag dà solo originali, docs/pacchetti):
 --   si distribuiscono con una bustina evento che ha il loro tag.
--- - [DA CONFERMARE] image_path senza file (404) finché i DSG non mandano le illustrazioni evento.
 UPDATE catalog_cards SET is_active = FALSE
 WHERE name IN ('The Index Maw', 'The Masked Bloom') AND variant_of_id IS NULL;
 

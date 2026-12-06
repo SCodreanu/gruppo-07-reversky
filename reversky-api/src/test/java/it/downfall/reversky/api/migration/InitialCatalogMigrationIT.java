@@ -127,7 +127,7 @@ class InitialCatalogMigrationIT {
 	}
 
 	@Test
-	@DisplayName("Every card has its illustration in seed-images, except the two event cards and their originals")
+	@DisplayName("Every card has its illustration in seed-images, except the two deactivated originals of the event cards")
 	void catalog_seedImagesPresent() {
 		// Act
 		List<Map<String, Object>> cards = jdbcTemplate.queryForList("SELECT c.name, c.image_path" + SEED);
@@ -138,8 +138,7 @@ class InitialCatalogMigrationIT {
 
 		// Assert
 		assertThat(cards).hasSize(122);
-		assertThat(withoutFile).containsExactlyInAnyOrder("The Index Maw", "The Masked Bloom", "The Last Gift",
-			"The Thirteenth Bell");
+		assertThat(withoutFile).containsExactlyInAnyOrder("The Index Maw", "The Masked Bloom");
 	}
 
 	@Test
