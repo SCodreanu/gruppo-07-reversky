@@ -185,7 +185,7 @@ class PackOpeningControllerIT {
 		User user = testUsers.create();
 		Integer packId = basePack();
 		packService.purchase(user.getId(), packId, 1);
-		packAdminService.deactivate(packId);
+		packAdminService.deactivate(testUsers.adminId(), packId);
 
 		// Act + Assert
 		open(user, packId).andExpect(status().isOk()).andExpect(jsonPath("$.cards.length()").value(7));
@@ -205,8 +205,8 @@ class PackOpeningControllerIT {
 			List.of(new PackSlotRequest(testCards.common().getId(), 3), new PackSlotRequest(testCards.uncommon().getId(), 2),
 				new PackSlotRequest(testCards.rare().getId(), 2)),
 			List.of(new PackBonusRequest(mythicId, 1000)), null);
-		Integer id = packAdminService.create(request).id();
-		packAdminService.activate(id);
+		Integer id = packAdminService.create(testUsers.adminId(), request).id();
+		packAdminService.activate(testUsers.adminId(), id);
 		return id;
 	}
 
