@@ -41,10 +41,12 @@ public final class TestFactions {
 	}
 
 	/**
-	 * Righe di bonus di D-04: +2 ATK contro la fazione che si batte, −1 ATK contro quella che ti batte; le coppie
-	 * neutre (Wound–Invitation, Archive–Dream) non hanno righe.
+	 * Righe di bonus <b>illustrative</b> degli esempi e dei test: +2 ATK contro la fazione che si batte, −1 ATK contro
+	 * quella che ti batte (i valori presentati al cliente il 2 novembre); le coppie neutre (Wound–Invitation,
+	 * Archive–Dream) non hanno righe. Restano per provare anche il malus; il bonus del gioco è
+	 * {@link #approvedBonuses()}.
 	 *
-	 * @return lista immutabile delle 8 righe, nell'ordine della tabella di docs/fazioni
+	 * @return lista immutabile delle 8 righe
 	 */
 	public static List<FactionBonus> standardBonuses() {
 		return List.of(
@@ -59,12 +61,39 @@ public final class TestFactions {
 	}
 
 	/**
-	 * Matrice con i bonus di D-04.
+	 * Matrice con i bonus illustrativi.
 	 *
 	 * @return matrice costruita da {@link #standardBonuses()}
 	 */
 	public static FactionMatrix standardMatrix() {
 		return new FactionMatrix(standardBonuses());
+	}
+
+	/**
+	 * Righe di bonus del gioco (D-04, approvato dai DSG il 30 novembre): +1 ATK in ogni round contro la fazione che si
+	 * batte, +1 DEF una volta per scontro contro quella che ti batte; le coppie neutre non hanno righe.
+	 *
+	 * @return lista immutabile delle 8 righe, nell'ordine della tabella di docs/fazioni
+	 */
+	public static List<FactionBonus> approvedBonuses() {
+		return List.of(
+				new FactionBonus(WOUND, DREAM, 1, 0),
+				new FactionBonus(INVITATION, ARCHIVE, 1, 0),
+				new FactionBonus(ARCHIVE, WOUND, 1, 0),
+				new FactionBonus(DREAM, INVITATION, 1, 0),
+				new FactionBonus(DREAM, WOUND, 0, 1),
+				new FactionBonus(ARCHIVE, INVITATION, 0, 1),
+				new FactionBonus(WOUND, ARCHIVE, 0, 1),
+				new FactionBonus(INVITATION, DREAM, 0, 1));
+	}
+
+	/**
+	 * Matrice con i bonus del gioco.
+	 *
+	 * @return matrice costruita da {@link #approvedBonuses()}
+	 */
+	public static FactionMatrix approvedMatrix() {
+		return new FactionMatrix(approvedBonuses());
 	}
 
 	/**

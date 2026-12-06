@@ -70,9 +70,22 @@ class BalanceRunnerTest {
 	}
 
 	@Test
-	@DisplayName("La griglia ha 4 configurazioni: 30 e 25 punti vita, bonus D-04 e bonus di prova, 75 round")
-	void grid_fourConfigs() {
+	@DisplayName("La griglia base è la configurazione del gioco: 30 punti vita, bonus D-04 approvato, 75 round")
+	void grid_approvedConfig() {
 		List<BalanceConfig> grid = BalanceConfig.grid();
+
+		assertThat(grid).extracting(BalanceConfig::id).containsExactly("pv30-approvato");
+		BalanceConfig config = grid.getFirst();
+		assertThat(config.rules().startingLifePoints()).isEqualTo(30);
+		assertThat(config.rules().maxRounds()).isEqualTo(75);
+		assertThat(config.factionBonuses()).isEqualTo(TestFactions.approvedBonuses())
+				.allSatisfy(bonus -> assertThat(bonus.atkBonus() + bonus.defBonus()).isEqualTo(1));
+	}
+
+	@Test
+	@DisplayName("La griglia di lavoro di ENG-28 ha 4 configurazioni: 30 e 25 punti vita, bonus +2/−1 e di prova, 75 round")
+	void workingGrid_fourConfigs() {
+		List<BalanceConfig> grid = BalanceConfig.workingGrid();
 
 		assertThat(grid).extracting(BalanceConfig::id)
 				.containsExactly("pv30-d04", "pv30-prova", "pv25-d04", "pv25-prova");
