@@ -74,7 +74,7 @@ POST /api/v1/decks
 SecurityFilter      → verifica il JWT, ricava l'utente
    │
    ▼
-DeckController      → @Valid sul CreateDeckRequest (campi obbligatori, lunghezze)
+DeckController      → @CurrentUserId dal token, @Valid sul CreateDeckRequest (campi obbligatori, lunghezze)
    │
    ▼
 DeckService         → @Transactional
