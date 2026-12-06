@@ -22,6 +22,8 @@ import it.downfall.reversky.api.catalog.exception.FactionBonusRulesViolatedExcep
 import it.downfall.reversky.api.catalog.exception.FactionBonusSelfMatchupException;
 import it.downfall.reversky.api.catalog.repository.FactionBonusRepository;
 import it.downfall.reversky.api.catalog.repository.FactionRepository;
+import it.downfall.reversky.api.common.audit.AuditAction;
+import it.downfall.reversky.api.common.audit.AuditService;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -35,6 +37,7 @@ import lombok.RequiredArgsConstructor;
  *   <li>le due fazioni esistono ({@link FactionBonusFactionNotFoundException});</li>
  *   <li>nessuna coppia duplicata nel body ({@link FactionBonusDuplicateException}).</li>
  * </ul>
+ * Ogni coppia che cambia (creata, aggiornata o cancellata) scrive la sua riga in {@code audit_logs} (API-52).
  */
 @Service
 @RequiredArgsConstructor
@@ -42,6 +45,7 @@ public class FactionBonusService {
 
 	private final FactionBonusRepository factionBonusRepository;
 	private final FactionRepository factionRepository;
+	private final AuditService auditService;
 
 	/** GET /admin/faction-bonuses: matrice completa, con i nomi delle fazioni. */
 	@Transactional(readOnly = true)
@@ -63,14 +67,19 @@ public class FactionBonusService {
 	 * Tutte le righe si controllano prima di toccare la tabella: se una è sbagliata la matrice resta
 	 * quella di prima. Due sostituzioni contemporanee si mettono in fila e vince l'ultima
 	 * (vedi {@link FactionBonusRepository#lockForReplace()}).
+	 * <p>
+	 * Per ogni coppia (origine, destinazione) che cambia si scrive una riga di audit: {@code FACTION_BONUS_CREATED}
+	 * per una coppia nuova, {@code FACTION_BONUS_UPDATED} se cambiano {@code atkBonus} o {@code defBonus},
+	 * {@code FACTION_BONUS_DELETED} per una coppia che non c'è più. Una coppia uguale non scrive niente.
 	 *
+	 * @param adminId id dell'admin che fa la richiesta, dal token
 	 * @throws FactionBonusRulesViolatedException   se una riga è {@code null} o ha {@code defBonus} negativo
 	 * @throws FactionBonusSelfMatchupException     se una riga abbina una fazione a se stessa
 	 * @throws FactionBonusFactionNotFoundException se una fazione non esiste
 	 * @throws FactionBonusDuplicateException       se la stessa coppia compare due volte
 	 */
 	@Transactional
-	public List<FactionBonusResponse> replaceAll(List<FactionBonusRequest> requests) {
+	public List<FactionBonusResponse> replaceAll(Integer adminId, List<FactionBonusRequest> requests) {
 		if (requests == null) {
 			requests = List.of();
 		}
@@ -83,14 +92,45 @@ public class FactionBonusService {
 		}
 
 		factionBonusRepository.lockForReplace();
-		factionBonusRepository.deleteAllInBatch();
-		factionBonusRepository.flush();
+
+		// Fotografia "prima": le righe esistenti, indicizzate per coppia
+		Map<FactionBonusId, Map<String, Object>> oldBonuses = new HashMap<>();
+		for (FactionBonus bonus : factionBonusRepository.findAllOrdered()) {
+			oldBonuses.put(bonus.getId(), bonus.toAuditValues());
+		}
+
+		factionBonusRepository.deleteAllClearingContext();
 
 		List<FactionBonus> toSave = requests.stream()
 			.map(r -> new FactionBonus(r.originFactionId(), r.targetFactionId(), r.atkBonus(), r.defBonus()))
 			.toList();
 
 		List<FactionBonus> saved = factionBonusRepository.saveAll(toSave);
+
+		// Fotografia "dopo": le righe appena salvate
+		Map<FactionBonusId, Map<String, Object>> newBonuses = new HashMap<>();
+		for (FactionBonus bonus : saved) {
+			newBonuses.put(bonus.getId(), bonus.toAuditValues());
+		}
+
+		// Una riga di audit per ogni coppia che è cambiata (creata, aggiornata o cancellata)
+		Set<FactionBonusId> allPairs = new HashSet<>();
+		allPairs.addAll(oldBonuses.keySet());
+		allPairs.addAll(newBonuses.keySet());
+
+		for (FactionBonusId pairId : allPairs) {
+			Map<String, Object> oldValues = oldBonuses.get(pairId);
+			Map<String, Object> newValues = newBonuses.get(pairId);
+			String entityId = AuditService.compositeId(pairId.getOriginFactionId(), pairId.getTargetFactionId());
+
+			if (oldValues == null) {
+				auditService.record(adminId, AuditAction.FACTION_BONUS_CREATED, entityId, null, newValues);
+			} else if (newValues == null) {
+				auditService.record(adminId, AuditAction.FACTION_BONUS_DELETED, entityId, oldValues, null);
+			} else if (!oldValues.equals(newValues)) {
+				auditService.record(adminId, AuditAction.FACTION_BONUS_UPDATED, entityId, oldValues, newValues);
+			}
+		}
 
 		// Stesso ordine di GET /admin/faction-bonuses, non quello del body
 		return saved.stream()

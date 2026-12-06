@@ -77,7 +77,7 @@ public class TestRuleSets {
 	 * Crea un rule set disattivato con i valori di {@link #request(String)} e una versione univoca.
 	 */
 	public RuleSetResponse create() {
-		return ruleSetService.create(request(uniqueVersion()), null);
+		return ruleSetService.create(testUsers.adminId(), request(uniqueVersion()));
 	}
 
 	/**
@@ -94,7 +94,7 @@ public class TestRuleSets {
 	 */
 	public void restoreActive() {
 		if (rememberedActiveId != null) {
-			ruleSetService.activate(rememberedActiveId);
+			ruleSetService.activate(testUsers.adminId(), rememberedActiveId);
 			return;
 		}
 
