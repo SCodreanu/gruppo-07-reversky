@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -65,7 +66,9 @@ public class AdminFactionController {
 	@ApiResponse(responseCode = "404", description = "Faction not found")
 	@ApiResponse(responseCode = "409", description = "Name already used by another faction")
 	@PutMapping("/{id}")
-	public ResponseEntity<AdminFactionResponse> update(@CurrentUserId Integer adminId, @PathVariable Integer id, @Valid @RequestBody FactionRequest request) {
+	public ResponseEntity<AdminFactionResponse> update(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the faction", example = "1") @PathVariable Integer id,
+			@Valid @RequestBody FactionRequest request) {
 		return ResponseEntity.ok(factionService.update(adminId, id, request));
 	}
 
@@ -79,7 +82,8 @@ public class AdminFactionController {
 	@ApiResponse(responseCode = "404", description = "Faction not found")
 	@ApiResponse(responseCode = "422", description = "A tag does not exist (FACTION_TAG_INVALID): nothing changes")
 	@PutMapping("/{id}/tags")
-	public ResponseEntity<AdminFactionResponse> replaceTags(@CurrentUserId Integer adminId, @PathVariable Integer id,
+	public ResponseEntity<AdminFactionResponse> replaceTags(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the faction", example = "1") @PathVariable Integer id,
 			@Valid @RequestBody FactionTagsRequest request) {
 		return ResponseEntity.ok(factionService.replaceTags(adminId, id, request));
 	}
