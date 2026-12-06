@@ -322,7 +322,7 @@ class AdminRarityControllerIT {
 	}
 
 	private RarityResponse createRarity(String name) {
-		return rarityService.create(new RarityCreateRequest(name, 2, null, uniqueSortingOrder()));
+		return rarityService.create(testUsers.adminId(), new RarityCreateRequest(name, 2, null, uniqueSortingOrder()));
 	}
 
 	private static String uniqueName() {

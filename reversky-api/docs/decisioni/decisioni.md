@@ -23,8 +23,8 @@ Il bilanciamento lo fanno gli SWD (Tommaso con Claude), con le simulazioni dell'
 
 | # | Domanda | Proposta | Blocca | Riferimento |
 |---|---|---|---|---|
-| Q-02 | **Copie per rarità** (`deck_limit`) | Common 3, Uncommon 2, Rare 2, Mythic 1, Legendary 1, Mutant 1 | #85, #98, API-64 | [mazzi](../mazzi/mazzi.md) |
-| Q-03 | **Massimo per rarità nel mazzo** (`max_per_deck`) | Legendary 2, Mythic 2, Mutant 1, Rare 5 (Terreno e Oggetto occupano un posto ciascuno delle Rare) | #85, #98, API-64 | [mazzi](../mazzi/mazzi.md) |
+| Q-02 | **Copie per rarità** (`deck_limit`) | **Deciso il 30 novembre** (API-64): Common 3, Uncommon 2, Rare 2, Mythic 1, Legendary 1, Mutant 1 | #85, #98, API-64 | [mazzi](../mazzi/mazzi.md) |
+| Q-03 | **Massimo per rarità nel mazzo** (`max_per_deck`) | **Deciso il 30 novembre** (API-64): Legendary 2, Mythic 2, Mutant 1, Rare 5 (Terreno e Oggetto occupano un posto ciascuno delle Rare) | #85, #98, API-64 | [mazzi](../mazzi/mazzi.md) |
 
 ### Ai Digital Strategist (modello economico)
 
@@ -33,7 +33,7 @@ Il bilanciamento lo fanno gli SWD (Tommaso con Claude), con le simulazioni dell'
 | Q-11 | **Crediti di benvenuto** (`signup_bonus`) | 500 | #85, #87 | [crediti](../crediti/crediti.md) |
 | Q-12 | **Ricompense** delle classificate: vittoria e pareggio | 30 e 10 (le amichevoli non danno crediti) | #85, #115 | [crediti](../crediti/crediti.md) |
 | Q-13 | **Costo del pacchetto base** e sua composizione (slot e bonus) | costo: **si decide più avanti** (11 novembre); serve un valore per la migrazione del catalogo. Composizione: il catalogo propone 7 carte, 3 Common, 2 Uncommon, 1 Rare garantita e 1 slot flessibile (Rare 82,5%, Mythic 10%, Legendary 5%, Mutant 2,5%). Con il modello attuale sono 2 slot Rare e i bonus Mythic 1000, Legendary 500, Mutant 250: stesse probabilità per singolo bonus, ma qui possono riuscirne due nello stesso pacchetto (circa 0,85%), nel catalogo al massimo uno | #125 | [pacchetti](../pacchetti/pacchetti.md) |
-| Q-14 | **Nuovi giocatori**: come ottengono un mazzo valido? Un mazzo da 30 carte richiede almeno 5 pacchetti da 7, e le classificate (unica fonte di crediti dopo la registrazione) richiedono un mazzo valido. Un `signup_bonus` troppo basso blocca il giocatore | `signup_bonus` sufficiente per un mazzo, oppure un pacchetto omaggio a quantità limitata (`cost = 0`), che però non garantisce una composizione valida | #85, #87 | [crediti](../crediti/crediti.md), [mazzi](../mazzi/mazzi.md) |
+| Q-14 | **Deciso il 30 novembre: mazzo iniziale gratuito per fazione** (vedi [mazzi](../mazzi/mazzi.md#mazzo-iniziale)). **Nuovi giocatori**: come ottengono un mazzo valido? Un mazzo da 30 carte richiede almeno 5 pacchetti da 7, e le classificate (unica fonte di crediti dopo la registrazione) richiedono un mazzo valido. Un `signup_bonus` troppo basso blocca il giocatore | `signup_bonus` sufficiente per un mazzo, oppure un pacchetto omaggio a quantità limitata (`cost = 0`), che però non garantisce una composizione valida | #85, #87 | [crediti](../crediti/crediti.md), [mazzi](../mazzi/mazzi.md) |
 | Q-15 | Serve un **credito da evento** (proposta al cliente)? | se sì, nuovo valore `EVENT_REWARD` in `credit_reason`, con una migrazione nuova | #86 | [crediti](../crediti/crediti.md) |
 
 ### Al frontend (WMD)
@@ -57,7 +57,7 @@ Priorità **Alta** (#41, chiusa). Dettagli nel [documento dell'engine](../../../
 
 | ID | Tema | Esito | Stato |
 |---|---|---|---|
-| D-01 | Punti vita iniziali | resta 30 nel rule set `1.0` e si ricontrolla con la simulazione (11 nov) | aperto |
+| D-01 | Punti vita iniziali | 30, il valore già nel rule set `1.0`: approvato dai DSG il 22 novembre | deciso |
 | D-02 | Limite di round | 75 round totali: valore iniziale del rule set `1.0` (`max_rounds`) | deciso |
 | D-03 | Danno al giocatore (incoerenza tra brief e bozza) | DEF negativa: 8 contro DEF 5 → 3 | deciso |
 | D-05 | Condizioni di fine partita 3–5 | come in `regole-base` | deciso |
@@ -90,6 +90,7 @@ Decise il 10 novembre, prima della revisione degli effetti (dettagli nel [docume
 | Bilanciamento (limiti di copie, massimi per rarità nel mazzo, statistiche delle carte) a cura degli SWD | scelta di Tommaso | 9 nov |
 | **Niente massimi di ATK e DEF per rarità**: tolti `rarities.max_atk` e `max_def` (chiude Q-04) | le carte personalizzate possono superare qualsiasi soglia; il bilanciamento resta nelle statistiche di ogni carta | 9 nov |
 | **Notifiche con SSE** (amicizie, inviti, partite, scambi), più una tabella `notifications` (già nella baseline, #141); le implementano Tommaso e Claude più avanti (task API-65 – API-69). Chiude Q-16 | il frontend riceve gli eventi senza polling | 9 nov |
+| **Notifiche e SSE nel dettaglio**: canale `GET /notifications/stream` con l'header `Authorization: Bearer` (il frontend usa un client basato su `fetch`, niente token nell'URL), chiuso alla scadenza dell'access token e ripreso con `Last-Event-ID`; evento con `id` = notifica, `event` = tipo; payload di soli id e username dell'altro utente; notifiche lette eliminate dopo 30 giorni. Dettagli in [notifiche](../notifiche/notifiche.md) | `EventSource` non manda l'header `Authorization`; un token nell'URL finirebbe nei log | 22 nov |
 
 ### Progetto e infrastruttura
 
@@ -102,6 +103,7 @@ Decise il 10 novembre, prima della revisione degli effetti (dettagli nel [docume
 | Il primo `ADMIN` e gli utenti di prova arrivano dalla migrazione dei dati di prova (#95), non da variabili d'ambiente | scelta più semplice per il team | 4 nov |
 | I test usano PostgreSQL vero con Testcontainers e caricano tutta l'applicazione (niente `@WebMvcTest`) | passano davvero da sicurezza, errori e database | #71 |
 | Lingua: documenti e commenti in italiano, nomi nel codice e testi tra virgolette in inglese; il gioco è in inglese (D-44) | decisione del team | 4 nov |
+| Illustrazioni caricate dal backoffice in una cartella (volume Docker `images`), servite dall'API su `GET /images/**` senza token; PNG, JPEG o WebP fino a 2 MB, riconosciuti dal contenuto; `POST /admin/cards` in multipart con la carta in JSON (API-14) | nessuna dipendenza nuova né tabella; le immagini vanno nell'archivio di consegna accanto al `pg_dump` | 22 nov |
 
 ### Sicurezza e autenticazione
 
@@ -164,6 +166,40 @@ Decise il 10 novembre, prima della revisione degli effetti (dettagli nel [docume
 | Il Terreno occupa uno dei posti delle Rare in `max_per_deck` | scelta del team | 4 nov |
 | Le varianti contano insieme all'originale per il limite di copie | cambiano solo la grafica | 4 nov |
 
+### Dati di riferimento (`V9__insert_reference_data.sql`, API-15, #85)
+
+| Decisione | Perché | Quando |
+|---|---|---|
+| Una sola migrazione `V9` per rarità, fazioni e rule set | un cambiamento logico | 20 nov |
+| Le sei rarità del catalogo con `sorting_order` 1–6 e le proposte di Q-02 e Q-03 (**[DA CONFERMARE]**); Special (D-23) arriva con la prima carta speciale | Special non ha ancora carte né limiti decisi | 20 nov |
+| Fazioni con il nome completo (`Theory of the Wound`, `Theory of the Invitation`, `Theory of the Archive`, `Theory of the Dream`), id 1–4 in quest'ordine come negli esempi dell'engine; `emblem_path` segnaposto `factions/<nome>.svg`, `description` vuota finché i DSG non danno il testo | gli id coincidono con l'engine; senza id espliciti la sequenza resta allineata e il primo `POST /admin/factions` riceve il 5 | 20 nov |
+| **Nessuna riga** in `faction_bonuses`: le partite si giocano senza bonus finché i DSG non decidono D-04 dopo il report di bilanciamento (ENG-28); si inseriscono con `PUT /admin/faction-bonuses`. *Superata il 30 novembre: vedi Dati iniziali* | il bonus +2/−1 ATK porta lo scontro di vantaggio al 99,8–100% | 20 nov |
+| Rule set `1.0` attivo con le proposte: 30 punti vita (D-01, deciso il 22 novembre), 75 round (D-02, deciso), mazzo 30 = 20 / 6 / 2 / 1 / 1, Hidden `SURVIVAL` 2 e `DAMAGE` 1, `signup_bonus` 500 (Q-11), vittoria 30 e pareggio 10 (Q-12); `created_by_id` nullo. I valori aperti restano **[DA CONFERMARE]** | si cambiano dal backoffice | 20 nov |
+
+### Dati iniziali (`V15__insert_initial_data.sql`, API-64, #134)
+
+| Decisione | Perché | Quando |
+|---|---|---|
+| Un solo file di dati iniziali sostituisce `V9`, `V10`, `V11`, `V12`, `V15` e `V16`; i database locali si ricreano una volta, come per la baseline. Eccezione alla regola 6 di AGENTS.md, decisa insieme | le bustine, i nomi e le illustrazioni cambiavano quasi tutti i seed; prima del primo rilascio non c'è un database da preservare | 30 nov |
+| Q-02 e Q-03 decisi con i valori proposti | tutte le simulazioni di bilanciamento li hanno usati | 30 nov |
+| Bonus di fazione D-04: +1 ATK in ogni round a chi batte la fazione avversaria, +1 DEF una volta per scontro a chi è battuto; nessuna riga per Wound–Invitation e Archive–Dream; niente malus −1 | approvato dai DSG; scontri di vantaggio 57,1–61,8% nel report a 30 punti vita (`reversky-engine/docs/bilanciamento/report-30pv.md`) | 30 nov |
+| Nomi inglesi delle carte (D-44) dal catalogo dei DSG e dalle illustrazioni definitive; le SCP con numero e titolo; *The Rootbound Doppelganger* diventa *Rootwraith* con statistiche ed effetto invariati | illustrazioni definitive del 30 novembre | 30 nov |
+| *The Index Maw* e *The Masked Bloom* restano, senza illustrazione | il bilanciamento approvato le comprende; l'immagine arriva dai DSG | 30 nov |
+| Illustrazioni del seed in WebP da 600 px dentro il jar (`seed-images`), servite quando il file non è nella cartella dei caricamenti | gli originali (2,3–3,9 MB) superano il limite di 2 MB dei caricamenti; il seed funziona senza copiare file | 30 nov |
+| Carte speciali (D-23) fuori dal seed | servono la rarità `Special` e due effetti nuovi nell'engine | 30 nov |
+| Crediti di benvenuto e ricompense restano 500 / 30 / 10 **[DA CONFERMARE]** | l'Economia 2.0 dei DSG li lega alle missioni, da bilanciare prima | 30 nov |
+| Revisione dei DSG: nomi accorciati (niente numero SCP, niente "The" in molte carte), Bottomless Feast Spell `DAMAGE` ed Endless Water Spell `BURN`; *The Index Maw* e *The Masked Bloom* disattivate, con le versioni evento *The Last Gift* e *The Thirteenth Bell* come varianti. Sostituisce le righe sulle carte speciali e su *The Index Maw* qui sopra: niente rarità `Special` né effetti nuovi | per i DSG le carte evento sono copie delle stesse carte con un'altra illustrazione, quindi bastano le varianti; con le Spell 4/4/4 e 22 creature per fazione il catalogo è simmetrico | 2 dic |
+
+### Economia, mazzo iniziale e missioni (30 novembre)
+
+| Decisione | Perché | Quando |
+|---|---|---|
+| **Mazzo iniziale** gratuito, uno per account, scelto per fazione dopo il login (`POST /starter-decks/{factionId}/claim`): 30 carte nella collezione e un mazzo pronto (Q-14) | un mazzo valido costa in mediana circa 8.400 crediti di bustine; senza il mazzo iniziale un giocatore nuovo non può giocare | 30 nov |
+| Mazzi iniziali di Common e Uncommon della fazione più Terreno, Oggetto e Spell e Hidden deboli uguali per tutti; provati con l'engine uno contro l'altro (47–54%) | giocabili ma più deboli di un mazzo costruito | 30 nov |
+| Ricompensa di **partita** per entrambi i giocatori di una classificata (`rule_sets.match_reward`, riga `BATTLE_PLAYED`): 15 a partita, 15 in più per la vittoria, 0 per il pareggio **[DA CONFERMARE]** | Economia 2.0 dei DSG; circa 670 crediti a settimana per un giocatore regolare | 30 nov |
+| Amichevoli sempre senza crediti per partita | si giocano subito e senza limiti tra due amici | 30 nov |
+| Missioni con i valori aggiornati dei DSG, **dopo il code freeze**; niente "una missione attiva alla volta"; le permanenti da "1 bustina" danno una Standard (vedi [crediti](../crediti/crediti.md#missioni-da-implementare-dopo-il-code-freeze)) | ogni missione paga una volta per periodo, quindi il totale è già limitato; la regola anti-ridondanza costa molto e peggiora l'esperienza | 30 nov |
+
 ### Catalogo implementato
 
 | Decisione | Perché | Task |
@@ -173,7 +209,25 @@ Decise il 10 novembre, prima della revisione degli effetti (dettagli nel [docume
 | Rarità: due DTO, `RarityCreateRequest` con `sortingOrder` e `RarityUpdateRequest` senza | `sorting_order` arriva all'engine come `rarityOrder` e gli effetti lo confrontano con soglie nel codice | #75 |
 | `sorting_order` univoco, scelto alla creazione e poi immutabile; doppia protezione con `@Column(updatable = false)` | come sopra | #75 |
 | Un `sortingOrder` inviato nel `PUT` viene ignorato, non rifiutato (verificato da un test: Jackson ignora i campi sconosciuti) | client più semplici | #75 |
+| Fazioni della carta nella risposta come `faction` e `secondaryFaction` `{ id, name }` (`FactionSummaryResponse`), come in docs/collezione (20 nov) | il frontend mostra il nome senza chiamare `GET /factions` | #81 |
+| Fazione inesistente: `422 CARD_FACTION_INVALID` (`InvalidCardFactionException`); fazioni non coerenti con il tipo: `422 CARD_RULES_VIOLATED` (20 nov) | come la rarità: un riferimento sbagliato nel corpo non è un `404` | #81 |
+| Ordine dei controlli del `PUT`: riferimenti (rarità, poi fazioni), regole del tipo (fazioni dopo statistiche, sottotipo ed effetto), rarità ammessa, nome (20 nov) | ogni riferimento sbagliato si segnala prima delle regole | #81 |
+| Filtro `factionId` su `GET /cards` e `GET /admin/cards`, sulla prima o sulla seconda fazione; un id inesistente dà una pagina vuota (20 nov) | come `rarityId`; Spell e Hidden non hanno fazioni | #81 |
 | `GET /rarities` ordinato per `sorting_order` | ordine naturale per il frontend | #75 |
+
+### Collezione implementata (task API-23, #93, 20 novembre)
+
+| Decisione | Perché |
+|---|---|
+| Branch sopra API-11 (#81): la carta della collezione mostra già le fazioni | serve la forma della carta con `faction` |
+| `card` è `CatalogCardResponse`, la stessa di `GET /cards` | una sola forma della carta |
+| `reservedQuantity` e `usedInDecks` subito, con SQL nativo su `trade_offers` e `deck_cards` | numeri giusti da subito; diventano query JPA con API-31 e API-26 |
+| `GET /users/{id}/collection` per ogni utente autenticato, con `availableQuantity` (anche 0) | gli scambi non sono limitati agli amici e si chiede solo quello che è disponibile |
+| `sort` solo su `name`, `rarity`, `type`, `quantity`, spareggio per nome e id; altrimenti `400 INVALID_COLLECTION_SORT`, con un codice proprio come `INVALID_FRIENDSHIP_BOX` | niente `500` su proprietà sconosciute, pagine stabili |
+| Riepilogo sulle originali attive, per rarità | una carta ritirata non deve impedire il 100% |
+| `removeCards` conta le copie possedute, `422 NOT_ENOUGH_COPIES`; `addCards` e `removeCards` con `propagation = MANDATORY` | lo scambio sposta copie che lui stesso riserva; la transazione è del chiamante (docs/collezione) |
+| Carte disattivate e varianti elencate nella collezione | restano possedute (Q-07) |
+| Tutti gli endpoint in `collection/`, anche `/users/{id}/collection` | la funzionalità resta insieme |
 
 ## Prima della consegna
 

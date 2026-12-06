@@ -12,16 +12,20 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import it.downfall.reversky.api.TestcontainersConfiguration;
 import it.downfall.reversky.api.catalog.dto.FactionRequest;
+import it.downfall.reversky.api.catalog.dto.AdminFactionResponse;
 import it.downfall.reversky.api.catalog.dto.FactionResponse;
 import it.downfall.reversky.api.catalog.entity.Faction;
 import it.downfall.reversky.api.catalog.exception.FactionNameAlreadyUsedException;
 import it.downfall.reversky.api.catalog.exception.FactionNotFoundException;
 import it.downfall.reversky.api.catalog.repository.FactionRepository;
 import it.downfall.reversky.api.common.mail.EmailSender;
+import it.downfall.reversky.api.support.TestRaces;
 import it.downfall.reversky.api.support.TestUsers;
 
 /**
@@ -45,6 +49,15 @@ class FactionServiceIT {
 	@MockitoBean
 	private EmailSender emailSender;
 
+	@Autowired
+	private PlatformTransactionManager transactionManager;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private TestUsers testUsers;
+
 	@Test
 	@DisplayName("A valid request creates the faction and returns it with its id")
 	void create_validRequest_returnsSavedFaction() {
@@ -52,7 +65,7 @@ class FactionServiceIT {
 		String name = uniqueName();
 
 		// Act
-		FactionResponse response = factionService.create(new FactionRequest(name, "factions/test.svg", "A test faction"));
+		AdminFactionResponse response = factionService.create(testUsers.adminId(), new FactionRequest(name, "factions/test.svg", "A test faction"));
 
 		// Assert
 		assertThat(response.id()).isNotNull();
@@ -66,7 +79,7 @@ class FactionServiceIT {
 	@DisplayName("The description is optional")
 	void create_withoutDescription_savesNullDescription() {
 		// Act
-		FactionResponse response = factionService.create(new FactionRequest(uniqueName(), "factions/test.svg", null));
+		AdminFactionResponse response = factionService.create(testUsers.adminId(), new FactionRequest(uniqueName(), "factions/test.svg", null));
 
 		// Assert
 		assertThat(response.description()).isNull();
@@ -77,10 +90,10 @@ class FactionServiceIT {
 	void create_nameAlreadyUsed_throwsNameAlreadyUsed() {
 		// Arrange
 		String name = uniqueName();
-		factionService.create(request(name));
+		factionService.create(testUsers.adminId(), request(name));
 
 		// Act + Assert
-		assertThatThrownBy(() -> factionService.create(request(name)))
+		assertThatThrownBy(() -> factionService.create(testUsers.adminId(), request(name)))
 			.isInstanceOf(FactionNameAlreadyUsedException.class);
 	}
 
@@ -88,26 +101,28 @@ class FactionServiceIT {
 	@DisplayName("The list contains every faction, sorted by id")
 	void findAll_afterCreatingTwo_returnsThemInIdOrder() {
 		// Arrange
-		FactionResponse first = factionService.create(request(uniqueName()));
-		FactionResponse second = factionService.create(request(uniqueName()));
+		AdminFactionResponse first = factionService.create(testUsers.adminId(), request(uniqueName()));
+		AdminFactionResponse second = factionService.create(testUsers.adminId(), request(uniqueName()));
 
 		// Act
 		List<FactionResponse> factions = factionService.findAll();
 
 		// Assert
 		assertThat(factions).isSortedAccordingTo(Comparator.comparing(FactionResponse::id));
-		assertThat(factions.indexOf(first)).isLessThan(factions.indexOf(second));
+		// create restituisce la risposta del backoffice, con i tag: si confrontano gli id
+		List<Integer> ids = factions.stream().map(FactionResponse::id).toList();
+		assertThat(ids.indexOf(first.id())).isLessThan(ids.indexOf(second.id()));
 	}
 
 	@Test
 	@DisplayName("An update changes name, emblem and description, and is saved")
 	void update_existingFaction_changesAllFields() {
 		// Arrange
-		FactionResponse created = factionService.create(request(uniqueName()));
+		AdminFactionResponse created = factionService.create(testUsers.adminId(), request(uniqueName()));
 		String newName = uniqueName();
 
 		// Act
-		FactionResponse response = factionService.update(created.id(), new FactionRequest(newName, "factions/new.svg", "New text"));
+		AdminFactionResponse response = factionService.update(testUsers.adminId(), created.id(), new FactionRequest(newName, "factions/new.svg", "New text"));
 
 		// Assert
 		assertThat(response.name()).isEqualTo(newName);
@@ -122,10 +137,10 @@ class FactionServiceIT {
 	void update_sameName_keepsTheName() {
 		// Arrange
 		String name = uniqueName();
-		FactionResponse created = factionService.create(request(name));
+		AdminFactionResponse created = factionService.create(testUsers.adminId(), request(name));
 
 		// Act
-		FactionResponse response = factionService.update(created.id(), new FactionRequest(name, "factions/other.svg", "Only the text changes"));
+		AdminFactionResponse response = factionService.update(testUsers.adminId(), created.id(), new FactionRequest(name, "factions/other.svg", "Only the text changes"));
 
 		// Assert
 		assertThat(response.name()).isEqualTo(name);
@@ -137,11 +152,11 @@ class FactionServiceIT {
 	void update_nameOfAnotherFaction_throwsNameAlreadyUsed() {
 		// Arrange
 		String takenName = uniqueName();
-		factionService.create(request(takenName));
-		FactionResponse other = factionService.create(request(uniqueName()));
+		factionService.create(testUsers.adminId(), request(takenName));
+		AdminFactionResponse other = factionService.create(testUsers.adminId(), request(uniqueName()));
 
 		// Act + Assert
-		assertThatThrownBy(() -> factionService.update(other.id(), request(takenName)))
+		assertThatThrownBy(() -> factionService.update(testUsers.adminId(), other.id(), request(takenName)))
 			.isInstanceOf(FactionNameAlreadyUsedException.class);
 	}
 
@@ -149,7 +164,7 @@ class FactionServiceIT {
 	@DisplayName("Updating a faction that does not exist is rejected")
 	void update_unknownId_throwsNotFound() {
 		// Act + Assert
-		assertThatThrownBy(() -> factionService.update(Integer.MAX_VALUE, request(uniqueName())))
+		assertThatThrownBy(() -> factionService.update(testUsers.adminId(), Integer.MAX_VALUE, request(uniqueName())))
 			.isInstanceOf(FactionNotFoundException.class);
 	}
 
@@ -158,11 +173,49 @@ class FactionServiceIT {
 	void update_unknownIdAndTakenName_throwsNotFound() {
 		// Arrange
 		String takenName = uniqueName();
-		factionService.create(request(takenName));
+		factionService.create(testUsers.adminId(), request(takenName));
 
 		// Act + Assert
-		assertThatThrownBy(() -> factionService.update(Integer.MAX_VALUE, request(takenName)))
+		assertThatThrownBy(() -> factionService.update(testUsers.adminId(), Integer.MAX_VALUE, request(takenName)))
 			.isInstanceOf(FactionNotFoundException.class);
+	}
+
+	// --- richieste contemporanee (API-73) ---
+
+	@Test
+	@DisplayName("Two creations with the same name at the same time: the second gets 409, not 500")
+	void create_sameNameConcurrently_throwsNameAlreadyUsed() throws Exception {
+		// Arrange
+		String name = uniqueName();
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> factionRepository.saveAndFlush(new Faction(name, "factions/test.svg", null)),
+			() -> factionService.create(testUsers.adminId(), request(name)));
+
+		// Assert
+		assertThat(error).isInstanceOf(FactionNameAlreadyUsedException.class);
+	}
+
+	@Test
+	@DisplayName("A rename to a name taken at the same time gets 409, not 500, and the faction keeps its name")
+	void update_nameTakenConcurrently_throwsNameAlreadyUsed() throws Exception {
+		// Arrange
+		AdminFactionResponse faction = factionService.create(testUsers.adminId(), request(uniqueName()));
+		String name = uniqueName();
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> factionRepository.saveAndFlush(new Faction(name, "factions/test.svg", null)),
+			() -> factionService.update(testUsers.adminId(), faction.id(), request(name)));
+
+		// Assert
+		assertThat(error).isInstanceOf(FactionNameAlreadyUsedException.class);
+		assertThat(factionRepository.findById(faction.id()).orElseThrow().getName()).isEqualTo(faction.name());
+	}
+
+	private TestRaces races() {
+		return new TestRaces(transactionManager, jdbcTemplate);
 	}
 
 	private static String uniqueName() {

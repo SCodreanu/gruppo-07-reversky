@@ -1,15 +1,26 @@
 package it.downfall.reversky.api.user.service;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.downfall.reversky.api.auth.exception.GoogleAccountAlreadyExistsException;
+import it.downfall.reversky.api.auth.exception.InvalidGoogleTokenException;
+import it.downfall.reversky.api.auth.google.GoogleIdentity;
+import it.downfall.reversky.api.auth.google.GoogleTokenVerifier;
+import it.downfall.reversky.api.inventory.service.InventoryService;
 import it.downfall.reversky.api.user.dto.UserResponse;
 import it.downfall.reversky.api.user.entity.Role;
 import it.downfall.reversky.api.user.entity.User;
+import it.downfall.reversky.api.user.exception.GoogleAlreadyLinkedException;
 import it.downfall.reversky.api.user.exception.UserNotFoundException;
 import it.downfall.reversky.api.user.repository.RoleRepository;
 import it.downfall.reversky.api.user.repository.UserRepository;
@@ -28,6 +39,9 @@ public class UserService {
 
 	private final UserRepository userRepository;
 	private final RoleRepository roleRepository;
+	private final InventoryService inventoryService;
+	private final GoogleTokenVerifier googleTokenVerifier;
+	private final Clock clock;
 
 	/**
 	 * @return true se lo username è già usato da un altro utente
@@ -70,6 +84,33 @@ public class UserService {
 	}
 
 	/**
+	 * Username di più utenti in una sola query (liste delle sfide). Gli id che non esistono mancano dalla mappa.
+	 */
+	@Transactional(readOnly = true)
+	public Map<Integer, String> getUsernames(Collection<Integer> ids) {
+		return userRepository.findAllById(ids).stream()
+			.collect(Collectors.toMap(User::getId, User::getUsername));
+	}
+
+	/** Utenti con gli id indicati, per id; gli id che non esistono non compaiono nella mappa. */
+	@Transactional(readOnly = true)
+	public Map<Integer, User> getAllById(Collection<Integer> ids) {
+		return userRepository.findAllById(ids).stream()
+			.collect(Collectors.toMap(User::getId, Function.identity()));
+	}
+
+	/**
+	 * Restituisce un utente dal suo username (usato dalle amicizie).
+	 *
+	 * @throws UserNotFoundException se l'utente non esiste
+	 */
+	@Transactional(readOnly = true)
+	public User getByUsername(String username) {
+		return userRepository.findByUsername(username)
+			.orElseThrow(() -> new UserNotFoundException());
+	}
+
+	/**
 	 * Crea un nuovo utente con ruolo USER, abilitato e con email non verificata.
 	 *
 	 * @param passwordHash password già cifrata con BCrypt
@@ -83,7 +124,77 @@ public class UserService {
 		Role userRole = roleRepository.findByName(Role.USER)
 			.orElseThrow(() -> new IllegalStateException("Role USER not found: check migration V2"));
 
-		return userRepository.save(new User(userRole, username, normalizeEmail(email), passwordHash, acceptedAt));
+		return userRepository.saveAndFlush(new User(userRole, username, normalizeEmail(email), passwordHash, acceptedAt));
+	}
+
+	/**
+	 * Crea un utente registrato con Google: ruolo USER, abilitato, senza password, con l'identità Google
+	 * collegata e l'email già verificata (Google l'ha verificata, il token lo garantisce).
+	 * <p>
+	 * Come {@link #createUser}, non controlla username ed email: lo fa prima {@code AuthService}.
+	 *
+	 * @param email      email dell'account Google
+	 * @param googleUid  uid Firebase dell'account Google
+	 * @param acceptedAt momento di accettazione di privacy e termini, usato anche come data di verifica dell'email
+	 * @return l'utente salvato, con l'id assegnato
+	 */
+	@Transactional
+	public User createGoogleUser(String username, String email, String googleUid, Instant acceptedAt) {
+
+		Role userRole = roleRepository.findByName(Role.USER)
+			.orElseThrow(() -> new IllegalStateException("Role USER not found: check migration V2"));
+
+		User user = new User(userRole, username, normalizeEmail(email), null, acceptedAt);
+		user.linkGoogle(googleUid);
+		user.markEmailVerified(acceptedAt);
+		return userRepository.saveAndFlush(user);
+	}
+
+	/**
+	 * Cerca l'utente collegato a un'identità Google, con il ruolo già caricato (serve al JWT).
+	 */
+	@Transactional(readOnly = true)
+	public Optional<User> findByGoogleUid(String googleUid) {
+		return userRepository.findByGoogleUid(googleUid);
+	}
+
+	/**
+	 * @return true se l'identità Google è già collegata a un utente
+	 */
+	@Transactional(readOnly = true)
+	public boolean isGoogleUidTaken(String googleUid) {
+		return userRepository.existsByGoogleUid(googleUid);
+	}
+
+	/**
+	 * Collega un'identità Google all'account dell'utente autenticato (POST /api/v1/users/me/google).
+	 * <p>
+	 * L'email di Google può essere diversa da quella dell'account: il login con Google usa l'uid, non l'email.
+	 * Se invece coincide e l'account non era ancora verificato, l'email risulta verificata.
+	 *
+	 * @param idToken ID token Firebase ottenuto dal frontend
+	 * @return il profilo aggiornato
+	 * @throws InvalidGoogleTokenException         se il token non è valido
+	 * @throws GoogleAlreadyLinkedException        se l'utente ha già un account Google collegato
+	 * @throws GoogleAccountAlreadyExistsException se l'account Google è collegato a un altro utente
+	 */
+	@Transactional
+	public UserResponse linkGoogle(Integer userId, String idToken) {
+		GoogleIdentity identity = googleTokenVerifier.verify(idToken);
+		User user = getById(userId);
+
+		if (user.isGoogleLinked()) {
+			throw new GoogleAlreadyLinkedException();
+		}
+		if (userRepository.existsByGoogleUid(identity.uid())) {
+			throw new GoogleAccountAlreadyExistsException();
+		}
+
+		user.linkGoogle(identity.uid());
+		if (!user.isEmailVerified() && user.getEmail().equals(normalizeEmail(identity.email()))) {
+			user.markEmailVerified(Instant.now(clock));
+		}
+		return UserResponse.from(user, inventoryService.getCredits(user.getId()));
 	}
 
 	/**
@@ -94,7 +205,8 @@ public class UserService {
 	 */
 	@Transactional(readOnly = true)
 	public UserResponse getProfile(Integer id) {
-		return UserResponse.from(getById(id));
+		User user = getById(id);
+		return UserResponse.from(user, inventoryService.getCredits(user.getId()));
 	}
 
 	// "  Mario@Example.com " -> "mario@example.com": il vincolo UNIQUE di Postgres distingue le maiuscole
