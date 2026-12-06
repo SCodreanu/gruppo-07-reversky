@@ -57,7 +57,7 @@ public class NotificationController {
 		return ResponseEntity.ok(notificationService.findMine(userId, unread, pageable));
 	}
 
-	@Operation(summary = "Count my unread notifications")
+	@Operation(summary = "Count my unread notifications", description = "For the badge on the bell icon.")
 	@ApiResponse(responseCode = "200", description = "Number of unread notifications returned")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping("/unread-count")
@@ -70,12 +70,13 @@ public class NotificationController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Notification not found, or not mine (NOTIFICATION_NOT_FOUND)")
 	@PostMapping("/{id}/read")
-	public ResponseEntity<Void> markRead(@CurrentUserId Integer userId, @PathVariable Integer id) {
+	public ResponseEntity<Void> markRead(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of my notification", example = "15") @PathVariable Integer id) {
 		notificationService.markRead(userId, id);
 		return ResponseEntity.noContent().build();
 	}
 
-	@Operation(summary = "Mark all my notifications as read")
+	@Operation(summary = "Mark all my notifications as read", description = "Also 204 if there was nothing to read.")
 	@ApiResponse(responseCode = "204", description = "All my notifications read")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@PostMapping("/read-all")

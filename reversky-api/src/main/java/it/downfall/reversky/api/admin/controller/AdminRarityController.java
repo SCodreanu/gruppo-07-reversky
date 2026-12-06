@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -65,7 +66,9 @@ public class AdminRarityController {
 	@ApiResponse(responseCode = "404", description = "Rarity not found")
 	@ApiResponse(responseCode = "409", description = "Name already used by another rarity")
 	@PutMapping("/{id}")
-	public ResponseEntity<RarityResponse> update(@CurrentUserId Integer adminId, @PathVariable Integer id, @Valid @RequestBody RarityUpdateRequest request) {
+	public ResponseEntity<RarityResponse> update(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the rarity", example = "1") @PathVariable Integer id,
+			@Valid @RequestBody RarityUpdateRequest request) {
 		return ResponseEntity.ok(rarityService.update(adminId, id, request));
 	}
 }

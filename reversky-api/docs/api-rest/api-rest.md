@@ -135,10 +135,14 @@ L'utente corrente arriva con `@CurrentUserId` ([autenticazione](../autenticazion
 | Pacchetti | `GET /packs`, `POST /packs/{id}/purchase` |
 | Collezione | `GET /collection`, `GET /collection/summary` |
 | Mazzi | `GET/POST /decks`, `GET/PUT/DELETE /decks/{id}`, `POST /decks/validate`, `GET /decks/rules` |
+| Mazzo iniziale | `GET /starter-decks`, `POST /starter-decks/{factionId}/claim` (una volta per account) |
 | Amicizie | `GET /friends`, `GET/POST /friends/requests`, `POST /friends/requests/{requesterId}/accept`, `/reject`, `DELETE /friends/{userId}` |
 | Scambi | `GET/POST /trades`, `GET /trades/{id}`, `POST /trades/{id}/counter`, `/accept`, `/reject` |
 | Sfide | `GET/POST /battle-invites`, `POST /battle-invites/{id}/accept`, `/reject`, `DELETE /battle-invites/{id}`, `GET /battles`, `GET /battles/{id}`, `POST /battles/{id}/retry` |
 | Classificate | `GET/POST/DELETE /matchmaking/queue`, `GET /rankings/me` (rating e statistiche; nessuna classifica pubblica, Q-10) |
-| Backoffice | `/admin/cards/**`, `/admin/rarities`, `/admin/factions`, `/admin/faction-bonuses`, `/admin/rule-sets/**`, `/admin/tags`, `/admin/packs/**`, `/admin/users/**`, `/admin/audit-logs`, `/admin/stats` |
+| Notifiche | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/{id}/read`, `POST /notifications/read-all`, `GET /notifications/stream` (SSE) |
+| Backoffice | `/admin/cards/**`, `/admin/rarities`, `/admin/factions`, `/admin/faction-bonuses`, `/admin/effects`, `/admin/rule-sets/**`, `/admin/tags`, `/admin/packs/**`, `/admin/users/**`, `/admin/audit-logs`, `/admin/stats` |
 
-(tutti con prefisso `/api/v1`)
+(tutti con prefisso `/api/v1`; le illustrazioni sono su `GET /images/**`, fuori da `/api/v1` e da Swagger)
+
+Sono 98 operazioni, tutte in Swagger UI con le risposte e gli errori; quelle protette mostrano il lucchetto del Bearer token (verifica finale API-59, #129). `OpenApiConfigIT` lo controlla a ogni build: ogni operazione ha tag, `summary`, `description`, una risposta `2xx` e i parametri descritti; chi documenta `401` mostra il Bearer token (tranne login, rinnovo e Google, dove il `401` riguarda le credenziali) e viceversa; gli endpoint `/admin/**` documentano anche `403`.

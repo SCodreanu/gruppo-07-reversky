@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.catalog.entity.CardType;
 import it.downfall.reversky.api.collection.dto.AvailableCardResponse;
@@ -20,6 +21,7 @@ import it.downfall.reversky.api.collection.dto.CollectionEntryResponse;
 import it.downfall.reversky.api.collection.dto.CollectionFilter;
 import it.downfall.reversky.api.collection.dto.CollectionSummaryResponse;
 import it.downfall.reversky.api.collection.service.CollectionService;
+import it.downfall.reversky.api.common.config.OpenApiConfig;
 import it.downfall.reversky.api.common.dto.PageResponse;
 import it.downfall.reversky.api.common.security.CurrentUserId;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +33,7 @@ import lombok.RequiredArgsConstructor;
  * Anche GET /users/{id}/collection sta qui, per tenere insieme la funzionalità (deciso il 20 novembre).
  */
 @Tag(name = "Collection", description = "Cards owned by users")
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor

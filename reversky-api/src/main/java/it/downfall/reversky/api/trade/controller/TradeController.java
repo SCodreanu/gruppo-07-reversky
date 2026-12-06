@@ -67,7 +67,8 @@ public class TradeController {
 	@ApiResponse(responseCode = "409", description = "Trade already closed (TRADE_CLOSED) or not my turn (TRADE_NOT_YOUR_TURN)")
 	@ApiResponse(responseCode = "422", description = "Same rules as a proposal: TRADE_EMPTY, TRADE_SAME_CARD_BOTH_SIDES, TRADE_CARD_NOT_FOUND, TRADE_NOT_ENOUGH_COPIES, TRADE_NOT_OWNED")
 	@PostMapping("/{id}/counter")
-	public ResponseEntity<TradeResponse> counter(@CurrentUserId Integer userId, @PathVariable UUID id,
+	public ResponseEntity<TradeResponse> counter(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the trade", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id,
 			@Valid @RequestBody TradeCounterRequest request) {
 		return ResponseEntity.ok(tradeService.counter(userId, id, request));
 	}
@@ -81,7 +82,8 @@ public class TradeController {
 	@ApiResponse(responseCode = "409", description = "Trade already closed, also a second accept (TRADE_CLOSED), or not my turn (TRADE_NOT_YOUR_TURN)")
 	@ApiResponse(responseCode = "422", description = "The other player is disabled (TRADE_USER_DISABLED) or I no longer have enough available copies (TRADE_NOT_ENOUGH_COPIES): nothing moves and the trade stays open")
 	@PostMapping("/{id}/accept")
-	public ResponseEntity<TradeResponse> accept(@CurrentUserId Integer userId, @PathVariable UUID id) {
+	public ResponseEntity<TradeResponse> accept(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the trade", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id) {
 		return ResponseEntity.ok(tradeService.accept(userId, id));
 	}
 
@@ -105,7 +107,8 @@ public class TradeController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Trade not found or not mine (TRADE_NOT_FOUND)")
 	@GetMapping("/{id}")
-	public ResponseEntity<TradeResponse> findById(@CurrentUserId Integer userId, @PathVariable UUID id) {
+	public ResponseEntity<TradeResponse> findById(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the trade", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id) {
 		return ResponseEntity.ok(tradeService.findById(userId, id));
 	}
 
@@ -117,7 +120,8 @@ public class TradeController {
 	@ApiResponse(responseCode = "404", description = "Trade not found or not mine (TRADE_NOT_FOUND)")
 	@ApiResponse(responseCode = "409", description = "Trade already accepted or rejected (TRADE_CLOSED)")
 	@PostMapping("/{id}/reject")
-	public ResponseEntity<TradeResponse> reject(@CurrentUserId Integer userId, @PathVariable UUID id) {
+	public ResponseEntity<TradeResponse> reject(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the trade", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id) {
 		return ResponseEntity.ok(tradeService.reject(userId, id));
 	}
 }

@@ -83,7 +83,8 @@ public class BattleInviteController {
 	@ApiResponse(responseCode = "500", description = "ENGINE_INPUT_REJECTED: the engine rejected the battle data; the battle stays without a result (battleId)")
 	@ApiResponse(responseCode = "503", description = "Engine unavailable: the battle waits for a retry (battleId)")
 	@PostMapping("/{id}/accept")
-	public ResponseEntity<BattleDetailResponse> accept(@CurrentUserId Integer userId, @PathVariable UUID id,
+	public ResponseEntity<BattleDetailResponse> accept(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the battle invite", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id,
 			@Valid @RequestBody BattleAcceptRequest request) {
 		return ResponseEntity.ok(battleService.accept(userId, id, request.deckId()));
 	}
@@ -93,7 +94,8 @@ public class BattleInviteController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Challenge not found, not for me or no longer pending")
 	@PostMapping("/{id}/reject")
-	public ResponseEntity<Void> reject(@CurrentUserId Integer userId, @PathVariable UUID id) {
+	public ResponseEntity<Void> reject(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the battle invite", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id) {
 		battleInviteService.reject(userId, id);
 		return ResponseEntity.noContent().build();
 	}
@@ -103,7 +105,8 @@ public class BattleInviteController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Challenge not found, not mine or no longer pending")
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> withdraw(@CurrentUserId Integer userId, @PathVariable UUID id) {
+	public ResponseEntity<Void> withdraw(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the battle invite", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id) {
 		battleInviteService.withdraw(userId, id);
 		return ResponseEntity.noContent().build();
 	}

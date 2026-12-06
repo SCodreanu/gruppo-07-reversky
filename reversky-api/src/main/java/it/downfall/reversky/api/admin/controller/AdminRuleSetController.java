@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -71,7 +72,9 @@ public class AdminRuleSetController {
 	@ApiResponse(responseCode = "409", description = "Rule set already used by a battle, or version already used")
 	@ApiResponse(responseCode = "422", description = "Deck parts do not match deckSize")
 	@PutMapping("/{id}")
-	public ResponseEntity<RuleSetResponse> update(@CurrentUserId Integer adminId, @PathVariable Integer id, @Valid @RequestBody RuleSetRequest request) {
+	public ResponseEntity<RuleSetResponse> update(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the rule set", example = "1") @PathVariable Integer id,
+			@Valid @RequestBody RuleSetRequest request) {
 		return ResponseEntity.ok(ruleSetService.update(adminId, id, request));
 	}
 
@@ -84,7 +87,8 @@ public class AdminRuleSetController {
 	@ApiResponse(responseCode = "404", description = "Rule set not found")
 	@ApiResponse(responseCode = "409", description = "Another rule set was activated at the same time")
 	@PostMapping("/{id}/activate")
-	public ResponseEntity<RuleSetResponse> activate(@CurrentUserId Integer adminId, @PathVariable Integer id) {
+	public ResponseEntity<RuleSetResponse> activate(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the rule set", example = "1") @PathVariable Integer id) {
 		return ResponseEntity.ok(ruleSetService.activate(adminId, id));
 	}
 }
