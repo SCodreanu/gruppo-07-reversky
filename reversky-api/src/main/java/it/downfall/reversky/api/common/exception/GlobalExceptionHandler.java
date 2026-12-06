@@ -52,6 +52,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		ProblemDetail problem = createProblem(status, ex.getTitle(), ex.getMessage(), ex.getCode(), request.getRequestURI());
 		ex.getExtraProperties().forEach(problem::setProperty);
 
+		if (ex instanceof TooManyRequestsException tooMany) {
+			return ResponseEntity.status(status)
+				.header(HttpHeaders.RETRY_AFTER, String.valueOf(tooMany.getRetryAfterSeconds()))
+				.body(problem);
+		}
+
 		return ResponseEntity.status(status).body(problem);
 	}
 
@@ -149,6 +155,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			case NOT_FOUND -> HttpStatus.NOT_FOUND;
 			case CONFLICT -> HttpStatus.CONFLICT;
 			case RULE_VIOLATION -> HttpStatus.UNPROCESSABLE_CONTENT;
+			case TOO_MANY_REQUESTS -> HttpStatus.TOO_MANY_REQUESTS;
 			case INTERNAL_ERROR -> HttpStatus.INTERNAL_SERVER_ERROR;
 			case SERVICE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
 		};

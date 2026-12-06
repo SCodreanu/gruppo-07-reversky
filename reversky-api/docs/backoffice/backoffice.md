@@ -8,11 +8,11 @@ Tutti gli endpoint sono sotto `/api/v1/admin/**`. Ogni modifica viene registrata
 
 - Il controllo del ruolo è in `SecurityConfig` (`/api/v1/admin/**` → `hasRole(ADMIN)`): i controller non ripetono `@PreAuthorize`.
 - I controller stanno in `admin/controller/` e usano i service delle funzionalità (vedi [architettura](../architettura/architettura.md)).
-- Già implementato, senza audit (task API-52, #122):
+- Già implementato, con l'audit (task API-52, #122, vedi "Audit" qui sotto):
   - `GET/POST/PUT /admin/factions` (`AdminFactionController`), con i tag in `PUT /admin/factions/{id}/tags` (task API-13, #83, vedi "Tag delle fazioni" qui sotto);
   - `GET/POST/PUT /admin/rarities` (`AdminRarityController`): `POST` usa `RarityCreateRequest`, `PUT` usa `RarityUpdateRequest`, che non ha `sortingOrder` (se il client lo invia viene ignorato);
   - carte (task API-08, #78): `GET /admin/cards`, `PUT /admin/cards/{id}`, `POST /admin/cards/{id}/deactivate` e `/activate` (`AdminCardController`, `CatalogCardService`), con la rarità (task API-10, #80), le fazioni (task API-11, #81) e i tag in `PUT /admin/cards/{id}/tags` (task API-12, #82, vedi "Tag delle carte" qui sotto). `POST /admin/cards` e `POST /admin/cards/{id}/image` con l'illustrazione (API-14, #84). Dettagli in "Comportamento già implementato" e "Illustrazioni" qui sotto.
-  - rule set: `GET/POST /admin/rule-sets`, `PUT /admin/rule-sets/{id}`, `POST /admin/rule-sets/{id}/activate` (`AdminRuleSetController`, `ruleset/service/RuleSetService`), e `GET /rules` pubblico (`RuleSetController`). `created_by_id` resta nullo finché il backoffice non registra l'autore. Dettagli in "Regole di gioco" qui sotto.
+  - rule set: `GET/POST /admin/rule-sets`, `PUT /admin/rule-sets/{id}`, `POST /admin/rule-sets/{id}/activate` (`AdminRuleSetController`, `ruleset/service/RuleSetService`), e `GET /rules` pubblico (`RuleSetController`). `created_by_id` è l'admin che l'ha creato. Dettagli in "Regole di gioco" qui sotto.
   - bonus di fazione: `GET/PUT /admin/faction-bonuses` (`AdminFactionBonusController`, `catalog/service/FactionBonusService`), inclusi anche in `GET /rules`. Dettagli in "Bonus di fazione: comportamento già implementato" qui sotto.
 
 ## Carte — `catalog_cards`
@@ -87,7 +87,7 @@ Endpoint pubblici, senza token (`CardController`):
 | statistiche, sottotipo o effetto non coerenti con il tipo (regole 2 e 3 e la riga `atk`, `def` dei campi) | `422` | `CARD_RULES_VIOLATED` |
 | fazioni non coerenti con il tipo (righe `factionId` e `secondaryFactionId` dei campi): Creatura, Terreno o Oggetto senza fazione, Spell o Hidden con una fazione, Terreno o Oggetto con una seconda fazione (API-71), seconda fazione uguale alla prima | `422` | `CARD_RULES_VIOLATED` |
 | rarità non ammessa per il tipo (regola 4) | `422` | `CARD_RARITY_INVALID` |
-| nome già usato da un'altra carta originale (regola 7) | `409` | `CARD_NAME_TAKEN` |
+| nome già usato da un'altra carta originale (regola 7), anche da una richiesta contemporanea (API-73) | `409` | `CARD_NAME_TAKEN` |
 | solo per un'originale con `effectCode`: il codice non è in `effects`, o c'è per un altro tipo di carta (regola 2) | `422` | `CARD_EFFECT_INVALID` |
 
 Messaggi delle fazioni: "A CREATURE card must have a faction", "A SPELL card must not have a faction", "A TERRAIN card must not have a second faction", "The second faction must be different from the first", "The faction 7 does not exist". Una carta che diventa Spell o Hidden perde le fazioni (la richiesta non può averne), e con lei le sue varianti. Solo le creature hanno due fazioni anche nel database (`chk_catalog_cards_secondary_faction_creature_only`, `V14`, API-71): l'engine rifiuta un Terreno o un Oggetto con due fazioni (`INVALID_CARD_FACTIONS`). Come ogni regola del catalogo controllata anche dall'engine, vedi la tabella in [sfide](../sfide/sfide.md#controlli-dellengine-e-dellapi-api-71-146).
@@ -130,6 +130,8 @@ Decise il 22 novembre: le immagini stanno in una **cartella** e non nel database
 | `GET/PUT` | `/admin/faction-bonuses` | `faction_bonuses` (`atkBonus` anche negativo per il malus, `defBonus` ≥ 0, mai una fazione contro se stessa) |
 | `GET/POST/PUT` | `/admin/tags` | `tags` |
 
+Un nome di rarità o di fazione, o un `sorting_order`, già usato è `409` anche con due richieste contemporanee: il vincolo `uq_rarities_name`, `uq_rarities_sorting_order` o `uq_factions_name` diventa lo stesso `409` del controllo normale (API-73). Lo stesso vale per il nome delle carte originali (`uq_catalog_cards_base_name`, `409 CARD_NAME_TAKEN`). Il nome del vincolo si legge dall'errore con `common/persistence/ConstraintNames`; un errore del database che non conosciamo resta `500`.
+
 Modificare `faction_bonuses` cambia il bilanciamento di **tutte** le partite future: va fatto solo dopo aver verificato l'effetto con le simulazioni dell'engine.
 
 ### Bonus di fazione: comportamento già implementato
@@ -143,7 +145,7 @@ Le classi stanno in `catalog/` insieme a fazioni e rarità (`FactionBonusService
 - Due `PUT` contemporanei si mettono in fila (blocco `SHARE ROW EXCLUSIVE` sulla tabella) e vince l'ultimo; le letture non aspettano e vedono la matrice precedente finché la sostituzione non è confermata.
 - Le stesse regole le controlla l'engine nella validazione dell'input (`INVALID_FACTION_BONUS`), quindi una matrice salvata qui è sempre accettata dall'engine.
 - La matrice non è versionata con il rule set: `GET /rules` restituisce sempre quella in vigore. Le partite giocate restano coerenti perché ne salvano una copia (vedi [sfide](../sfide/sfide.md)).
-- Senza audit, come il resto del backoffice (task API-52).
+- Ogni coppia aggiunta, cambiata o tolta scrive la sua riga di audit; le coppie uguali non ne scrivono (vedi "Audit").
 
 | Caso | Status | `code` |
 |---|---|---|
@@ -241,7 +243,7 @@ Controlli:
 
 ### Pacchetti: comportamento già implementato (API-18 #88, API-19 #89, API-20 #90)
 
-`admin/controller/AdminPackController` e `pack/service/PackAdminService`. `POST` e `PUT /admin/packs` ricevono tutto in una richiesta (deciso il 21 novembre): `name`, `cost`, `purchaseLimit`, `imagePath`, `slots` `[{ rarityId, quantity }]` (almeno uno) e `bonuses` `[{ rarityId, probabilityUnits }]` (anche vuota), più `tagIds` facoltativo (API-21): mancante o vuoto vuol dire nessun tag, un id ripetuto conta una volta, un tag inesistente è `422 PACK_TAG_INVALID`. `PUT` sostituisce tutto, aggiornando le righe di slot e bonus esistenti invece di svuotare e reinserire. Le risposte riportano `active`, `cardCount` (somma degli slot), slot e bonus dalla rarità più comune, con `percentage` per ogni bonus, e `tags` `[{ id, name }]` in ordine di nome. Senza audit.
+`admin/controller/AdminPackController` e `pack/service/PackAdminService`. `POST` e `PUT /admin/packs` ricevono tutto in una richiesta (deciso il 21 novembre): `name`, `cost`, `purchaseLimit`, `imagePath`, `slots` `[{ rarityId, quantity }]` (almeno uno) e `bonuses` `[{ rarityId, probabilityUnits }]` (anche vuota), più `tagIds` facoltativo (API-21): mancante o vuoto vuol dire nessun tag, un id ripetuto conta una volta, un tag inesistente è `422 PACK_TAG_INVALID`. `PUT` sostituisce tutto, aggiornando le righe di slot e bonus esistenti invece di svuotare e reinserire. Le risposte riportano `active`, `cardCount` (somma degli slot), slot e bonus dalla rarità più comune, con `percentage` per ogni bonus, e `tags` `[{ id, name }]` in ordine di nome.
 
 - Un pacchetto nasce disattivato; `POST /{id}/activate` controlla che ogni slot base trovi almeno una carta che può uscire **con i tag del pacchetto**, anche con il ripiego (`pack/service/CardPool`, regole in [pacchetti](../pacchetti/pacchetti.md#filtro-delle-carte--pack_tags)); un `PUT` su un pacchetto attivo fa lo stesso controllo, quindi un tag che svuota uno slot è `422 PACK_NOT_FILLABLE` e il pacchetto resta com'era.
 - `GET /api/v1/packs` (pubblico) elenca i pacchetti attivi con costo, limite, slot e solo i bonus di rarità che hanno carte.
@@ -276,7 +278,7 @@ Un admin non può disattivare se stesso né abbassarsi il ruolo.
 - `GET /admin/users?q=&role=&enabled=&page=&size=`: paginato in ordine di `id`; `q` cerca nello username o nell'email senza distinguere maiuscole e minuscole, `role` (`USER`, `ADMIN`, maiuscole facoltative; un ruolo inesistente dà una pagina vuota), `enabled` (`true`, `false` o vuoto). Ogni riga: `id`, `username`, `email`, `role`, `enabled`, `emailVerified`, `credits`, `createdAt`. Ruoli e saldi si leggono con una query ciascuno per tutta la pagina.
 - `POST /admin/users/{id}/disable` e `/enable`, `PUT /admin/users/{id}/role` con `{ "role": "ADMIN" }`: restituiscono l'utente con la stessa forma della lista. Sono idempotenti: disattivare un account già disattivato o assegnare lo stesso ruolo non cambia niente (la disattivazione cancella comunque i refresh token).
 - La disattivazione cancella i refresh token (`AuthService.revokeAllSessions`); gli access token già emessi restano validi fino alla scadenza, al massimo 15 minuti, come il cambio di ruolo. Il ticket in `matchmaking_queue` si cancella nella stessa transazione con `QueueTicketService.removeForUser` (API-47).
-- Senza audit finché non arriva API-52.
+- Le azioni che cambiano qualcosa scrivono una riga di audit con solo `role` ed `enabled`; ripeterle non scrive niente.
 
 | Caso | Status | `code` |
 |---|---|---|
@@ -295,7 +297,22 @@ Un admin non può disattivare se stesso né abbassarsi il ruolo.
 | utente inesistente | `404` | `INVENTORY_NOT_FOUND` |
 | la correzione porterebbe il saldo sotto zero | `422` | `INSUFFICIENT_CREDITS` |
 
-Finché non c'è l'audit (API-52, #122) il motivo non sta in `audit_logs`: si scrive solo nel log dell'applicazione (TODO in `InventoryService.adjustCredits`).
+Il motivo sta nella riga `CREDITS_ADJUSTED` di `audit_logs`, con il saldo prima e dopo e l'importo (vedi "Audit").
+
+### Statistiche: comportamento già implementato (API-53, #123)
+
+`GET /admin/stats` (solo ADMIN) restituisce i numeri chiave per il marketing. Le classi stanno in `common/stats/` (`StatsService`, `AdminStatsResponse`, `InvalidStatsPeriodException`); il controller è `admin/controller/AdminStatsController`. Le scelte sono del 30 novembre.
+
+- **Periodo** facoltativo: `from` (incluso) e `to` (escluso), istanti ISO-8601 in UTC, come in `GET /admin/audit-logs`. Con un periodo ogni numero conta solo quello che è nato nel periodo: utenti registrati, pacchetti aperti, partite create. Senza periodo conta tutto. La risposta ripete `from` e `to` (`null` se mancano).
+- **`users`**: solo i giocatori (ruolo `USER`), gli admin non contano. `total` sono i registrati nel periodo; `enabled` e `verified` sono quanti di loro oggi hanno l'account attivo e l'email confermata.
+- **`packOpenings`**: righe di `pack_openings`. `byPack` elenca ogni pacchetto, anche disattivato o mai aperto (con `0`), in ordine di id; `total` è la somma.
+- **`battles`**: solo le partite con un risultato. Una partita la cui simulazione è fallita e aspetta `POST /battles/{id}/retry` non conta finché non finisce. `total`, `friendly` e `ranked`.
+- Tre query di aggregazione (`UserRepository.countByRole`, `PackOpeningRepository.countByPack`, `BattleRepository.countPlayedByMode`) in una transazione di sola lettura.
+
+| Caso | HTTP | `code` |
+|---|---|---|
+| `from` dopo `to` | `400` | `STATS_PERIOD_INVALID` |
+| data che non è un istante ISO-8601 | `400` | |
 
 ## Audit — `audit_logs`
 
@@ -324,6 +341,43 @@ Ogni azione del backoffice salva una riga:
 - Le righe di audit non si modificano né si cancellano.
 - `old_values` e `new_values` non contengono **mai** dati sensibili (`password_hash`, token), perché queste righe non si possono cancellare.
 - Il motivo di una correzione dei crediti sta in `new_values`, es. `{ "credits": 350, "reason": "..." }`.
+
+### Audit: comportamento già implementato (API-51, #121)
+
+Le classi stanno in `common/audit/` (`AuditLog`, `AuditAction`, `AuditLogRepository`, `AuditLogSpecifications`, `AuditService`, `AuditLogResponse`, `InvalidAuditPeriodException`); il controller è `admin/controller/AdminAuditLogController`. Le azioni del backoffice lo chiamano dal service che fa la modifica (API-52, #122, vedi "Audit delle azioni" qui sotto).
+
+- **Scrittura:** `AuditService.record(adminId, action, entityId, oldValues, newValues)` (con `entityId` intero o testo) è `@Transactional(propagation = MANDATORY)`: scrive dentro la transazione dell'azione, quindi se l'azione fallisce la riga sparisce con lei, e chiamarlo fuori da una transazione è un errore (`IllegalTransactionStateException`). `entity_id` va da 1 a 100 caratteri; per le chiavi composte c'è `AuditService.compositeId(2, 3)` = `"2:3"`.
+- **Azioni:** l'enum `AuditAction` elenca le azioni del backoffice e la tabella di ognuna (es. `CARD_UPDATED` → `catalog_cards`, `FACTION_BONUS_UPDATED` → `faction_bonuses`, `CREDITS_ADJUSTED` → `inventories` con l'id dell'utente). Nel database `action` ed `entity_type` sono testo: rinominare una costante non rompe la lettura delle righe vecchie.
+- **Valori:** la fotografia completa dei campi dell'entità, prima e dopo (deciso il 30 novembre); `old_values` è `null` se l'entità non esisteva, `new_values` se è stata cancellata. I valori si copiano (una modifica successiva dell'oggetto passato non cambia la riga); enum, date e UUID diventano testo, un campo `null` resta `null`.
+- **Dati sensibili** (deciso il 30 novembre): una chiave che contiene `password`, `hash` o `token`, con qualunque maiuscola e a qualunque profondità (mappe annidate ed elementi delle liste), fa lanciare `IllegalStateException`, quindi l'azione intera torna indietro. È un errore di programmazione, che i test di API-52 trovano; così nessun dato sensibile arriva in una riga che non si può cancellare.
+- **Righe immutabili** (deciso il 30 novembre, solo in Java): l'entità è `@Immutable` con tutte le colonne `updatable = false`, e `AuditLogRepository` estende `Repository` esponendo solo `save`, `findById` e `findAll(Specification, Pageable)`, senza update né delete. Non c'è un trigger nel database: avrebbe richiesto una migrazione nuova mentre `V16` è ancora solo sul branch del frontend.
+- **Consultazione:** `GET /admin/audit-logs?adminId=&entityType=&entityId=&from=&to=&page=&size=` (solo `ADMIN`, dalla riga più recente, `id` decrescente, al massimo 100 per pagina). Ogni filtro è facoltativo: `entityType` ed `entityId` sono confrontati esatti; `from` (compreso) e `to` (escluso) sono istanti ISO-8601, es. `2026-11-30T00:00:00Z`. Ogni riga: `id`, `adminUserId`, `adminUsername` (letto con una query sola per tutta la pagina), `action`, `entityType`, `entityId`, `oldValues`, `newValues`, `createdAt`.
+
+| Caso | Status | `code` |
+|---|---|---|
+| `from` o `to` che non è un istante ISO-8601, `adminId` non numerico | `400` | — |
+| `from` dopo `to` | `400` | `AUDIT_PERIOD_INVALID` |
+
+### Audit delle azioni (API-52, #122)
+
+Ogni endpoint di scrittura in `admin/controller/` riceve `@AuthenticationPrincipal Jwt jwt` e passa l'id dell'admin come primo parametro del service. Il service prende la fotografia con `toAuditValues()` dell'entità **prima** di modificarla, fa la modifica e chiama `AuditService.record` nella stessa transazione. Se le due fotografie sono uguali (attivare un pacchetto già attivo, un `PUT` con gli stessi valori, lo stesso ruolo) non scrive niente; un'azione che fallisce non lascia righe. Nelle azioni con un vincolo unico (nomi di rarità, fazioni e carte) la modifica si scrive con `saveAndFlush` prima della riga di audit: un nome già usato diventa `409` e la riga non si scrive.
+
+| Entità | `entityId` | Fotografia |
+|---|---|---|
+| carta | id | `variantOfId`, `rarityId`, `factionId`, `secondaryFactionId`, `name`, `cardType`, `cardSubtype`, `effectCode`, `imagePath`, `effectDescription`, `flavorText`, `atk`, `def`, `copyLimit`, `active` |
+| rarità | id | `name`, `deckLimit`, `maxPerDeck`, `sortingOrder` |
+| fazione | id | `name`, `emblemPath`, `description` |
+| bonus di fazione | `"origine:bersaglio"` | `atkBonus`, `defBonus` |
+| tag | id | `name` |
+| rule set | id | `version`, `active` e tutti i numeri; non `createdAt` né `createdById` |
+| pacchetto | id | `name`, `cost`, `purchaseLimit`, `imagePath`, `active`, `slots` `[{ rarityId, quantity }]` e `bonuses` `[{ rarityId, probabilityUnits }]` dalla rarità più comune, `tags` (nomi in ordine alfabetico) |
+| utente | id | solo `role` ed `enabled`: niente dati personali in righe che non si cancellano |
+| tag di carte e fazioni | id della carta o della fazione | `{ tags: [nomi in ordine alfabetico] }` |
+
+- **Pacchetti:** slot, bonus e tag stanno nella fotografia (deciso il 6 dicembre), così un `PUT` che cambia solo quelli scrive una riga.
+- **Bonus di fazione:** `PUT /admin/faction-bonuses` confronta la matrice vecchia con la nuova coppia per coppia: `FACTION_BONUS_CREATED`, `FACTION_BONUS_UPDATED` o `FACTION_BONUS_DELETED`, nessuna riga per le coppie uguali.
+- **Rule set:** l'attivazione scrive una sola riga `RULE_SET_ACTIVATED`, con in `new_values` anche `deactivatedRuleSetId` (l'id del rule set che era attivo, `null` se non ce n'era uno). `created_by_id` è l'admin che l'ha creato.
+- **Crediti:** `CREDITS_ADJUSTED` con `entityId` l'id dell'utente, `old_values` `{ credits }` e `new_values` `{ credits, amount, reason }`.
 
 ## Test minimi
 

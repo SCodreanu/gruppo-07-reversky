@@ -3,8 +3,10 @@ package it.downfall.reversky.api.catalog.service;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -36,7 +38,10 @@ import it.downfall.reversky.api.catalog.repository.CatalogCardSpecifications;
 import it.downfall.reversky.api.catalog.repository.FactionRepository;
 import it.downfall.reversky.api.catalog.repository.RarityRepository;
 import it.downfall.reversky.api.catalog.repository.TagRepository;
+import it.downfall.reversky.api.common.audit.AuditAction;
+import it.downfall.reversky.api.common.audit.AuditService;
 import it.downfall.reversky.api.common.dto.PageResponse;
+import it.downfall.reversky.api.common.persistence.ConstraintNames;
 import it.downfall.reversky.api.common.storage.ImageStorage;
 import it.downfall.reversky.api.common.storage.InvalidImageException;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +50,7 @@ import lombok.RequiredArgsConstructor;
  * Catalogo carte: consultazione pubblica e gestione dal backoffice (docs/backoffice, "Carte").
  * <p>
  * Le carte non si cancellano mai: si disattivano. Modificare un'originale aggiorna anche le sue
- * varianti, nella stessa transazione.
+ * varianti, nella stessa transazione. Ogni modifica dal backoffice scrive una riga in {@code audit_logs} (API-52).
  */
 @Service
 @RequiredArgsConstructor
@@ -64,6 +69,7 @@ public class CatalogCardService {
 	private final TagRepository tagRepository;
 	private final EffectService effectService;
 	private final ImageStorage imageStorage;
+	private final AuditService auditService;
 
 	/**
 	 * Carte attive, con filtri facoltativi (GET /cards, pubblico).
@@ -154,7 +160,8 @@ public class CatalogCardService {
 	 * carta è valida. Con {@code variantOfId} la carta nasce variante: i campi di gioco si copiano dall'originale,
 	 * nome, illustrazione e {@code flavorText} sono suoi. Una carta nuova è sempre attiva.
 	 *
-	 * @param image contenuto del file dell'illustrazione, obbligatorio
+	 * @param adminId id dell'admin che fa la richiesta, dal token
+	 * @param image   contenuto del file dell'illustrazione, obbligatorio
 	 * @throws InvalidCardVariantException          se variantOfId non indica una carta originale
 	 * @throws InvalidCardRarityException           se la rarità non esiste o non è ammessa per il tipo
 	 * @throws InvalidCardFactionException          se la prima o la seconda fazione non esiste
@@ -164,7 +171,7 @@ public class CatalogCardService {
 	 * @throws InvalidCardImageException            se l'illustrazione è vuota, troppo grande o non PNG, JPEG o WebP
 	 */
 	@Transactional
-	public CatalogCardResponse create(CatalogCardUpdateRequest request, byte[] image) {
+	public CatalogCardResponse create(Integer adminId, CatalogCardUpdateRequest request, byte[] image) {
 
 		CatalogCard original = loadOriginal(request.variantOfId());
 		OriginalReferences references = (original == null) ? validateOriginal(request) : null;
@@ -182,7 +189,9 @@ public class CatalogCardService {
 			? new CatalogCard(null, references.rarity(), references.faction(), references.secondaryFaction(), request.name(), request.type(), request.subtype(), request.effectCode(), imagePath, request.effectDescription(), request.flavorText(), request.atk(), request.def(), request.copyLimit())
 			: new CatalogCard(original, original.getRarity(), original.getFaction(), original.getSecondaryFaction(), request.name(), original.getCardType(), original.getCardSubtype(), original.getEffectCode(), imagePath, original.getEffectDescription(), request.flavorText(), original.getAtk(), original.getDef(), original.getCopyLimit());
 
-		return CatalogCardResponse.withTags(catalogCardRepository.save(card));
+		CatalogCard saved = flushChecked(card);
+		auditService.record(adminId, AuditAction.CARD_CREATED, saved.getId(), null, saved.toAuditValues());
+		return CatalogCardResponse.withTags(saved);
 	}
 
 	/**
@@ -190,18 +199,24 @@ public class CatalogCardService {
 	 * carta disattivata. Il file vecchio si cancella solo dopo il commit; se il file nuovo non è valido
 	 * {@code image_path} non cambia.
 	 *
-	 * @param image contenuto del file della nuova illustrazione
+	 * @param adminId id dell'admin che fa la richiesta, dal token
+	 * @param image   contenuto del file della nuova illustrazione
 	 * @throws CatalogCardNotFoundException se la carta non esiste
 	 * @throws InvalidCardImageException    se l'illustrazione è vuota, troppo grande o non PNG, JPEG o WebP
 	 */
 	@Transactional
-	public CatalogCardResponse replaceImage(Integer id, byte[] image) {
+	public CatalogCardResponse replaceImage(Integer adminId, Integer id, byte[] image) {
 		CatalogCard card = loadCard(id);
+		Map<String, Object> oldValues = card.toAuditValues();
 		String oldPath = card.getImagePath();
 
 		card.changeImage(saveImage(image));
 		imageStorage.deleteAfterCommit(oldPath);
 
+		Map<String, Object> newValues = card.toAuditValues();
+		if (!oldValues.equals(newValues)) {
+			auditService.record(adminId, AuditAction.CARD_IMAGE_UPDATED, card.getId(), oldValues, newValues);
+		}
 		return CatalogCardResponse.withTags(card);
 	}
 
@@ -211,11 +226,12 @@ public class CatalogCardService {
 	 * Per una variante i campi di gioco della richiesta, rarità compresa, si ignorano e si copiano
 	 * dall'originale. Per un'originale, dopo la modifica, le sue varianti ricevono gli stessi campi di gioco.
 	 * Tutti i controlli avvengono prima di modificare la carta.
-	 *
+	 * <p>
 	 * Per un'originale prima si controllano i riferimenti (rarità e fazioni esistono), poi le regole del tipo
 	 * (statistiche, sottotipo, effetto, fazioni), poi la rarità ammessa e il nome (deciso il 20 novembre, #81).
 	 * Per ultimo l'effetto, che deve essere nella tabella {@code effects} per quel tipo di carta (API-36).
 	 *
+	 * @param adminId id dell'admin che fa la richiesta, dal token
 	 * @throws CatalogCardNotFoundException         se la carta non esiste
 	 * @throws InvalidCardVariantException          se variantOfId non indica una carta originale valida
 	 * @throws InvalidCardRarityException           se la rarità non esiste o non è ammessa per il tipo
@@ -225,9 +241,11 @@ public class CatalogCardService {
 	 * @throws InvalidCardEffectException           se l'effetto non esiste o è di un altro tipo di carta
 	 */
 	@Transactional
-	public CatalogCardResponse update(Integer id, CatalogCardUpdateRequest request) {
+	public CatalogCardResponse update(Integer adminId, Integer id, CatalogCardUpdateRequest request) {
 
 		CatalogCard card = loadCard(id);
+		Map<String, Object> oldValues = card.toAuditValues();
+
 		CatalogCard original = resolveOriginal(card, request.variantOfId());
 		OriginalReferences references = (original == null) ? validateOriginal(request) : null;
 
@@ -245,24 +263,36 @@ public class CatalogCardService {
 		}
 
 		card.updateDetails(request.name(), request.flavorText());
+		// Il nome si scrive qui, dentro il try: la query delle varianti qui sotto lo scriverebbe fuori (flush automatico)
+		flushChecked(card);
 		if (original == null) {
 			for (CatalogCard variant : catalogCardRepository.findAllByVariantOf(card)) {
 				variant.copyRulesFrom(card);
 			}
 		}
 
+		Map<String, Object> newValues = card.toAuditValues();
+		if (!oldValues.equals(newValues)) {
+			auditService.record(adminId, AuditAction.CARD_UPDATED, card.getId(), oldValues, newValues);
+		}
 		return CatalogCardResponse.withTags(card);
 	}
 
 	/**
 	 * Rimette la carta nei pacchetti (POST /admin/cards/{id}/activate). Se è già attiva non cambia niente.
 	 *
+	 * @param adminId id dell'admin che fa la richiesta, dal token
 	 * @throws CatalogCardNotFoundException se la carta non esiste
 	 */
 	@Transactional
-	public CatalogCardResponse activate(Integer id) {
+	public CatalogCardResponse activate(Integer adminId, Integer id) {
 		CatalogCard card = loadCard(id);
+		Map<String, Object> oldValues = card.toAuditValues();
 		card.activate();
+		Map<String, Object> newValues = card.toAuditValues();
+		if (!oldValues.equals(newValues)) {
+			auditService.record(adminId, AuditAction.CARD_ACTIVATED, card.getId(), oldValues, newValues);
+		}
 		return CatalogCardResponse.withTags(card);
 	}
 
@@ -270,12 +300,18 @@ public class CatalogCardService {
 	 * Toglie la carta dai pacchetti (POST /admin/cards/{id}/deactivate); resta nelle collezioni.
 	 * Se è già disattivata non cambia niente. Le varianti non cambiano.
 	 *
+	 * @param adminId id dell'admin che fa la richiesta, dal token
 	 * @throws CatalogCardNotFoundException se la carta non esiste
 	 */
 	@Transactional
-	public CatalogCardResponse deactivate(Integer id) {
+	public CatalogCardResponse deactivate(Integer adminId, Integer id) {
 		CatalogCard card = loadCard(id);
+		Map<String, Object> oldValues = card.toAuditValues();
 		card.deactivate();
+		Map<String, Object> newValues = card.toAuditValues();
+		if (!oldValues.equals(newValues)) {
+			auditService.record(adminId, AuditAction.CARD_DEACTIVATED, card.getId(), oldValues, newValues);
+		}
 		return CatalogCardResponse.withTags(card);
 	}
 
@@ -284,13 +320,16 @@ public class CatalogCardService {
 	 * carta ha i suoi tag (deciso il 22 novembre). La carta si blocca prima, così due sostituzioni contemporanee si
 	 * mettono in fila. Un id ripetuto conta una volta; se un tag non esiste non cambia niente.
 	 *
+	 * @param adminId id dell'admin che fa la richiesta, dal token
 	 * @throws CatalogCardNotFoundException se la carta non esiste
 	 * @throws InvalidCardTagException      se uno dei tag non esiste
 	 */
 	@Transactional
-	public CatalogCardResponse replaceTags(Integer id, CardTagsRequest request) {
+	public CatalogCardResponse replaceTags(Integer adminId, Integer id, CardTagsRequest request) {
 		CatalogCard card = catalogCardRepository.findByIdForUpdate(id)
 			.orElseThrow(() -> new CatalogCardNotFoundException());
+
+		Map<String, Object> oldValues = card.toTagsAuditValues();
 
 		Set<Integer> ids = new LinkedHashSet<>(request.tagIds());
 		List<Tag> tags = tagRepository.findAllById(ids);
@@ -300,6 +339,11 @@ public class CatalogCardService {
 		}
 
 		card.replaceTags(tags);
+
+		Map<String, Object> newValues = card.toTagsAuditValues();
+		if (!oldValues.equals(newValues)) {
+			auditService.record(adminId, AuditAction.CARD_TAGS_UPDATED, card.getId(), oldValues, newValues);
+		}
 		return CatalogCardResponse.withTags(card);
 	}
 
@@ -405,6 +449,21 @@ public class CatalogCardService {
 	private void checkNameAvailable(String name, Integer excludedId) {
 		if (catalogCardRepository.existsByNameAndVariantOfIsNullAndIdNot(name, excludedId)) {
 			throw new CatalogCardNameAlreadyUsedException(name);
+		}
+	}
+
+	// Due richieste contemporanee con lo stesso nome passano entrambe il controllo existsBy: la seconda trova
+	// uq_catalog_cards_base_name, e anche lei riceve 409 invece di 500 (API-73). saveAndFlush scrive subito anche le
+	// modifiche di update, che altrimenti arriverebbero più tardi, fuori dal try. Se la transazione fallisce,
+	// l'illustrazione salvata con saveInTransaction si toglie da sola.
+	private CatalogCard flushChecked(CatalogCard card) {
+		try {
+			return catalogCardRepository.saveAndFlush(card);
+		} catch (DataIntegrityViolationException e) {
+			if (ConstraintNames.of(e).filter("uq_catalog_cards_base_name"::equals).isPresent()) {
+				throw new CatalogCardNameAlreadyUsedException(card.getName());
+			}
+			throw e;
 		}
 	}
 

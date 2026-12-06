@@ -1,6 +1,8 @@
 package it.downfall.reversky.api.ruleset.entity;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -156,5 +158,29 @@ public class RuleSet {
 
 	public void deactivate() {
 		this.isActive = false;
+	}
+
+	/**
+	 * Fotografia dei campi del rule set per {@code audit_logs} (API-52): tutti i numeri e {@code version},
+	 * {@code active}; non {@code createdAt} né {@code createdById}.
+	 */
+	public Map<String, Object> toAuditValues() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("version", version);
+		values.put("active", isActive);
+		values.put("startingLifePoints", startingLifePoints);
+		values.put("maxRounds", maxRounds);
+		values.put("deckSize", deckSize);
+		values.put("deckCreatures", deckCreatures);
+		values.put("deckSpells", deckSpells);
+		values.put("deckHidden", deckHidden);
+		values.put("deckItems", deckItems);
+		values.put("deckTerrains", deckTerrains);
+		values.put("maxHiddenSurvival", maxHiddenSurvival);
+		values.put("maxHiddenDamage", maxHiddenDamage);
+		values.put("signupBonus", signupBonus);
+		values.put("winReward", winReward);
+		values.put("drawReward", drawReward);
+		return values;
 	}
 }

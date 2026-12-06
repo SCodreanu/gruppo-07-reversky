@@ -53,6 +53,7 @@ Dati inseriti con le migrazioni:
 | tabella `effects` con i 92 effetti del registro dell'engine e chiave esterna `fk_catalog_cards_effect`: prima struttura nuova dopo la baseline, decisa il 21 novembre | `V13__create_effects.sql`, task API-36 (#106): vedi [Effetti](#effetti-sottotipi-e-tag) |
 | vincolo `chk_catalog_cards_secondary_faction_creature_only`: solo le creature hanno una seconda fazione, come chiede l'engine (deciso il 22 novembre) | `V14__add_secondary_faction_check.sql`, task API-71 (#146) |
 | rarità (limiti di Q-02 e Q-03), fazioni con gli emblemi, bonus di fazione di D-04, rule set `1.0` attivo, tag delle fazioni, catalogo di 120 carte con nomi inglesi e illustrazioni, bustine *Mini*, *Standard* e *Premium* **[DA CONFERMARE]** prezzi e probabilità | `V15__insert_initial_data.sql`, task API-64 (#134): vedi [Dati iniziali](#dati-iniziali-v15) |
+| accesso con Google: `users.password_hash` facoltativa, colonna `google_uid` univoca, vincolo `chk_users_auth_method` (password o Google). `V18` perché `V16` è già usato da due migrazioni su altri branch e `V17` resta a una delle due | `V18__add_google_auth.sql`, task #245 |
 | utenti `admin`, `alice`, `bob`, collezioni, mazzi e amicizia di prova, **solo in sviluppo** | `db/dev/R__dev_seed.sql`, task API-25 (#95): vedi sotto |
 
 ### Dati iniziali (`V15`)
@@ -115,7 +116,7 @@ Quali tabelle usano `UUID`: token (`refresh_tokens`, `password_reset_tokens`, `e
 | Tabella | Contenuto |
 |---|---|
 | `roles` | ruoli degli utenti (`USER`, `ADMIN`), con `name` univoco |
-| `users` | username, email, `password_hash`, ruolo, `is_enabled`, `email_verified_at`, date di accettazione privacy e termini, `created_at` |
+| `users` | username, email, `password_hash` (`NULL` per gli account solo Google), `google_uid` (uid Firebase, univoco), ruolo, `is_enabled`, `email_verified_at`, date di accettazione privacy e termini, `created_at` |
 | `refresh_tokens` | refresh token (solo **hash**) con scadenza |
 | `password_reset_tokens` | token di reset password (solo hash) |
 | `email_verification_tokens` | token di verifica email (solo hash) |
