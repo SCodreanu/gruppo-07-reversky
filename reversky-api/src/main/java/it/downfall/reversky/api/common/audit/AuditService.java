@@ -129,10 +129,11 @@ public class AuditService {
 
 		Page<AuditLog> logs = auditLogRepository.findAll(specification,
 			PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), AUDIT_ORDER));
+		
+		// Sostituito UserService con UserRepository per evitare il ciclo di dipendenze
 		Map<Integer, String> usernames = logs.isEmpty()
 			? Map.of()
-			: userRepository.findAllById(logs.map(AuditLog::getAdminUserId).toSet())
-				.stream()
+			: userRepository.findAllById(logs.map(AuditLog::getAdminUserId).toSet()).stream()
 				.collect(Collectors.toMap(User::getId, User::getUsername));
 
 		return PageResponse.from(logs.map(log -> AuditLogResponse.from(log, usernames.get(log.getAdminUserId()))));
