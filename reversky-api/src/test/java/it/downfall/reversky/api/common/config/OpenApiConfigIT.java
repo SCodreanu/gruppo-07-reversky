@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -109,5 +111,84 @@ class OpenApiConfigIT {
 		assertThat(currentUserParameters).isEmpty();
 		assertThat(JsonPath.<Map<String, Object>>read(json, "$.paths['/api/v1/users/me'].get"))
 			.doesNotContainKey("parameters");
+	}
+
+	@Test
+	@DisplayName("Every operation has a tag, a summary, a description, a success response and described parameters (API-59)")
+	void apiDocs_everyOperation_documented() throws Exception {
+		// Act
+		List<String> problems = new ArrayList<>();
+		operations().forEach((name, operation) -> {
+			if (!(operation.get("tags") instanceof List<?> tags) || tags.isEmpty()) {
+				problems.add(name + ": no tag");
+			}
+			if (isBlank(operation.get("summary"))) {
+				problems.add(name + ": no summary");
+			}
+			if (isBlank(operation.get("description"))) {
+				problems.add(name + ": no description");
+			}
+			if (responseCodes(operation).stream().noneMatch(code -> code.startsWith("2"))) {
+				problems.add(name + ": no 2xx response");
+			}
+			parameters(operation).stream()
+				.filter(parameter -> isBlank(parameter.get("description")))
+				.forEach(parameter -> problems.add(name + ": parameter " + parameter.get("name") + " without description"));
+		});
+
+		// Assert
+		assertThat(problems).isEmpty();
+	}
+
+	@Test
+	@DisplayName("Protected operations show the Bearer token and document 401; admin ones also 403 (API-59)")
+	void apiDocs_protectedOperations_showBearerToken() throws Exception {
+		// Act: un endpoint che documenta 401 richiede il token, e uno che richiede il token documenta 401. Login,
+		// rinnovo e Google sono pubblici: il loro 401 riguarda le credenziali, non l'access token
+		List<String> problems = new ArrayList<>();
+		operations().forEach((name, operation) -> {
+			boolean bearer = operation.get("security") instanceof List<?> security && !security.isEmpty();
+			Set<String> codes = responseCodes(operation);
+			if (codes.contains("401") && !bearer && !name.contains(" /api/v1/auth/")) {
+				problems.add(name + ": documents 401 but has no Bearer token");
+			}
+			if (bearer && !codes.contains("401")) {
+				problems.add(name + ": has the Bearer token but does not document 401");
+			}
+			if (name.contains(" /api/v1/admin/") && !codes.contains("403")) {
+				problems.add(name + ": admin endpoint without 403");
+			}
+		});
+
+		// Assert
+		assertThat(problems).isEmpty();
+	}
+
+	/**
+	 * Le operazioni del documento OpenAPI, con il nome "METODO /percorso".
+	 */
+	private Map<String, Map<String, Object>> operations() throws Exception {
+		String json = mockMvc.perform(get("/v3/api-docs"))
+			.andExpect(status().isOk())
+			.andReturn().getResponse().getContentAsString();
+		Map<String, Map<String, Map<String, Object>>> paths = JsonPath.read(json, "$.paths");
+		Map<String, Map<String, Object>> operations = new TreeMap<>();
+		paths.forEach((path, pathOperations) -> pathOperations.forEach(
+			(method, operation) -> operations.put(method.toUpperCase() + " " + path, operation)));
+		return operations;
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Set<String> responseCodes(Map<String, Object> operation) {
+		return ((Map<String, Object>) operation.getOrDefault("responses", Map.of())).keySet();
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<Map<String, Object>> parameters(Map<String, Object> operation) {
+		return (List<Map<String, Object>>) operation.getOrDefault("parameters", List.of());
+	}
+
+	private static boolean isBlank(Object value) {
+		return !(value instanceof String text) || text.isBlank();
 	}
 }
