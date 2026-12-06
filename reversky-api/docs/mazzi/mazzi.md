@@ -14,7 +14,7 @@ Tabelle: `decks` (nome univoco per utente), `deck_cards` (quantità per carta, s
 copie massime = min(rarities.deck_limit, catalog_cards.copy_limit)
 ```
 
-- `rarities.deck_limit` è il limite della rarità (proposta del regolamento: Common 3, Uncommon 2, Rare 2, Mythic 1, Legendary 1, Mutant 1).
+- `rarities.deck_limit` è il limite della rarità (deciso il 30 novembre con il bilanciamento, Q-02: Common 3, Uncommon 2, Rare 2, Mythic 1, Legendary 1, Mutant 1).
 - `catalog_cards.copy_limit` permette di abbassarlo per una carta specifica (es. Spell Burn: 1). Se è nullo vale solo `deck_limit`.
 - Una variante (`catalog_cards.variant_of_id`) conta insieme alla carta originale: le copie si sommano per `COALESCE(variant_of_id, id)` e vale il limite della carta originale.
 
@@ -22,7 +22,7 @@ copie massime = min(rarities.deck_limit, catalog_cards.copy_limit)
 
 Questi numeri stanno nel **rule set attivo** (tabella `rule_sets`) e si modificano dal backoffice: nessun valore è nel codice o in `application.properties`.
 
-La composizione viene dalla scheda di progettazione del catalogo (mazzo da 30 su un catalogo di 120 carte). I numeri sono esatti: ogni categoria deve avere **esattamente** quel numero di carte. Possono ancora cambiare dopo i test di bilanciamento (API-64), sempre e solo dal backoffice.
+La composizione viene dalla scheda di progettazione del catalogo (mazzo da 30 su un catalogo di 120 carte). I numeri sono esatti: ogni categoria deve avere **esattamente** quel numero di carte. Il bilanciamento (API-64) li ha confermati il 30 novembre; si cambiano sempre e solo dal backoffice.
 
 | Regola | Valore |
 |---|---|
@@ -35,7 +35,7 @@ La composizione viene dalla scheda di progettazione del catalogo (mazzo da 30 su
 | Hidden con sottotipo `SURVIVAL` (`max_hidden_survival`) | massimo 2 in totale |
 | Hidden con sottotipo `DAMAGE` (`max_hidden_damage`) | massimo 1 in totale |
 
-**[DA CONFERMARE]** I `deck_limit` qui sopra e i `max_per_deck` qui sotto: si decidono con il bilanciamento (API-64).
+I `deck_limit` qui sopra e i `max_per_deck` qui sotto sono decisi dal 30 novembre (Q-02, Q-03, API-64): li hanno usati tutte le simulazioni di bilanciamento.
 I massimi delle Hidden per sottotipo vengono dal mazzo da 40 e restano (Q-24, deciso il 10 novembre): con 2 Hidden nel mazzo l'unico vincolo reale è "al massimo una Hidden `DAMAGE`".
 
 ### Bilanciamento (richiesto dal brief)
@@ -45,9 +45,9 @@ Serve un vincolo che impedisca di riempire il mazzo solo con le carte più forti
 | Regola | Valore |
 |---|---|
 | Legendary totali | massimo 2 |
-| Mythic totali | massimo 2 **[DA CONFERMARE]** |
-| Mutant totali | massimo 1 **[DA CONFERMARE]** |
-| Rare totali | massimo 5 **[DA CONFERMARE]** |
+| Mythic totali | massimo 2 |
+| Mutant totali | massimo 1 |
+| Rare totali | massimo 5 |
 
 Il Terreno e l'Oggetto sono carte Rare e occupano ciascuno uno dei posti del massimo delle Rare.
 
