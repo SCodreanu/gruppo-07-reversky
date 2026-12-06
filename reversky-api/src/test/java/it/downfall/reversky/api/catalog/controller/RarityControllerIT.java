@@ -43,6 +43,9 @@ class RarityControllerIT {
 	@Autowired
 	private RarityService rarityService;
 
+	@Autowired
+	private TestUsers testUsers;
+
 	// Non serve al test: con la stessa configurazione degli altri ControllerIT, Spring riusa
 	// il contesto già avviato (e il suo container) invece di crearne uno nuovo.
 	@MockitoBean
@@ -53,7 +56,7 @@ class RarityControllerIT {
 	void findAll_withoutToken_returnsRarities() throws Exception {
 		// Arrange
 		int sortingOrder = ThreadLocalRandom.current().nextInt(1_000, 1_000_000_000);
-		RarityResponse rarity = rarityService.create(new RarityCreateRequest("Rarity " + uniqueSuffix(), 2, null, sortingOrder));
+		RarityResponse rarity = rarityService.create(testUsers.adminId(), new RarityCreateRequest("Rarity " + uniqueSuffix(), 2, null, sortingOrder));
 		String byId = "$[?(@.id == %d)]".formatted(rarity.id());
 
 		// Act + Assert: maxPerDeck vuoto arriva come null, non sparisce dal JSON

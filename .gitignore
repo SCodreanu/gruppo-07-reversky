@@ -1,1 +1,5 @@
 .env
+
+# File per passarsi il lavoro (patch e archivi): non vanno nel repository
+*.patch
+*.zip
