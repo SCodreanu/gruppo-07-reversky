@@ -52,7 +52,7 @@ class EffectsMigrationIT {
 	@Test
 	@DisplayName("Every effect of the initial catalog is in the effects table with the card's type")
 	void initialCatalog_usesOnlySeededEffects() {
-		// Act: le carte di V11 con un effetto che non trova la riga dello stesso tipo
+		// Act: le carte di V15 con un effetto che non trova la riga dello stesso tipo
 		Integer orphans = jdbcTemplate.queryForObject("""
 			SELECT count(*) FROM catalog_cards c
 			WHERE c.effect_code IS NOT NULL
@@ -87,7 +87,7 @@ class EffectsMigrationIT {
 			.hasMessageContaining("fk_catalog_cards_effect");
 	}
 
-	// Una carta di V11 (originale) con quell'effetto
+	// Una carta di V15 (originale) con quell'effetto
 	private Integer cardWithEffect(String effectCode) {
 		return jdbcTemplate.queryForObject(
 			"SELECT id FROM catalog_cards WHERE effect_code = ? AND variant_of_id IS NULL ORDER BY id LIMIT 1",
