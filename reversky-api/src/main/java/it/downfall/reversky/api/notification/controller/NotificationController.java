@@ -23,6 +23,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
 import it.downfall.reversky.api.common.dto.PageResponse;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import it.downfall.reversky.api.notification.dto.NotificationResponse;
 import it.downfall.reversky.api.notification.dto.UnreadCountResponse;
 import it.downfall.reversky.api.notification.service.NotificationService;
@@ -43,7 +44,6 @@ public class NotificationController {
 	private final NotificationService notificationService;
 	private final NotificationStreamService streamService;
 
-	// Pageable nascosto in Swagger come nelle altre liste: l'ordine è fisso, dalla notifica più recente
 	@Operation(summary = "List my notifications", description = "Returns my notifications, newest first. "
 		+ "With unread=true only the ones I have not read yet.")
 	@Parameter(name = "page", in = ParameterIn.QUERY, description = "Page number, from 0", schema = @Schema(type = "integer", defaultValue = "0"))
@@ -51,18 +51,18 @@ public class NotificationController {
 	@ApiResponse(responseCode = "200", description = "Page of notifications returned")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping
-	public ResponseEntity<PageResponse<NotificationResponse>> findMine(@AuthenticationPrincipal Jwt jwt,
+	public ResponseEntity<PageResponse<NotificationResponse>> findMine(@CurrentUserId Integer userId,
 			@Parameter(description = "Only unread notifications") @RequestParam(defaultValue = "false") boolean unread,
 			@Parameter(hidden = true) Pageable pageable) {
-		return ResponseEntity.ok(notificationService.findMine(userId(jwt), unread, pageable));
+		return ResponseEntity.ok(notificationService.findMine(userId, unread, pageable));
 	}
 
 	@Operation(summary = "Count my unread notifications")
 	@ApiResponse(responseCode = "200", description = "Number of unread notifications returned")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping("/unread-count")
-	public ResponseEntity<UnreadCountResponse> countUnread(@AuthenticationPrincipal Jwt jwt) {
-		return ResponseEntity.ok(notificationService.countUnread(userId(jwt)));
+	public ResponseEntity<UnreadCountResponse> countUnread(@CurrentUserId Integer userId) {
+		return ResponseEntity.ok(notificationService.countUnread(userId));
 	}
 
 	@Operation(summary = "Mark one of my notifications as read", description = "Also 204 if it was already read.")
@@ -70,8 +70,8 @@ public class NotificationController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Notification not found, or not mine (NOTIFICATION_NOT_FOUND)")
 	@PostMapping("/{id}/read")
-	public ResponseEntity<Void> markRead(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
-		notificationService.markRead(userId(jwt), id);
+	public ResponseEntity<Void> markRead(@CurrentUserId Integer userId, @PathVariable Integer id) {
+		notificationService.markRead(userId, id);
 		return ResponseEntity.noContent().build();
 	}
 
@@ -79,8 +79,8 @@ public class NotificationController {
 	@ApiResponse(responseCode = "204", description = "All my notifications read")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@PostMapping("/read-all")
-	public ResponseEntity<Void> markAllRead(@AuthenticationPrincipal Jwt jwt) {
-		notificationService.markAllRead(userId(jwt));
+	public ResponseEntity<Void> markAllRead(@CurrentUserId Integer userId) {
+		notificationService.markAllRead(userId);
 		return ResponseEntity.noContent().build();
 	}
 
@@ -98,10 +98,6 @@ public class NotificationController {
 	public SseEmitter stream(@AuthenticationPrincipal Jwt jwt,
 			@Parameter(description = "Id of the last notification received, to get the ones created after it")
 			@RequestHeader(name = "Last-Event-ID", required = false) Integer lastEventId) {
-		return streamService.open(userId(jwt), lastEventId, jwt.getExpiresAt());
-	}
-
-	private static Integer userId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
+		return streamService.open(Integer.valueOf(jwt.getSubject()), lastEventId, jwt.getExpiresAt());
 	}
 }
