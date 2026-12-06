@@ -23,8 +23,9 @@ import it.downfall.reversky.engine.support.TestCards;
 import it.downfall.reversky.engine.support.TestStates;
 
 /**
- * Test delle Spell {@code SHIELD} (Veil of the Anchored, Registry Pact, Rain Armor, SCP-458): il bonus resta in attesa
- * della prossima creatura del proprietario e si somma agli altri (D-10, D-34). L'avversario pesca la Spell.
+ * Test delle Spell {@code SHIELD} (Veil of the Anchored, Registry Pact, Rain Armor): il bonus resta in attesa della
+ * prossima creatura del proprietario e si somma agli altri (D-10, D-34). L'avversario pesca la Spell. Bottomless Feast
+ * ({@code SCP_458}) è {@code DAMAGE} dal 2 dicembre, in {@link DamageSpellEffectTest}.
  */
 class ShieldSpellEffectTest {
 
@@ -59,21 +60,6 @@ class ShieldSpellEffectTest {
 		// Assert
 		assertThat(state.opponent().pendingModifiers()).extracting(PendingModifier::attack, PendingModifier::shield)
 				.containsExactly(tuple(0, 5), tuple(2, 0));
-	}
-
-	@Test
-	@DisplayName("SCP-458: +2 DEF alla prossima creatura e +2 DEF a quella dopo")
-	void scp458_twoCreaturesInARow() {
-		// Act
-		resolve(Scp458Effect.CODE, Side.CHALLENGER);
-
-		// Assert
-		PendingModifier slice = new PendingModifier("Spell", ModifierSource.SPELL, Side.CHALLENGER, 0, 2, 0);
-		assertThat(state.challenger().takePendingModifiers()).containsExactly(slice);
-		assertThat(state.challenger().takePendingModifiers()).containsExactly(slice);
-		assertThat(state.challenger().takePendingModifiers()).isEmpty();
-		assertThat(state.log().events()).singleElement().satisfies(
-				event -> assertThat(event.data()).containsEntry("effect", "+2 DEF to the next 2 creatures"));
 	}
 
 	private void resolve(String code, Side owner) {
