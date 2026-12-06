@@ -141,7 +141,7 @@ Primo report di bilanciamento con l'engine vero (20 novembre, `ENG-28`): [report
 ## Come si lavora
 
 - Una issue su GitHub Projects per ogni riga, con l'ID `ENG-xx` nel titolo e la colonna *Dim.* come etichetta (`S` ≤ mezza giornata, `M` 1–2 giorni, `L` 3+ giorni). La stessa board di DSG e WMD: ogni attività ha un responsabile e uno stato.
-- Branch `feature/<n-issue>-descrizione`, PR revisionata **dall'altro sviluppatore** del motore, `Closes #N`.
+- Branch `feature/<n-issue>-descrizione` da `backend` (dal 6 dicembre l'unico branch di engine e API), PR verso `backend` revisionata **dall'altro sviluppatore** del motore, `Closes #N`.
 - **Fatto** = test scritti prima del codice e verdi, `gradlew build` verde, Javadoc, documento in `docs/` aggiornato (checklist in [CodingRequirements](../../CodingRequirements.md#13-checklist-prima-della-pull-request)).
 - Ogni lunedì in classe: 5 minuti di demo di quello che è stato chiuso e controllo di questa tabella.
 - Una decisione che manca **non ferma il lavoro**: si implementa la proposta di [decisioni aperte](../decisioni-aperte/decisioni-aperte.md) con il commento `// [DA CONFERMARE] D-xx`.
