@@ -159,7 +159,8 @@ class SecurityMatrixIT {
 			admin(HttpMethod.GET, "/admin/tags"), admin(HttpMethod.POST, "/admin/tags"),
 			admin(HttpMethod.PUT, "/admin/tags/{id}"),
 			admin(HttpMethod.GET, "/admin/rule-sets"), admin(HttpMethod.POST, "/admin/rule-sets"),
-			admin(HttpMethod.PUT, "/admin/rule-sets/{id}"), admin(HttpMethod.POST, "/admin/rule-sets/{id}/activate"));
+			admin(HttpMethod.PUT, "/admin/rule-sets/{id}"), admin(HttpMethod.POST, "/admin/rule-sets/{id}/activate"),
+			admin(HttpMethod.GET, "/admin/audit-logs"));
 	}
 
 	@ParameterizedTest(name = "{0}")
