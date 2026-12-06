@@ -35,6 +35,7 @@ import it.downfall.reversky.api.auth.google.GoogleTokenVerifier;
 import it.downfall.reversky.api.auth.repository.EmailVerificationTokenRepository;
 import it.downfall.reversky.api.auth.repository.PasswordResetTokenRepository;
 import it.downfall.reversky.api.auth.repository.RefreshTokenRepository;
+import it.downfall.reversky.api.common.exception.TooManyRequestsException;
 import it.downfall.reversky.api.common.mail.EmailSender;
 import it.downfall.reversky.api.common.ratelimit.RateLimitRule;
 import it.downfall.reversky.api.common.ratelimit.RateLimiter;
@@ -133,6 +134,7 @@ public class AuthService {
 	 * @return access token e refresh token
 	 * @throws InvalidCredentialsException se l'email non esiste o la password è errata
 	 * @throws AccountDisabledException    se la password è corretta ma l'account è disabilitato
+	 * @throws TooManyRequestsException    oltre il limite di tentativi per email, anche se l'email non esiste (API-75)
 	 */
 	@Transactional
 	public TokenResponse login(LoginRequest request) {
@@ -166,6 +168,8 @@ public class AuthService {
 	@Transactional
 	public TokenResponse googleLogin(String idToken) {
 		GoogleIdentity identity = googleTokenVerifier.verify(idToken);
+		// Lo stesso limite per email del login con la password (API-75)
+		rateLimiter.check(RateLimitRule.LOGIN_PER_EMAIL, identity.email());
 
 		User user = userService.findByGoogleUid(identity.uid()).orElseThrow(() ->
 			userService.isEmailTaken(identity.email())
@@ -196,6 +200,7 @@ public class AuthService {
 	@Transactional
 	public TokenResponse googleRegister(GoogleRegisterRequest request) {
 		GoogleIdentity identity = googleTokenVerifier.verify(request.idToken());
+		rateLimiter.check(RateLimitRule.LOGIN_PER_EMAIL, identity.email());
 
 		if (userService.isGoogleUidTaken(identity.uid())) {
 			throw new GoogleAccountAlreadyExistsException();
@@ -262,6 +267,7 @@ public class AuthService {
 	 */
 	@Transactional
 	public void forgotPassword(ForgotPasswordRequest request) {
+		// Oltre il limite per email non parte l'email ma la risposta resta 204: non rivela che l'indirizzo è preso di mira
 		if (!rateLimiter.tryConsume(RateLimitRule.FORGOT_PASSWORD_PER_EMAIL, request.email())) {
 			return;
 		}
