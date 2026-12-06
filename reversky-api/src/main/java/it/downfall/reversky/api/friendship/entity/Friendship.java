@@ -57,15 +57,10 @@ public class Friendship implements Persistable<FriendshipId> {
 	@Getter(AccessLevel.NONE)
 	private boolean newEntity = true;
 
-	public Friendship(Integer requesterId, Integer recipientId) {
+	public Friendship(Integer requesterId, Integer recipientId, Instant createdAt) {
 		this.id = new FriendshipId(requesterId, recipientId);
 		this.status = FriendshipStatus.PENDING;
-		// TODO(@acistar0): usare il Clock invece di Instant.now(), come AuthService e RuleSetService.
-		// Aggiungere un parametro "Instant createdAt" a questo costruttore; in FriendshipService
-		// iniettare "private final Clock clock" (il bean è in common/config/TimeConfig) e chiamare
-		// new Friendship(currentUserId, target.getId(), Instant.now(clock)). Così i test possono
-		// fissare l'ora con un Clock fisso.
-		this.createdAt = Instant.now();
+		this.createdAt = createdAt;
 	}
 
 	/** Rende amici: si chiama dopo l'accettazione o dopo una richiesta inversa. */
