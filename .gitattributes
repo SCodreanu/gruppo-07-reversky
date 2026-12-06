@@ -1,1 +1,3 @@
 *.bat text eol=crlf
+# Export del database (API-61): resta LF anche su Windows, altrimenti COPY legge il ritorno a capo come parte dei dati
+reversky-api/db-export/*.sql text eol=lf
