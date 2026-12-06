@@ -2,8 +2,6 @@ package it.downfall.reversky.api.collection.controller;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,6 +21,7 @@ import it.downfall.reversky.api.collection.dto.CollectionFilter;
 import it.downfall.reversky.api.collection.dto.CollectionSummaryResponse;
 import it.downfall.reversky.api.collection.service.CollectionService;
 import it.downfall.reversky.api.common.dto.PageResponse;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -39,7 +38,6 @@ public class CollectionController {
 
 	private final CollectionService collectionService;
 
-	// Pageable è nascosto in Swagger e page, size e sort si documentano a mano, con le proprietà di sort ammesse
 	@Operation(summary = "List my collection",
 		description = "Returns every card I own, deactivated cards and variants included, with the copies owned, the "
 			+ "copies reserved by my open trade offers and the number of my decks that use it. Sorted by name unless "
@@ -56,7 +54,7 @@ public class CollectionController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping("/collection")
 	public ResponseEntity<PageResponse<CollectionEntryResponse>> findMine(
-			@AuthenticationPrincipal Jwt jwt,
+			@CurrentUserId Integer userId,
 			@Parameter(description = "Only cards of this type") @RequestParam(required = false) CardType type,
 			@Parameter(description = "Only cards whose name contains this text, ignoring case", example = "wend")
 			@RequestParam(required = false) String name,
@@ -69,7 +67,7 @@ public class CollectionController {
 			@RequestParam(required = false) String tag,
 			@Parameter(hidden = true) Pageable pageable) {
 		CollectionFilter filter = new CollectionFilter(type, name, rarityId, factionId, tag);
-		return ResponseEntity.ok(collectionService.findMine(currentUserId(jwt), filter, pageable));
+		return ResponseEntity.ok(collectionService.findMine(userId, filter, pageable));
 	}
 
 	@Operation(summary = "Get my collection progress",
@@ -78,8 +76,8 @@ public class CollectionController {
 	@ApiResponse(responseCode = "200", description = "Progress returned")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping("/collection/summary")
-	public ResponseEntity<CollectionSummaryResponse> summary(@AuthenticationPrincipal Jwt jwt) {
-		return ResponseEntity.ok(collectionService.summary(currentUserId(jwt)));
+	public ResponseEntity<CollectionSummaryResponse> summary(@CurrentUserId Integer userId) {
+		return ResponseEntity.ok(collectionService.summary(userId));
 	}
 
 	@Operation(summary = "List another user's collection",
@@ -112,9 +110,5 @@ public class CollectionController {
 			@Parameter(hidden = true) Pageable pageable) {
 		CollectionFilter filter = new CollectionFilter(type, name, rarityId, factionId, tag);
 		return ResponseEntity.ok(collectionService.findOf(id, filter, pageable));
-	}
-
-	private static Integer currentUserId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
 	}
 }

@@ -2,8 +2,6 @@ package it.downfall.reversky.api.auth.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,6 +24,7 @@ import it.downfall.reversky.api.auth.service.AuthService;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
 import it.downfall.reversky.api.common.ratelimit.RateLimitRule;
 import it.downfall.reversky.api.common.ratelimit.RateLimiter;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -148,10 +147,9 @@ public class AuthController {
 	@ApiResponse(responseCode = "429", description = "Too many links from this IP or for this user: retry after Retry-After seconds")
 	@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 	@PostMapping("/email/resend")
-	public ResponseEntity<Void> resendEmailVerification(@AuthenticationPrincipal Jwt jwt, HttpServletRequest httpRequest) {
+	public ResponseEntity<Void> resendEmailVerification(@CurrentUserId Integer userId, HttpServletRequest httpRequest) {
 		rateLimiter.check(RateLimitRule.RESEND_VERIFICATION_PER_IP, httpRequest.getRemoteAddr());
-		authService.resendEmailVerification(Integer.valueOf(jwt.getSubject()));
+		authService.resendEmailVerification(userId);
 		return ResponseEntity.noContent().build();
 	}
-
 }

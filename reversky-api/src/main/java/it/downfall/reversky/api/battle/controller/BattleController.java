@@ -4,8 +4,6 @@ import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,6 +24,7 @@ import it.downfall.reversky.api.battle.entity.BattleMode;
 import it.downfall.reversky.api.battle.service.BattleService;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
 import it.downfall.reversky.api.common.dto.PageResponse;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -40,7 +39,6 @@ public class BattleController {
 
 	private final BattleService battleService;
 
-	// Pageable nascosto in Swagger come nelle altre liste: l'ordine è fisso, dalla partita più recente
 	@Operation(summary = "List my battles", description = "Returns the battles I played, newest first, without the log.")
 	@Parameter(name = "page", in = ParameterIn.QUERY, description = "Page number, from 0", schema = @Schema(type = "integer", defaultValue = "0"))
 	@Parameter(name = "size", in = ParameterIn.QUERY, description = "Battles per page, at most 100", schema = @Schema(type = "integer", defaultValue = "20"))
@@ -48,10 +46,10 @@ public class BattleController {
 	@ApiResponse(responseCode = "400", description = "Unknown mode")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping
-	public ResponseEntity<PageResponse<BattleSummaryResponse>> findHistory(@AuthenticationPrincipal Jwt jwt,
+	public ResponseEntity<PageResponse<BattleSummaryResponse>> findHistory(@CurrentUserId Integer userId,
 			@Parameter(description = "Only battles of this mode") @RequestParam(required = false) BattleMode mode,
 			@Parameter(hidden = true) Pageable pageable) {
-		return ResponseEntity.ok(battleService.findHistory(userId(jwt), mode, pageable));
+		return ResponseEntity.ok(battleService.findHistory(userId, mode, pageable));
 	}
 
 	@Operation(summary = "Get one of my battles", description = "Returns the battle from my point of view, with both decks "
@@ -61,8 +59,8 @@ public class BattleController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Battle not found, or not played by me")
 	@GetMapping("/{id}")
-	public ResponseEntity<BattleDetailResponse> findById(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		return ResponseEntity.ok(battleService.findMine(userId(jwt), id));
+	public ResponseEntity<BattleDetailResponse> findById(@CurrentUserId Integer userId, @PathVariable UUID id) {
+		return ResponseEntity.ok(battleService.findMine(userId, id));
 	}
 
 	@Operation(summary = "Retry a battle", description = "Simulates again a battle left without a result because the "
@@ -73,11 +71,7 @@ public class BattleController {
 	@ApiResponse(responseCode = "500", description = "ENGINE_INPUT_REJECTED: the engine rejected the saved battle data; a retry gives the same error (battleId in the body)")
 	@ApiResponse(responseCode = "503", description = "Engine still unavailable (battleId in the body)")
 	@PostMapping("/{id}/retry")
-	public ResponseEntity<BattleDetailResponse> retry(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		return ResponseEntity.ok(battleService.retry(userId(jwt), id));
-	}
-
-	private static Integer userId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
+	public ResponseEntity<BattleDetailResponse> retry(@CurrentUserId Integer userId, @PathVariable UUID id) {
+		return ResponseEntity.ok(battleService.retry(userId, id));
 	}
 }
