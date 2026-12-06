@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +41,7 @@ import it.downfall.reversky.api.catalog.repository.TagRepository;
 import it.downfall.reversky.api.common.audit.AuditAction;
 import it.downfall.reversky.api.common.audit.AuditService;
 import it.downfall.reversky.api.common.dto.PageResponse;
+import it.downfall.reversky.api.common.persistence.ConstraintNames;
 import it.downfall.reversky.api.common.storage.ImageStorage;
 import it.downfall.reversky.api.common.storage.InvalidImageException;
 import lombok.RequiredArgsConstructor;
@@ -187,7 +189,7 @@ public class CatalogCardService {
 			? new CatalogCard(null, references.rarity(), references.faction(), references.secondaryFaction(), request.name(), request.type(), request.subtype(), request.effectCode(), imagePath, request.effectDescription(), request.flavorText(), request.atk(), request.def(), request.copyLimit())
 			: new CatalogCard(original, original.getRarity(), original.getFaction(), original.getSecondaryFaction(), request.name(), original.getCardType(), original.getCardSubtype(), original.getEffectCode(), imagePath, original.getEffectDescription(), request.flavorText(), original.getAtk(), original.getDef(), original.getCopyLimit());
 
-		CatalogCard saved = catalogCardRepository.save(card);
+		CatalogCard saved = flushChecked(card);
 		auditService.record(adminId, AuditAction.CARD_CREATED, saved.getId(), null, saved.toAuditValues());
 		return CatalogCardResponse.withTags(saved);
 	}
@@ -261,6 +263,8 @@ public class CatalogCardService {
 		}
 
 		card.updateDetails(request.name(), request.flavorText());
+		// Il nome si scrive qui, dentro il try: la query delle varianti qui sotto lo scriverebbe fuori (flush automatico)
+		flushChecked(card);
 		if (original == null) {
 			for (CatalogCard variant : catalogCardRepository.findAllByVariantOf(card)) {
 				variant.copyRulesFrom(card);
@@ -445,6 +449,21 @@ public class CatalogCardService {
 	private void checkNameAvailable(String name, Integer excludedId) {
 		if (catalogCardRepository.existsByNameAndVariantOfIsNullAndIdNot(name, excludedId)) {
 			throw new CatalogCardNameAlreadyUsedException(name);
+		}
+	}
+
+	// Due richieste contemporanee con lo stesso nome passano entrambe il controllo existsBy: la seconda trova
+	// uq_catalog_cards_base_name, e anche lei riceve 409 invece di 500 (API-73). saveAndFlush scrive subito anche le
+	// modifiche di update, che altrimenti arriverebbero più tardi, fuori dal try. Se la transazione fallisce,
+	// l'illustrazione salvata con saveInTransaction si toglie da sola.
+	private CatalogCard flushChecked(CatalogCard card) {
+		try {
+			return catalogCardRepository.saveAndFlush(card);
+		} catch (DataIntegrityViolationException e) {
+			if (ConstraintNames.of(e).filter("uq_catalog_cards_base_name"::equals).isPresent()) {
+				throw new CatalogCardNameAlreadyUsedException(card.getName());
+			}
+			throw e;
 		}
 	}
 

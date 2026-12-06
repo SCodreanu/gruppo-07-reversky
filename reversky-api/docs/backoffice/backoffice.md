@@ -87,7 +87,7 @@ Endpoint pubblici, senza token (`CardController`):
 | statistiche, sottotipo o effetto non coerenti con il tipo (regole 2 e 3 e la riga `atk`, `def` dei campi) | `422` | `CARD_RULES_VIOLATED` |
 | fazioni non coerenti con il tipo (righe `factionId` e `secondaryFactionId` dei campi): Creatura, Terreno o Oggetto senza fazione, Spell o Hidden con una fazione, Terreno o Oggetto con una seconda fazione (API-71), seconda fazione uguale alla prima | `422` | `CARD_RULES_VIOLATED` |
 | rarità non ammessa per il tipo (regola 4) | `422` | `CARD_RARITY_INVALID` |
-| nome già usato da un'altra carta originale (regola 7) | `409` | `CARD_NAME_TAKEN` |
+| nome già usato da un'altra carta originale (regola 7), anche da una richiesta contemporanea (API-73) | `409` | `CARD_NAME_TAKEN` |
 | solo per un'originale con `effectCode`: il codice non è in `effects`, o c'è per un altro tipo di carta (regola 2) | `422` | `CARD_EFFECT_INVALID` |
 
 Messaggi delle fazioni: "A CREATURE card must have a faction", "A SPELL card must not have a faction", "A TERRAIN card must not have a second faction", "The second faction must be different from the first", "The faction 7 does not exist". Una carta che diventa Spell o Hidden perde le fazioni (la richiesta non può averne), e con lei le sue varianti. Solo le creature hanno due fazioni anche nel database (`chk_catalog_cards_secondary_faction_creature_only`, `V14`, API-71): l'engine rifiuta un Terreno o un Oggetto con due fazioni (`INVALID_CARD_FACTIONS`). Come ogni regola del catalogo controllata anche dall'engine, vedi la tabella in [sfide](../sfide/sfide.md#controlli-dellengine-e-dellapi-api-71-146).
@@ -129,6 +129,8 @@ Decise il 22 novembre: le immagini stanno in una **cartella** e non nel database
 | `PUT` | `/admin/factions/{id}/tags` | `faction_tags`: sostituisce tutti i tag della fazione |
 | `GET/PUT` | `/admin/faction-bonuses` | `faction_bonuses` (`atkBonus` anche negativo per il malus, `defBonus` ≥ 0, mai una fazione contro se stessa) |
 | `GET/POST/PUT` | `/admin/tags` | `tags` |
+
+Un nome di rarità o di fazione, o un `sorting_order`, già usato è `409` anche con due richieste contemporanee: il vincolo `uq_rarities_name`, `uq_rarities_sorting_order` o `uq_factions_name` diventa lo stesso `409` del controllo normale (API-73). Lo stesso vale per il nome delle carte originali (`uq_catalog_cards_base_name`, `409 CARD_NAME_TAKEN`). Il nome del vincolo si legge dall'errore con `common/persistence/ConstraintNames`; un errore del database che non conosciamo resta `500`.
 
 Modificare `faction_bonuses` cambia il bilanciamento di **tutte** le partite future: va fatto solo dopo aver verificato l'effetto con le simulazioni dell'engine.
 

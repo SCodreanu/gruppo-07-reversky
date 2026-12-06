@@ -3,7 +3,9 @@ package it.downfall.reversky.api.catalog.service;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +19,7 @@ import it.downfall.reversky.api.catalog.exception.RaritySortingOrderAlreadyUsedE
 import it.downfall.reversky.api.catalog.repository.RarityRepository;
 import it.downfall.reversky.api.common.audit.AuditAction;
 import it.downfall.reversky.api.common.audit.AuditService;
+import it.downfall.reversky.api.common.persistence.ConstraintNames;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -67,7 +70,7 @@ public class RarityService {
 			throw new RaritySortingOrderAlreadyUsedException(request.sortingOrder());
 		}
 
-		Rarity createdRarity = rarityRepository.save(new Rarity(request.name(), request.deckLimit(), request.maxPerDeck(), request.sortingOrder()));
+		Rarity createdRarity = flushChecked(new Rarity(request.name(), request.deckLimit(), request.maxPerDeck(), request.sortingOrder()));
 		auditService.record(adminId, AuditAction.RARITY_CREATED, createdRarity.getId(), null,
 			createdRarity.toAuditValues());
 		return RarityResponse.from(createdRarity);
@@ -93,11 +96,30 @@ public class RarityService {
 		}
 
 		selectedRarity.update(request.name(), request.deckLimit(), request.maxPerDeck());
+		flushChecked(selectedRarity);
 
 		Map<String, Object> newValues = selectedRarity.toAuditValues();
 		if (!oldValues.equals(newValues)) {
 			auditService.record(adminId, AuditAction.RARITY_UPDATED, selectedRarity.getId(), oldValues, newValues);
 		}
 		return RarityResponse.from(selectedRarity);
+	}
+
+	// Due richieste contemporanee con lo stesso nome o lo stesso ordine passano entrambe i controlli existsBy: la
+	// seconda trova uq_rarities_name o uq_rarities_sorting_order, e anche lei riceve 409 invece di 500 (API-73).
+	// saveAndFlush scrive subito anche le modifiche di update, che altrimenti arriverebbero al commit, fuori dal try.
+	private Rarity flushChecked(Rarity rarity) {
+		try {
+			return rarityRepository.saveAndFlush(rarity);
+		} catch (DataIntegrityViolationException e) {
+			Optional<String> constraint = ConstraintNames.of(e);
+			if (constraint.filter("uq_rarities_name"::equals).isPresent()) {
+				throw new RarityNameAlreadyUsedException(rarity.getName());
+			}
+			if (constraint.filter("uq_rarities_sorting_order"::equals).isPresent()) {
+				throw new RaritySortingOrderAlreadyUsedException(rarity.getSortingOrder());
+			}
+			throw e;
+		}
 	}
 }
