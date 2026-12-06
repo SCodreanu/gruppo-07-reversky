@@ -2,7 +2,9 @@ package it.downfall.reversky.api.auth.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +38,7 @@ import it.downfall.reversky.api.auth.repository.EmailVerificationTokenRepository
 import it.downfall.reversky.api.auth.repository.PasswordResetTokenRepository;
 import it.downfall.reversky.api.auth.repository.RefreshTokenRepository;
 import it.downfall.reversky.api.common.mail.EmailSender;
+import it.downfall.reversky.api.common.persistence.ConstraintNames;
 import it.downfall.reversky.api.common.security.JwtService;
 import it.downfall.reversky.api.common.security.SecurityProperties;
 import it.downfall.reversky.api.common.security.TokenHasher;
@@ -95,7 +98,13 @@ public class AuthService {
 		Instant now = Instant.now(clock);
 		String passwordHash = passwordEncoder.encode(request.password());
 
-		User user = userService.createUser(request.username(), request.email(), passwordHash, now);
+		User user;
+		try {
+			user = userService.createUser(request.username(), request.email(), passwordHash, now);
+		} catch (DataIntegrityViolationException e) {
+			translateAuthConstraint(e, request.username(), request.email());
+			return; // unreachable: translateAuthConstraint rilancia sempre un'eccezione
+		}
 
 		inventoryService.createInventory(user.getId());
 
@@ -204,7 +213,15 @@ public class AuthService {
 		}
 
 		Instant now = Instant.now(clock);
-		User user = userService.createGoogleUser(request.username(), identity.email(), identity.uid(), now);
+		
+		User user;
+		try {
+			user = userService.createGoogleUser(request.username(), identity.email(), identity.uid(), now);
+		} catch (DataIntegrityViolationException e) {
+			translateAuthConstraint(e, request.username(), identity.email());
+			return null; // unreachable: translateAuthConstraint rilancia sempre un'eccezione
+		}
+		
 		inventoryService.createInventory(user.getId());
 
 		log.info("User {} registered with Google", user.getId());
@@ -340,4 +357,21 @@ public class AuthService {
 		emailSender.sendPasswordReset(user.getEmail(), token);
 	}
 
+	/**
+	 * Traduce l'errore di vincolo unico del database nell'eccezione di dominio corrispondente.
+	 * Se il vincolo non è conosciuto (es. un errore diverso), rilancia l'eccezione originale.
+	 */
+	private void translateAuthConstraint(DataIntegrityViolationException e, String username, String email) {
+		Optional<String> constraint = ConstraintNames.of(e);
+		if (constraint.isPresent()) {
+			String c = constraint.get();
+			if (c.contains("uq_users_username")) {
+				throw new UsernameAlreadyUsedException(username);
+			}
+			if (c.contains("uq_users_email")) {
+				throw new EmailAlreadyUsedException();
+			}
+		}
+		throw e;
+	}
 }
