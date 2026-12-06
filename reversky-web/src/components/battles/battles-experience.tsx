@@ -17,6 +17,7 @@ import type {
   QueueTicket,
 } from "@/lib/api/contracts";
 import { playerAvatar } from "@/lib/profile-avatar";
+import { useFriendlyInvites } from "./use-friendly-invites";
 import styles from "./play.module.css";
 
 /** What the deck choice is for: accepting a challenge, sending one, or searching a ranked match. */
@@ -133,6 +134,13 @@ export function BattlesExperience() {
   const [attempt, setAttempt] = useState(0);
 
   const toLogin = useCallback(() => router.replace(`/login?next=${encodeURIComponent("/battles")}`), [router]);
+  const updateOutgoing = useCallback((outgoing: BattleInvite[]) => {
+    setData((current) => current && (
+      current.outgoing.length === outgoing.length && current.outgoing.every((invite, index) => invite.id === outgoing[index].id)
+        ? current : { ...current, outgoing }
+    ));
+  }, []);
+  const trackFriendlyInvites = useFriendlyInvites(data?.outgoing, Boolean(data && !flow && !pending && !queue), updateOutgoing, toLogin);
 
   useEffect(() => {
     let active = true;
@@ -253,6 +261,7 @@ export function BattlesExperience() {
         return;
       }
       setFlow(null);
+      trackFriendlyInvites([result.data.id]);
       setFeedback({ kind: "ok", message: `Challenge sent to ${friend.username}. The battle starts when they accept.` });
       await refreshInvites();
       return;
@@ -294,6 +303,7 @@ export function BattlesExperience() {
       setFeedback({ kind: "error", message: problemMessage(result.problem, "We couldn’t update this challenge.") });
       return;
     }
+    if (!incoming) trackFriendlyInvites([], [invite.id]);
     await refreshInvites();
   }
 
