@@ -203,8 +203,8 @@ class InventoryServiceIT {
 		int before = inventoryService.getCredits(user.getId());
 
 		// Act
-		inventoryService.adjustCredits(user.getId(), 100, "Compensation");
-		int after = inventoryService.adjustCredits(user.getId(), -40, "Correction").credits();
+		inventoryService.adjustCredits(testUsers.adminId(), user.getId(), 100, "Compensation");
+		int after = inventoryService.adjustCredits(testUsers.adminId(), user.getId(), -40, "Correction").credits();
 
 		// Assert
 		assertThat(after).isEqualTo(before + 60);
@@ -221,7 +221,7 @@ class InventoryServiceIT {
 		int balance = inventoryService.getCredits(user.getId());
 
 		// Act + Assert
-		assertThatThrownBy(() -> inventoryService.adjustCredits(user.getId(), -(balance + 1), "Too much"))
+		assertThatThrownBy(() -> inventoryService.adjustCredits(testUsers.adminId(), user.getId(), -(balance + 1), "Too much"))
 			.isInstanceOf(InsufficientCreditsException.class);
 		assertThat(inventoryService.getCredits(user.getId())).isEqualTo(balance);
 	}

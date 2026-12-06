@@ -86,7 +86,7 @@ class RuleSetServiceIT {
 		RuleSetRequest request = request(uniqueVersion());
 
 		// Act
-		RuleSetResponse response = ruleSetService.create(request, null);
+		RuleSetResponse response = ruleSetService.create(testUsers.adminId(), request);
 
 		// Assert
 		assertThat(response)
@@ -94,7 +94,8 @@ class RuleSetServiceIT {
 			.ignoringFields("id", "isActive", "createdAt", "createdById")
 			.isEqualTo(request);
 		assertThat(response.isActive()).isFalse();
-		assertThat(response.createdById()).isNull();
+		// API-52: l'admin che crea la versione è anche il suo autore
+		assertThat(response.createdById()).isEqualTo(testUsers.adminId());
 		assertThat(response.createdAt()).isCloseTo(Instant.now(), within(1, ChronoUnit.MINUTES));
 		assertThat(ruleSetRepository.findById(response.id())).isPresent();
 	}
@@ -106,7 +107,7 @@ class RuleSetServiceIT {
 		RuleSetResponse existing = testRuleSets.create();
 
 		// Act + Assert
-		assertThatThrownBy(() -> ruleSetService.create(request(existing.version()), null))
+		assertThatThrownBy(() -> ruleSetService.create(testUsers.adminId(), request(existing.version())))
 			.isInstanceOf(RuleSetVersionAlreadyUsedException.class);
 	}
 
@@ -117,7 +118,7 @@ class RuleSetServiceIT {
 		RuleSetRequest request = requestWithDeck(uniqueVersion(), 30, 20, 6, 2, 1, 2);
 
 		// Act + Assert
-		assertThatThrownBy(() -> ruleSetService.create(request, null))
+		assertThatThrownBy(() -> ruleSetService.create(testUsers.adminId(), request))
 			.isInstanceOf(RuleSetRulesViolatedException.class)
 			.hasMessageContaining("(31)");
 		assertThat(ruleSetRepository.existsByVersion(request.version())).isFalse();
@@ -131,7 +132,7 @@ class RuleSetServiceIT {
 		RuleSetRequest request = requestWithDeck(existing.version(), 30, 20, 6, 2, 1, 2);
 
 		// Act + Assert
-		assertThatThrownBy(() -> ruleSetService.create(request, null))
+		assertThatThrownBy(() -> ruleSetService.create(testUsers.adminId(), request))
 			.isInstanceOf(RuleSetRulesViolatedException.class);
 	}
 
@@ -145,7 +146,7 @@ class RuleSetServiceIT {
 		RuleSetRequest request = new RuleSetRequest(uniqueVersion(), 25, 60, 32, 20, 7, 2, 2, 1, 2, 1, 400, 40, 15);
 
 		// Act
-		RuleSetResponse response = ruleSetService.update(created.id(), request);
+		RuleSetResponse response = ruleSetService.update(testUsers.adminId(), created.id(), request);
 
 		// Assert
 		assertThat(response)
@@ -166,7 +167,7 @@ class RuleSetServiceIT {
 		RuleSetResponse created = testRuleSets.create();
 
 		// Act
-		RuleSetResponse response = ruleSetService.update(created.id(), request(created.version()));
+		RuleSetResponse response = ruleSetService.update(testUsers.adminId(), created.id(), request(created.version()));
 
 		// Assert
 		assertThat(response.version()).isEqualTo(created.version());
@@ -176,7 +177,7 @@ class RuleSetServiceIT {
 	@DisplayName("Updating a rule set that does not exist is rejected")
 	void update_unknownId_throwsNotFound() {
 		// Act + Assert
-		assertThatThrownBy(() -> ruleSetService.update(Integer.MAX_VALUE, request(uniqueVersion())))
+		assertThatThrownBy(() -> ruleSetService.update(testUsers.adminId(), Integer.MAX_VALUE, request(uniqueVersion())))
 			.isInstanceOf(RuleSetNotFoundException.class);
 	}
 
@@ -188,7 +189,7 @@ class RuleSetServiceIT {
 		testRuleSets.markUsedByBattle(created.id());
 
 		// Act + Assert
-		assertThatThrownBy(() -> ruleSetService.update(created.id(), request(uniqueVersion())))
+		assertThatThrownBy(() -> ruleSetService.update(testUsers.adminId(), created.id(), request(uniqueVersion())))
 			.isInstanceOf(RuleSetInUseException.class);
 		assertThat(ruleSetRepository.findById(created.id()).orElseThrow().getVersion()).isEqualTo(created.version());
 	}
@@ -201,7 +202,7 @@ class RuleSetServiceIT {
 		RuleSetResponse second = testRuleSets.create();
 
 		// Act + Assert
-		assertThatThrownBy(() -> ruleSetService.update(second.id(), request(first.version())))
+		assertThatThrownBy(() -> ruleSetService.update(testUsers.adminId(), second.id(), request(first.version())))
 			.isInstanceOf(RuleSetVersionAlreadyUsedException.class);
 	}
 
@@ -212,7 +213,7 @@ class RuleSetServiceIT {
 		RuleSetResponse created = testRuleSets.create();
 
 		// Act + Assert
-		assertThatThrownBy(() -> ruleSetService.update(created.id(), requestWithDeck(uniqueVersion(), 30, 19, 6, 2, 1, 1)))
+		assertThatThrownBy(() -> ruleSetService.update(testUsers.adminId(), created.id(), requestWithDeck(uniqueVersion(), 30, 19, 6, 2, 1, 1)))
 			.isInstanceOf(RuleSetRulesViolatedException.class);
 	}
 
@@ -224,10 +225,10 @@ class RuleSetServiceIT {
 		// Arrange
 		RuleSetResponse first = testRuleSets.create();
 		RuleSetResponse second = testRuleSets.create();
-		ruleSetService.activate(first.id());
+		ruleSetService.activate(testUsers.adminId(), first.id());
 
 		// Act
-		RuleSetResponse response = ruleSetService.activate(second.id());
+		RuleSetResponse response = ruleSetService.activate(testUsers.adminId(), second.id());
 
 		// Assert
 		assertThat(response.isActive()).isTrue();
@@ -240,10 +241,10 @@ class RuleSetServiceIT {
 	void activate_alreadyActive_isIdempotent() {
 		// Arrange
 		RuleSetResponse created = testRuleSets.create();
-		ruleSetService.activate(created.id());
+		ruleSetService.activate(testUsers.adminId(), created.id());
 
 		// Act
-		RuleSetResponse response = ruleSetService.activate(created.id());
+		RuleSetResponse response = ruleSetService.activate(testUsers.adminId(), created.id());
 
 		// Assert
 		assertThat(response.isActive()).isTrue();
@@ -258,7 +259,7 @@ class RuleSetServiceIT {
 		jdbcTemplate.update("UPDATE rule_sets SET is_active = false WHERE is_active");
 
 		// Act
-		ruleSetService.activate(created.id());
+		ruleSetService.activate(testUsers.adminId(), created.id());
 
 		// Assert
 		assertThat(ruleSetRepository.findByIsActiveTrue()).map(RuleSet::getId).contains(created.id());
@@ -268,7 +269,7 @@ class RuleSetServiceIT {
 	@DisplayName("Activating a rule set that does not exist is rejected")
 	void activate_unknownId_throwsNotFound() {
 		// Act + Assert
-		assertThatThrownBy(() -> ruleSetService.activate(Integer.MAX_VALUE))
+		assertThatThrownBy(() -> ruleSetService.activate(testUsers.adminId(), Integer.MAX_VALUE))
 			.isInstanceOf(RuleSetNotFoundException.class);
 	}
 
@@ -290,7 +291,7 @@ class RuleSetServiceIT {
 	void findActive_withActive_returnsIt() {
 		// Arrange
 		RuleSetResponse created = testRuleSets.create();
-		ruleSetService.activate(created.id());
+		ruleSetService.activate(testUsers.adminId(), created.id());
 
 		// Act
 		RuleSetPublicResponse response = ruleSetService.findActive();
