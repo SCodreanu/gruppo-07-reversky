@@ -269,7 +269,7 @@ Vedi [docs/test](docs/test/test.md). In breve:
 
 ## 13. Git e GitHub Projects
 
-- Branch: `feature/<n-issue>-descrizione-breve`, `fix/<n-issue>-descrizione`. Es: `feature/42-validazione-mazzi`.
+- Branch: `feature/<n-issue>-descrizione-breve`, `fix/<n-issue>-descrizione`. Es: `feature/42-validazione-mazzi`. Si creano da `backend`, l'unico branch di API ed engine (dal 6 dicembre), e la PR va verso `backend`.
 - Commit in italiano, formato *Conventional Commits*: `tipo(ambito): descrizione`.
   - tipi: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
   - es: `fix(trade): impedita accettazione di scambi già chiusi`.

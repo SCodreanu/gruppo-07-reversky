@@ -26,7 +26,7 @@ Fatto, unito in `backend_api` e con la issue chiusa (`API-01`…`API-50`, `API-5
 
 | Issue | Cosa | Note |
 |---|---|---|
-| — | Integrazione con il frontend su un branch separato (dal 23 novembre) | non mescolare il codice del frontend in `backend_api` |
+| — | Integrazione con il frontend su un branch separato (dal 23 novembre) | non mescolare il codice del frontend in `backend` |
 | `API-51`…`API-53` (#121–#123) | Audit e statistiche del backoffice | dopo le notifiche, in una PR a parte (deciso il 22 novembre) |
 | — | ~~Chiedere ai DSG D-04 (bonus di fazione)~~ | deciso il 30 novembre (+1 ATK contro +1 DEF), nei dati iniziali di `API-64` |
 
@@ -55,6 +55,6 @@ Fatto, unito in `backend_api` e con la issue chiusa (`API-01`…`API-50`, `API-5
 
 ## Come si lavora
 
-- Un branch per issue da `backend_api` (`feature/<n-issue>-descrizione`), `./gradlew build` verde, documenti di `docs/` aggiornati nello stesso commit, PR verso `backend_api`.
-- Le modifiche all'engine si fanno su `backend_engine` e arrivano qui passando da `backend` (due PR, come #201 e #202): la copia di `reversky-engine` in `backend_api` resta uguale a quella di `backend_engine`.
-- Le PR verso `backend_api` non chiudono le issue (lo fa solo `main`): si chiudono a mano dopo il merge.
+- API ed engine stanno su un solo branch, `backend`: dal 6 dicembre `backend_api` e `backend_engine`, già uniti in `backend`, non esistono più.
+- Un branch per issue da `backend` (`feature/<n-issue>-descrizione`), `./gradlew build` verde, documenti di `docs/` aggiornati nello stesso commit, PR verso `backend`. Vale anche per le modifiche all'engine.
+- `backend` arriva in `main` con una PR. Le PR verso `backend` non chiudono le issue (lo fa solo `main`): si chiudono a mano dopo il merge.
