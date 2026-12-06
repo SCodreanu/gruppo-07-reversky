@@ -24,7 +24,7 @@ import it.downfall.reversky.engine.support.TestStates;
 
 /**
  * Effetti {@code P2} con la guarigione e il momento "a ogni eliminazione" (ENG-34): The Bloodless Hound, Wendigo e la
- * Spell SCP-109. Si provano attraverso il {@link RoundResolver}.
+ * borraccia della Spell Endless Water ({@code SCP_109}). Si provano attraverso il {@link RoundResolver}.
  */
 class HealEffectsTest {
 
@@ -185,41 +185,42 @@ class HealEffectsTest {
 		assertThat(messages(state)).contains("Wendigo: deals 7 damage to Last (DEF 23)");
 	}
 
-	// ---- SCP-109 ----
+	// ---- Endless Water (SCP_109, Spell BURN dal 2 dicembre) ----
 
 	@Test
-	@DisplayName("SCP-109: +2 DEF in attesa della prossima creatura, con il recupero collegato")
-	void scp109_pendingWithAttachedEffect() {
+	@DisplayName("Endless Water: la carta rivelata è una creatura, +1 ATK e +2 DEF in attesa, con il recupero collegato")
+	void endlessWater_creatureRevealed_pendingWithAttachedEffect() {
 		// Arrange
-		MatchState state = TestStates.withDecks(List.of(), List.of());
+		MatchState state = TestStates.withDecks(List.of(plain("Next", 5, 10)), List.of());
 
 		// Act
-		resolveScp109(state, Side.CHALLENGER);
+		resolveEndlessWater(state, Side.CHALLENGER);
 
 		// Assert
 		assertThat(state.challenger().pendingModifiers()).singleElement().satisfies(modifier -> {
+			assertThat(modifier.attack()).isEqualTo(1);
 			assertThat(modifier.shield()).isEqualTo(2);
 			assertThat(modifier.source()).isEqualTo(ModifierSource.SPELL);
 			assertThat(modifier.attached()).isNotNull();
 		});
-		assertThat(state.log().events()).singleElement().satisfies(event -> {
-			assertThat(event.type()).isEqualTo(EventType.SPELL_RESOLVED);
-			assertThat(event.data()).containsEntry("effect", "+2 DEF, recovers 3 DEF once at half DEF");
-		});
+		assertThat(state.log().events()).extracting(MatchEvent::type)
+				.containsExactly(EventType.BURN_REVEALED, EventType.SPELL_RESOLVED);
+		assertThat(state.log().events().getLast().data())
+				.containsEntry("effect", "+1 ATK, +2 DEF, recovers 3 DEF once at half DEF");
 	}
 
 	@Test
-	@DisplayName("SCP-109: una volta, a metà DEF o meno, recupera 3 DEF (12 all'entrata, 12 − 7 = 5 → 8)")
-	void scp109_healsOnceAtHalf() {
+	@DisplayName("Endless Water: una volta, a metà DEF o meno, recupera 3 DEF (12 all'entrata, 12 − 7 = 5 → 8)")
+	void endlessWater_healsOnceAtHalf() {
 		// Arrange
-		MatchState state = inCombat(plain("A", 1, 10), plain("B", 7, 40));
-		resolveScp109(state, Side.CHALLENGER);
+		MatchState state = inCombatWithNextCreature(plain("A", 1, 10), plain("B", 7, 40));
+		resolveEndlessWater(state, Side.CHALLENGER);
 		resolver.startCombat(state);
 
 		// Act + Assert: al round 1 scende a 5 e recupera 3
 		resolver.resolve(state);
 		assertThat(self(state).defense()).isEqualTo(8);
-		assertThat(messages(state)).contains("A: recovers 3 DEF from SCP-109 (DEF 8)");
+		assertThat(messages(state)).contains("A: recovers 3 DEF from Endless Water (DEF 8)");
 
 		// Act + Assert: al round 2 scende a 1, ma il recupero è già usato
 		resolver.resolve(state);
@@ -228,11 +229,11 @@ class HealEffectsTest {
 	}
 
 	@Test
-	@DisplayName("SCP-109: una creatura uccisa dal colpo non recupera niente")
-	void scp109_deadCreature_noHeal() {
+	@DisplayName("Endless Water: una creatura uccisa dal colpo non recupera niente")
+	void endlessWater_deadCreature_noHeal() {
 		// Arrange
-		MatchState state = inCombat(plain("A", 1, 10), plain("B", 20, 40));
-		resolveScp109(state, Side.CHALLENGER);
+		MatchState state = inCombatWithNextCreature(plain("A", 1, 10), plain("B", 20, 40));
+		resolveEndlessWater(state, Side.CHALLENGER);
 		resolver.startCombat(state);
 
 		// Act
@@ -243,13 +244,24 @@ class HealEffectsTest {
 		assertThat(messages(state)).noneMatch(message -> message.contains("recovers"));
 	}
 
-	private void resolveScp109(MatchState state, Side owner) {
-		CardDefinition spell = TestCards.spell(96, "SCP-109", CardSubtype.SHIELD, Scp109Effect.CODE);
+	private void resolveEndlessWater(MatchState state, Side owner) {
+		CardDefinition spell = TestCards.spell(105, "Endless Water", CardSubtype.BURN, Scp109Effect.CODE);
 		registry.createSpell(Scp109Effect.CODE).resolve(new EffectContext(state, owner, spell));
 	}
 
 	private MatchState inCombat(CardDefinition challenger, CardDefinition opponent) {
 		return TestStates.inCombat(registry, challenger, opponent);
+	}
+
+	/**
+	 * Come {@link #inCombat}, ma con una creatura in cima al mazzo dello sfidante: la Burn la rivela e dà il bonus.
+	 * Qui il bonus si prova sulla creatura già in campo, che lo prende all'inizio dello scontro.
+	 */
+	private static MatchState inCombatWithNextCreature(CardDefinition challenger, CardDefinition opponent) {
+		MatchState state = TestStates.withDecks(List.of(plain("Next", 5, 10)), List.of());
+		state.challenger().placeCreature(new CreatureInPlay(challenger, Side.CHALLENGER));
+		state.opponent().placeCreature(new CreatureInPlay(opponent, Side.OPPONENT));
+		return state;
 	}
 
 	private static CreatureInPlay self(MatchState state) {
