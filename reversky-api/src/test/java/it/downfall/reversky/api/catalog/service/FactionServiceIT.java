@@ -12,7 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import it.downfall.reversky.api.TestcontainersConfiguration;
 import it.downfall.reversky.api.catalog.dto.FactionRequest;
@@ -23,6 +25,7 @@ import it.downfall.reversky.api.catalog.exception.FactionNameAlreadyUsedExceptio
 import it.downfall.reversky.api.catalog.exception.FactionNotFoundException;
 import it.downfall.reversky.api.catalog.repository.FactionRepository;
 import it.downfall.reversky.api.common.mail.EmailSender;
+import it.downfall.reversky.api.support.TestRaces;
 import it.downfall.reversky.api.support.TestUsers;
 
 /**
@@ -45,6 +48,12 @@ class FactionServiceIT {
 	// il contesto già avviato (e il suo container) invece di crearne uno nuovo.
 	@MockitoBean
 	private EmailSender emailSender;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
 
 	@Test
 	@DisplayName("A valid request creates the faction and returns it with its id")
@@ -166,6 +175,44 @@ class FactionServiceIT {
 		// Act + Assert
 		assertThatThrownBy(() -> factionService.update(Integer.MAX_VALUE, request(takenName)))
 			.isInstanceOf(FactionNotFoundException.class);
+	}
+
+	// --- richieste contemporanee (API-73) ---
+
+	@Test
+	@DisplayName("Two creations with the same name at the same time: the second gets 409, not 500")
+	void create_sameNameConcurrently_throwsNameAlreadyUsed() throws Exception {
+		// Arrange
+		String name = uniqueName();
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> factionRepository.saveAndFlush(new Faction(name, "factions/test.svg", null)),
+			() -> factionService.create(request(name)));
+
+		// Assert
+		assertThat(error).isInstanceOf(FactionNameAlreadyUsedException.class);
+	}
+
+	@Test
+	@DisplayName("A rename to a name taken at the same time gets 409, not 500, and the faction keeps its name")
+	void update_nameTakenConcurrently_throwsNameAlreadyUsed() throws Exception {
+		// Arrange
+		AdminFactionResponse faction = factionService.create(request(uniqueName()));
+		String name = uniqueName();
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> factionRepository.saveAndFlush(new Faction(name, "factions/test.svg", null)),
+			() -> factionService.update(faction.id(), request(name)));
+
+		// Assert
+		assertThat(error).isInstanceOf(FactionNameAlreadyUsedException.class);
+		assertThat(factionRepository.findById(faction.id()).orElseThrow().getName()).isEqualTo(faction.name());
+	}
+
+	private TestRaces races() {
+		return new TestRaces(transactionManager, jdbcTemplate);
 	}
 
 	private static String uniqueName() {
