@@ -25,7 +25,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.downfall.reversky.api.common.dto.PageResponse;
-import it.downfall.reversky.api.user.service.UserService;
+import it.downfall.reversky.api.user.entity.User;
+import it.downfall.reversky.api.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -49,7 +50,7 @@ public class AuditService {
 	private static final Sort AUDIT_ORDER = Sort.by(Sort.Direction.DESC, "id");
 
 	private final AuditLogRepository auditLogRepository;
-	private final UserService userService;
+	private final UserRepository userRepository;
 	private final Clock clock;
 
 	/**
@@ -130,7 +131,9 @@ public class AuditService {
 			PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), AUDIT_ORDER));
 		Map<Integer, String> usernames = logs.isEmpty()
 			? Map.of()
-			: userService.getUsernames(logs.map(AuditLog::getAdminUserId).toSet());
+			: userRepository.findAllById(logs.map(AuditLog::getAdminUserId).toSet())
+				.stream()
+				.collect(Collectors.toMap(User::getId, User::getUsername));
 
 		return PageResponse.from(logs.map(log -> AuditLogResponse.from(log, usernames.get(log.getAdminUserId()))));
 	}

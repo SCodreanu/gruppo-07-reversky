@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.util.Locale;
 
 import org.junit.jupiter.api.DisplayName;
@@ -12,7 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import it.downfall.reversky.api.TestcontainersConfiguration;
 import it.downfall.reversky.api.auth.dto.GoogleRegisterRequest;
@@ -28,6 +31,7 @@ import it.downfall.reversky.api.auth.google.GoogleIdentity;
 import it.downfall.reversky.api.auth.google.GoogleTokenVerifier;
 import it.downfall.reversky.api.common.mail.EmailSender;
 import it.downfall.reversky.api.inventory.service.InventoryService;
+import it.downfall.reversky.api.support.TestRaces;
 import it.downfall.reversky.api.support.TestUsers;
 import it.downfall.reversky.api.user.dto.UserResponse;
 import it.downfall.reversky.api.user.entity.User;
@@ -61,6 +65,12 @@ class GoogleAuthIT {
 
 	@MockitoBean
 	private EmailSender emailSender;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
 
 	@Test
 	@DisplayName("Google registration creates a verified account without password, with welcome credits and a session")
@@ -226,6 +236,45 @@ class GoogleAuthIT {
 
 		assertThatThrownBy(() -> userService.linkGoogle(second.getId(), token))
 			.isInstanceOf(GoogleAccountAlreadyExistsException.class);
+	}
+
+	// --- registrazioni contemporanee (API-73) ---
+
+	@Test
+	@DisplayName("A Google registration racing a password account with the same email gets the Google 409, not 500")
+	void googleRegister_sameEmailConcurrently_throwsGoogleEmailTaken() throws Exception {
+		// Arrange
+		String suffix = uniqueSuffix();
+		String email = suffix + "@gmail.com";
+		String token = googleToken("uid-" + suffix, email);
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> userService.createUser("user_" + uniqueSuffix(), email, "hash", Instant.now()),
+			() -> authService.googleRegister(register(token, "g_" + suffix)));
+
+		// Assert
+		assertThat(error).isInstanceOf(GoogleEmailAlreadyUsedException.class);
+	}
+
+	@Test
+	@DisplayName("Two Google registrations with the same Google account at the same time: the second gets 409, not 500")
+	void googleRegister_sameIdentityConcurrently_throwsAlreadyExists() throws Exception {
+		// Arrange
+		String suffix = uniqueSuffix();
+		String token = googleToken("uid-" + suffix, suffix + "@gmail.com");
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> userService.createGoogleUser("first_" + suffix, "first_" + suffix + "@gmail.com", "uid-" + suffix, Instant.now()),
+			() -> authService.googleRegister(register(token, "g_" + suffix)));
+
+		// Assert
+		assertThat(error).isInstanceOf(GoogleAccountAlreadyExistsException.class);
+	}
+
+	private TestRaces races() {
+		return new TestRaces(transactionManager, jdbcTemplate);
 	}
 
 	// Il token è una stringa qualsiasi: il mock lo traduce nell'identità Google voluta

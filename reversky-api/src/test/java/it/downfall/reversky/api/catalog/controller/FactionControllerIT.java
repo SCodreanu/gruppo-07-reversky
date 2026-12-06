@@ -38,6 +38,9 @@ class FactionControllerIT {
 	@Autowired
 	private FactionService factionService;
 
+	@Autowired
+	private TestUsers testUsers;
+
 	// Non serve al test: con la stessa configurazione degli altri ControllerIT, Spring riusa
 	// il contesto già avviato (e il suo container) invece di crearne uno nuovo.
 	@MockitoBean
@@ -47,7 +50,7 @@ class FactionControllerIT {
 	@DisplayName("The list of factions is public: no token needed")
 	void findAll_withoutToken_returnsFactions() throws Exception {
 		// Arrange
-		AdminFactionResponse faction = factionService.create(new FactionRequest("Faction " + uniqueSuffix(), "factions/test.svg", "A test faction"));
+		AdminFactionResponse faction = factionService.create(testUsers.adminId(), new FactionRequest("Faction " + uniqueSuffix(), "factions/test.svg", "A test faction"));
 
 		// Act + Assert
 		mockMvc.perform(get("/api/v1/factions"))

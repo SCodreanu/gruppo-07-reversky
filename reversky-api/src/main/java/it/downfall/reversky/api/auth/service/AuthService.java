@@ -2,7 +2,9 @@ package it.downfall.reversky.api.auth.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +38,7 @@ import it.downfall.reversky.api.auth.repository.EmailVerificationTokenRepository
 import it.downfall.reversky.api.auth.repository.PasswordResetTokenRepository;
 import it.downfall.reversky.api.auth.repository.RefreshTokenRepository;
 import it.downfall.reversky.api.common.mail.EmailSender;
+import it.downfall.reversky.api.common.persistence.ConstraintNames;
 import it.downfall.reversky.api.common.security.JwtService;
 import it.downfall.reversky.api.common.security.SecurityProperties;
 import it.downfall.reversky.api.common.security.TokenHasher;
@@ -95,7 +98,12 @@ public class AuthService {
 		Instant now = Instant.now(clock);
 		String passwordHash = passwordEncoder.encode(request.password());
 
-		User user = userService.createUser(request.username(), request.email(), passwordHash, now);
+		User user;
+		try {
+			user = userService.createUser(request.username(), request.email(), passwordHash, now);
+		} catch (DataIntegrityViolationException e) {
+			throw duplicateUser(e, request.username(), new EmailAlreadyUsedException());
+		}
 
 		inventoryService.createInventory(user.getId());
 
@@ -204,7 +212,12 @@ public class AuthService {
 		}
 
 		Instant now = Instant.now(clock);
-		User user = userService.createGoogleUser(request.username(), identity.email(), identity.uid(), now);
+		User user;
+		try {
+			user = userService.createGoogleUser(request.username(), identity.email(), identity.uid(), now);
+		} catch (DataIntegrityViolationException e) {
+			throw duplicateUser(e, request.username(), new GoogleEmailAlreadyUsedException());
+		}
 		inventoryService.createInventory(user.getId());
 
 		log.info("User {} registered with Google", user.getId());
@@ -340,4 +353,21 @@ public class AuthService {
 		emailSender.sendPasswordReset(user.getEmail(), token);
 	}
 
+	// Due registrazioni contemporanee con lo stesso username, la stessa email o lo stesso account Google passano
+	// entrambe i controlli isXxxTaken: la seconda trova il vincolo unico di users, e anche lei riceve 409 invece di
+	// 500 (API-73). emailTaken cambia tra registrazione normale e con Google; un vincolo che non conosciamo resta 500.
+	private RuntimeException duplicateUser(DataIntegrityViolationException e, String username,
+			RuntimeException emailTaken) {
+		Optional<String> constraint = ConstraintNames.of(e);
+		if (constraint.filter("uq_users_username"::equals).isPresent()) {
+			return new UsernameAlreadyUsedException(username);
+		}
+		if (constraint.filter("uq_users_email"::equals).isPresent()) {
+			return emailTaken;
+		}
+		if (constraint.filter("uq_users_google_uid"::equals).isPresent()) {
+			return new GoogleAccountAlreadyExistsException();
+		}
+		return e;
+	}
 }

@@ -80,7 +80,7 @@ class AdminFactionTagsIT {
 	void setUp() {
 		admin = testUsers.createAdmin();
 		suffix = TestUsers.uniqueSuffix().toUpperCase(Locale.ROOT);
-		factionId = factionService.create(new FactionRequest("Faction " + suffix, "factions/test.svg", null)).id();
+		factionId = factionService.create(testUsers.adminId(), new FactionRequest("Faction " + suffix, "factions/test.svg", null)).id();
 	}
 
 	@Test
@@ -199,7 +199,7 @@ class AdminFactionTagsIT {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.tags[*].id").value(contains(id)));
 		assertThat(savedTagIds(factionId)).containsExactly(id);
-		assertThat(factionService.create(new FactionRequest("New " + suffix, "factions/test.svg", null)).tags())
+		assertThat(factionService.create(testUsers.adminId(), new FactionRequest("New " + suffix, "factions/test.svg", null)).tags())
 			.isEmpty();
 	}
 
@@ -208,7 +208,7 @@ class AdminFactionTagsIT {
 	}
 
 	private int tag(String name) {
-		return tagService.create(new TagRequest(name)).id();
+		return tagService.create(testUsers.adminId(), new TagRequest(name)).id();
 	}
 
 	private List<Integer> savedTagIds(int id) {
