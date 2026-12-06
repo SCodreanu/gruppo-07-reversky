@@ -143,7 +143,7 @@ class RuleSetServiceIT {
 	void update_unusedRuleSet_savesNewValues() {
 		// Arrange
 		RuleSetResponse created = testRuleSets.create();
-		RuleSetRequest request = new RuleSetRequest(uniqueVersion(), 25, 60, 32, 20, 7, 2, 2, 1, 2, 1, 400, 40, 15);
+		RuleSetRequest request = new RuleSetRequest(uniqueVersion(), 25, 60, 32, 20, 7, 2, 2, 1, 2, 1, 400, 40, 15, 20);
 
 		// Act
 		RuleSetResponse response = ruleSetService.update(testUsers.adminId(), created.id(), request);

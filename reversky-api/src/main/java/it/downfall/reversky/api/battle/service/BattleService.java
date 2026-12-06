@@ -352,24 +352,34 @@ public class BattleService {
 			changes.opponentBefore(), signed(changes.opponentDelta()));
 	}
 
-	// API-45: ricompense dal rule set della partita, non da quello attivo, così un retry paga con le regole della
-	// preparazione. Le amichevoli non arrivano qui: non danno crediti (docs/crediti)
+	// API-45 e API-64: ricompense dal rule set della partita, non da quello attivo, così un retry paga con le regole della
+	// preparazione. match_reward a entrambi, più win_reward a chi vince o draw_reward a entrambi; un importo 0 non scrive
+	// righe. Le amichevoli non arrivano qui: non danno crediti (docs/crediti)
 	private void awardCredits(Battle battle, BattleResult result) {
 		RuleSet ruleSet = ruleSetService.getRuleSet(battle.getRuleSetId());
+		Integer challengerId = battle.getChallengerId();
+		Integer opponentId = battle.getOpponentId();
+
+		// Due inventari nella stessa transazione: si bloccano insieme, user_id minore per primo, come negli scambi, così
+		// una partita e uno scambio tra gli stessi giocatori non vanno in deadlock
+		inventoryService.lockInventories(List.of(challengerId, opponentId));
+		pay(challengerId, ruleSet.getMatchReward(), CreditReason.BATTLE_PLAYED);
+		pay(opponentId, ruleSet.getMatchReward(), CreditReason.BATTLE_PLAYED);
 		switch (result) {
-			case CHALLENGER_WIN -> inventoryService.addCredits(battle.getChallengerId(), ruleSet.getWinReward(),
-				CreditReason.BATTLE_WIN);
-			case OPPONENT_WIN -> inventoryService.addCredits(battle.getOpponentId(), ruleSet.getWinReward(),
-				CreditReason.BATTLE_WIN);
+			case CHALLENGER_WIN -> pay(challengerId, ruleSet.getWinReward(), CreditReason.BATTLE_WIN);
+			case OPPONENT_WIN -> pay(opponentId, ruleSet.getWinReward(), CreditReason.BATTLE_WIN);
 			case DRAW -> {
-				// Due inventari nella stessa transazione: si bloccano insieme, user_id minore per primo, come negli
-				// scambi, così un pareggio e uno scambio tra gli stessi giocatori non vanno in deadlock
-				inventoryService.lockInventories(List.of(battle.getChallengerId(), battle.getOpponentId()));
-				inventoryService.addCredits(battle.getChallengerId(), ruleSet.getDrawReward(), CreditReason.BATTLE_DRAW);
-				inventoryService.addCredits(battle.getOpponentId(), ruleSet.getDrawReward(), CreditReason.BATTLE_DRAW);
+				pay(challengerId, ruleSet.getDrawReward(), CreditReason.BATTLE_DRAW);
+				pay(opponentId, ruleSet.getDrawReward(), CreditReason.BATTLE_DRAW);
 			}
 		}
 		log.info("Ranked battle {} rewarded from rule set {}: {}", battle.getId(), ruleSet.getVersion(), result);
+	}
+
+	private void pay(Integer userId, int amount, CreditReason reason) {
+		if (amount > 0) {
+			inventoryService.addCredits(userId, amount, reason);
+		}
 	}
 
 	// Una notifica per giocatore, con id e username dell'altro; BATTLE_COMPLETED anche con modalità ed esito di chi riceve

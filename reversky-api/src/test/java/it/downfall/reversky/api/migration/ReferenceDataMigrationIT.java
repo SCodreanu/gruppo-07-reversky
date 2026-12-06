@@ -94,7 +94,7 @@ class ReferenceDataMigrationIT {
 	}
 
 	@Test
-	@DisplayName("Rule set 1.0 is active with the 30-card deck, 30 life points and 75 rounds, created by no user")
+	@DisplayName("Rule set 1.0 is active with the 30-card deck, 30 life points, 75 rounds and the ranked pay of V16, created by no user")
 	void ruleSet_seededActive() {
 		// Act
 		Map<String, Object> row = jdbcTemplate.queryForMap("SELECT * FROM rule_sets WHERE version = '1.0'");
@@ -113,8 +113,9 @@ class ReferenceDataMigrationIT {
 			.containsEntry("max_hidden_survival", 2)
 			.containsEntry("max_hidden_damage", 1)
 			.containsEntry("signup_bonus", 500)
-			.containsEntry("win_reward", 30)
-			.containsEntry("draw_reward", 10)
+			.containsEntry("match_reward", 15)
+			.containsEntry("win_reward", 15)
+			.containsEntry("draw_reward", 0)
 			.containsEntry("created_by_id", null);
 	}
 
