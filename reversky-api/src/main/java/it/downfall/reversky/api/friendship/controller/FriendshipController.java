@@ -3,8 +3,6 @@ package it.downfall.reversky.api.friendship.controller;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,6 +19,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import it.downfall.reversky.api.friendship.dto.FriendRequestResponse;
 import it.downfall.reversky.api.friendship.dto.FriendResponse;
 import it.downfall.reversky.api.friendship.dto.SendFriendRequest;
@@ -48,8 +47,8 @@ public class FriendshipController {
 	@ApiResponse(responseCode = "200", description = "Friends returned (empty list if none)")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping
-	public ResponseEntity<List<FriendResponse>> findFriends(@AuthenticationPrincipal Jwt jwt) {
-		return ResponseEntity.ok(friendshipService.findFriends(currentUserId(jwt)));
+	public ResponseEntity<List<FriendResponse>> findFriends(@CurrentUserId Integer userId) {
+		return ResponseEntity.ok(friendshipService.findFriends(userId));
 	}
 
 	@Operation(summary = "List my friend requests",
@@ -61,10 +60,9 @@ public class FriendshipController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping("/requests")
 	public ResponseEntity<List<FriendRequestResponse>> findRequests(
-			@AuthenticationPrincipal Jwt jwt,
+			@CurrentUserId Integer userId,
 			@Parameter(description = "Which requests to list", schema = @Schema(allowableValues = {"incoming", "outgoing"}, defaultValue = "incoming"))
 			@RequestParam(defaultValue = "incoming") String box) {
-		Integer userId = currentUserId(jwt);
 		return switch (box) {
 			case "incoming" -> ResponseEntity.ok(friendshipService.findIncomingRequests(userId));
 			case "outgoing" -> ResponseEntity.ok(friendshipService.findOutgoingRequests(userId));
@@ -84,9 +82,9 @@ public class FriendshipController {
 		+ "repeating it accepts that request (FRIENDSHIP_ALREADY_EXISTS)")
 	@PostMapping("/requests")
 	public ResponseEntity<FriendRequestResponse> sendRequest(
-			@AuthenticationPrincipal Jwt jwt,
+			@CurrentUserId Integer userId,
 			@Valid @RequestBody SendFriendRequest request) {
-		return ResponseEntity.ok(friendshipService.sendRequest(currentUserId(jwt), request.username()));
+		return ResponseEntity.ok(friendshipService.sendRequest(userId, request.username()));
 	}
 
 	@Operation(summary = "Accept a friend request",
@@ -97,9 +95,9 @@ public class FriendshipController {
 		+ "or the request was already accepted (FRIENDSHIP_REQUEST_NOT_FOUND)")
 	@PostMapping("/requests/{requesterId}/accept")
 	public ResponseEntity<FriendRequestResponse> accept(
-			@AuthenticationPrincipal Jwt jwt,
+			@CurrentUserId Integer userId,
 			@Parameter(description = "Id of the user who sent the request", example = "42") @PathVariable Integer requesterId) {
-		return ResponseEntity.ok(friendshipService.accept(currentUserId(jwt), requesterId));
+		return ResponseEntity.ok(friendshipService.accept(userId, requesterId));
 	}
 
 	@Operation(summary = "Reject a friend request",
@@ -110,9 +108,9 @@ public class FriendshipController {
 		+ "or the request was already accepted (FRIENDSHIP_REQUEST_NOT_FOUND)")
 	@PostMapping("/requests/{requesterId}/reject")
 	public ResponseEntity<Void> reject(
-			@AuthenticationPrincipal Jwt jwt,
+			@CurrentUserId Integer userId,
 			@Parameter(description = "Id of the user who sent the request", example = "42") @PathVariable Integer requesterId) {
-		friendshipService.reject(currentUserId(jwt), requesterId);
+		friendshipService.reject(userId, requesterId);
 		return ResponseEntity.noContent().build();
 	}
 
@@ -125,13 +123,9 @@ public class FriendshipController {
 	@ApiResponse(responseCode = "404", description = "No friendship or request with this user (FRIENDSHIP_NOT_FOUND)")
 	@DeleteMapping("/{userId}")
 	public ResponseEntity<Void> remove(
-			@AuthenticationPrincipal Jwt jwt,
+			@CurrentUserId Integer currentUserId,
 			@Parameter(description = "Id of the other user", example = "42") @PathVariable Integer userId) {
-		friendshipService.remove(currentUserId(jwt), userId);
+		friendshipService.remove(currentUserId, userId);
 		return ResponseEntity.noContent().build();
-	}
-
-	private Integer currentUserId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
 	}
 }
