@@ -116,9 +116,12 @@ public class DeckController {
 	@ApiResponse(responseCode = "201", description = "Deck created")
 	@ApiResponse(responseCode = "422", description = "The deck does not meet the constraints")
 	@PostMapping
-	public ResponseEntity<DeckResponse> create(@Valid @RequestBody CreateDeckRequest request) { ... }
+	public ResponseEntity<DeckResponse> create(@CurrentUserId Integer userId,
+			@Valid @RequestBody CreateDeckRequest request) { ... }
 }
 ```
+
+L'utente corrente arriva con `@CurrentUserId` ([autenticazione](../autenticazione/autenticazione.md#chi-sono-io)), che è nascosto in Swagger: non serve un `@Parameter`. `OpenApiConfigIT` fallisce se un endpoint mostra `userId` o `adminId` come parametro in query.
 
 ## Elenco degli endpoint principali
 

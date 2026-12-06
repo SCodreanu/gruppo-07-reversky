@@ -201,15 +201,19 @@ Il token di verifica scade dopo 24 ore.
 
 ## Chi sono io
 
-Nei controller l'utente corrente si ricava dal token, mai dalla richiesta:
+Nei controller l'utente corrente si ricava dal token, mai dalla richiesta, con l'annotazione `@CurrentUserId` (API-74, #247):
 
 ```java
 @GetMapping("/me")
-public ResponseEntity<UserResponse> me(@AuthenticationPrincipal Jwt jwt) {
-	Integer userId = Integer.valueOf(jwt.getSubject());
+public ResponseEntity<UserResponse> me(@CurrentUserId Integer userId) {
 	return ResponseEntity.ok(userService.getProfile(userId));
 }
 ```
+
+- `common/security/CurrentUserIdResolver` (registrato in `common/config/WebConfig`) legge il `sub` del `Jwt` nel `SecurityContext`: è l'unico punto che fa `Integer.valueOf(jwt.getSubject())`. Nei controller del backoffice lo stesso parametro si chiama `adminId`.
+- Senza un `Jwt` (endpoint pubblico chiamato senza token) lancia `AuthenticationCredentialsNotFoundException`, che `GlobalExceptionHandler` trasforma in `401 AUTH_REQUIRED`, mai in un `NullPointerException`.
+- `@CurrentUserId` porta `@Parameter(hidden = true)`: in Swagger non compare come campo da compilare.
+- Due endpoint ricevono ancora `@AuthenticationPrincipal Jwt jwt`, di proposito: `GET /notifications/stream` usa anche la scadenza del token (`jwt.getExpiresAt()`), `GET /packs` è pubblico con il token facoltativo (`jwt` nullo senza token) e `@CurrentUserId` darebbe `401`.
 
 `GET /api/v1/users/me` restituisce:
 

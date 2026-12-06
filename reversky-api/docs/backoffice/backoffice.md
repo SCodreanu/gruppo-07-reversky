@@ -360,7 +360,7 @@ Le classi stanno in `common/audit/` (`AuditLog`, `AuditAction`, `AuditLogReposit
 
 ### Audit delle azioni (API-52, #122)
 
-Ogni endpoint di scrittura in `admin/controller/` riceve `@AuthenticationPrincipal Jwt jwt` e passa l'id dell'admin come primo parametro del service. Il service prende la fotografia con `toAuditValues()` dell'entità **prima** di modificarla, fa la modifica e chiama `AuditService.record` nella stessa transazione. Se le due fotografie sono uguali (attivare un pacchetto già attivo, un `PUT` con gli stessi valori, lo stesso ruolo) non scrive niente; un'azione che fallisce non lascia righe. Nelle azioni con un vincolo unico (nomi di rarità, fazioni e carte) la modifica si scrive con `saveAndFlush` prima della riga di audit: un nome già usato diventa `409` e la riga non si scrive.
+Ogni endpoint di scrittura in `admin/controller/` riceve `@CurrentUserId Integer adminId` (API-74, [autenticazione](../autenticazione/autenticazione.md#chi-sono-io)) e lo passa come primo parametro del service. Il service prende la fotografia con `toAuditValues()` dell'entità **prima** di modificarla, fa la modifica e chiama `AuditService.record` nella stessa transazione. Se le due fotografie sono uguali (attivare un pacchetto già attivo, un `PUT` con gli stessi valori, lo stesso ruolo) non scrive niente; un'azione che fallisce non lascia righe. Nelle azioni con un vincolo unico (nomi di rarità, fazioni e carte) la modifica si scrive con `saveAndFlush` prima della riga di audit: un nome già usato diventa `409` e la riga non si scrive.
 
 | Entità | `entityId` | Fotografia |
 |---|---|---|
