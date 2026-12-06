@@ -37,6 +37,13 @@ public interface UserRepository extends JpaRepository<User, Integer>, JpaSpecifi
 	// Controlla che un utente esista dalla sua email.
 	boolean existsByEmail(String email);
 
+	// Ricerca per ID Google: usata dal login Google, ha bisogno del ruolo per il JWT.
+	@EntityGraph(attributePaths = "role")
+	Optional<User> findByGoogleUid(String googleUid);
+
+	// Controlla che un'identità Google sia già collegata a un account.
+	boolean existsByGoogleUid(String googleUid);
+
 	/**
 	 * Utenti con quel ruolo registrati nel periodo, per GET /admin/stats (API-53).
 	 *
