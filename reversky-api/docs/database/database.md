@@ -7,7 +7,7 @@
 - Lo schema è gestito **solo da Flyway**. Hibernate non crea né modifica tabelle (`ddl-auto=validate`).
 - In locale il database parte con Docker grazie a `compose.yaml` e `spring-boot-docker-compose`.
 - Nei test si usa un PostgreSQL vero tramite **Testcontainers** (vedi [test](../test/test.md)).
-- Per la consegna serve l'**export del database** (`pg_dump`), da includere nello ZIP finale.
+- Per la consegna c'è l'**export del database** (`pg_dump`) in [`db-export/reversky.sql`](../../db-export/reversky.sql), da includere nello ZIP finale: vedi [Export per la consegna](#export-per-la-consegna-api-61).
 
 ```properties
 spring.jpa.hibernate.ddl-auto=validate
@@ -93,6 +93,60 @@ Deciso il 30 novembre (API-64, #134): un solo file di dati iniziali sostituisce 
 4. I dati (riferimento, catalogo, pacchetto base, utenti di prova) vanno in migrazioni dedicate dopo la baseline, mai insieme alla creazione delle tabelle. Unica eccezione: i ruoli in `V2`.
 5. Un nuovo valore di un enum (`ALTER TYPE ... ADD VALUE`) aggiunto dopo la baseline va in una migrazione **da solo**: PostgreSQL non permette di usarlo (in un `CHECK` o in un `INSERT`) nella stessa transazione che lo aggiunge, e Flyway esegue ogni migrazione in una transazione.
 6. Nei `CHECK` su colonne nullable si scrive `IS NOT NULL` in modo esplicito: PostgreSQL accetta un controllo che vale `NULL`.
+
+## Export per la consegna (API-61)
+
+L'export richiesto dal brief per l'archivio ZIP è [`db-export/reversky.sql`](../../db-export/reversky.sql): un `pg_dump` in SQL di PostgreSQL 18, creato il 6 dicembre al code freeze.
+
+**Contenuto:**
+- lo schema di tutte le migrazioni (`V1`–`V18`) con la tabella `flyway_schema_history`;
+- i dati iniziali di `V15` e `V16`: rarità, fazioni, bonus di fazione, rule set `1.0`, catalogo, bustine, mazzi iniziali;
+- i dati di prova del profilo `dev`: `admin`, `alice` e `bob` con la password di sviluppo `Reversky2026`, le collezioni, i due mazzi e l'amicizia (vedi [Dati di prova](#dati-di-prova-solo-sviluppo)).
+
+**Cosa non c'è:**
+- nessun dato reale: gli unici utenti sono i tre di prova, con indirizzi `@reversky.dev`;
+- nessun token, partita, scambio, notifica o riga di audit.
+
+Le illustrazioni del catalogo non sono nel database: stanno nel jar (`seed-images`). Al momento dell'export nessuna illustrazione era stata caricata dal backoffice, quindi non serve altro. Se se ne caricano, la cartella delle immagini va nell'archivio insieme al file ([backoffice](../backoffice/backoffice.md)).
+
+**La riga di `R__dev_seed` è tolta da `flyway_schema_history`.** Con quella riga l'API partirebbe solo con il profilo `dev`: senza il profilo, Flyway non trova la migrazione e si ferma (`Detected applied migration not resolved locally`). Senza la riga l'API parte con qualsiasi profilo. Con `dev` Flyway riesegue la migrazione dei dati di prova, che non aggiunge niente perché inserisce solo ciò che manca.
+
+Il file resta con fine riga LF anche su Windows (`.gitattributes`): con CRLF `COPY` leggerebbe il ritorno a capo come parte dei dati.
+
+### Ripristino
+
+Su un database **vuoto**, con il `psql` del container (serve un `psql` 18: il file inizia con `\restrict`):
+
+```bash
+docker compose down -v                      # cancella il database locale
+docker compose up -d db
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U reversky -d reversky < reversky-api/db-export/reversky.sql
+docker compose up --build                   # Flyway: "Schema is up to date"
+```
+
+Da PowerShell la terza riga si scrive così:
+
+```powershell
+Get-Content reversky-api/db-export/reversky.sql -Raw | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U reversky -d reversky
+```
+
+**Prova del 6 dicembre:**
+- il ripristino su un PostgreSQL 18 vuoto non dà errori;
+- l'API si avvia sul database ripristinato sia senza profilo ("Schema is up to date") sia con `dev` (riesegue `R__dev_seed` e restano 3 utenti);
+- `GET /cards` e il login di `alice` rispondono `200`.
+
+### Rigenerarlo
+
+1. Avvia un PostgreSQL 18 vuoto.
+2. Avvia l'API su quel database con il profilo `dev`, senza il `compose.yaml` del modulo (`SPRING_DOCKER_COMPOSE_ENABLED=false`, `SPRING_DATASOURCE_URL=...`), e fermala appena compare `Started ReverskyApiApplication`, senza fare login.
+3. Togli la riga dei dati di prova dalla cronologia di Flyway:
+   ```sql
+   DELETE FROM flyway_schema_history WHERE version IS NULL AND description = 'dev seed';
+   ```
+4. Esporta:
+   ```bash
+   pg_dump -U reversky -d reversky --no-owner --no-privileges --encoding=UTF8 -f reversky.sql
+   ```
 
 ## Convenzioni (quelle usate dallo schema)
 
@@ -240,4 +294,4 @@ public class Battle {
 
 - Password solo come hash **BCrypt** (`password_hash`).
 - Token (refresh, reset, verifica) solo come **hash SHA-256**: il valore in chiaro viene inviato all'utente e mai salvato.
-- Nell'export per la consegna usare utenti di test, non dati reali.
+- L'export per la consegna contiene solo i tre utenti di prova e nessun token ([Export per la consegna](#export-per-la-consegna-api-61)).
