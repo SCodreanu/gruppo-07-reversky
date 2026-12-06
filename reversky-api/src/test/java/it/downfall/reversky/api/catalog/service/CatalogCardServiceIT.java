@@ -12,7 +12,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import it.downfall.reversky.api.TestcontainersConfiguration;
 import it.downfall.reversky.api.catalog.dto.CatalogCardResponse;
@@ -35,6 +37,7 @@ import it.downfall.reversky.api.catalog.repository.RarityRepository;
 import it.downfall.reversky.api.common.dto.PageResponse;
 import it.downfall.reversky.api.common.mail.EmailSender;
 import it.downfall.reversky.api.support.TestCards;
+import it.downfall.reversky.api.support.TestRaces;
 import it.downfall.reversky.api.support.TestUsers;
 
 /**
@@ -70,6 +73,12 @@ class CatalogCardServiceIT {
 
 	@Autowired
 	private FactionRepository factionRepository;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
 
 	private TestCards testCards;
 
@@ -1109,6 +1118,28 @@ class CatalogCardServiceIT {
 		// Act + Assert
 		assertThatThrownBy(() -> catalogCardService.activate(MISSING_ID)).isInstanceOf(CatalogCardNotFoundException.class);
 		assertThatThrownBy(() -> catalogCardService.deactivate(MISSING_ID)).isInstanceOf(CatalogCardNotFoundException.class);
+	}
+
+	// --- richieste contemporanee (API-73) ---
+
+	@Test
+	@DisplayName("A rename to a name taken at the same time by another original gets 409, not 500")
+	void update_nameTakenConcurrently_throwsNameAlreadyUsed() throws Exception {
+		// Arrange
+		CatalogCard card = testCards.createCreature();
+		String name = TestCards.uniqueName("Creature");
+
+		// Act
+		Throwable error = new TestRaces(transactionManager, jdbcTemplate).raceAgainstUncommittedInsert(
+			() -> {
+				testCards.create(name, CardType.CREATURE);
+				catalogCardRepository.flush();
+			},
+			() -> catalogCardService.update(card.getId(), creatureRequest(name, null)));
+
+		// Assert
+		assertThat(error).isInstanceOf(CatalogCardNameAlreadyUsedException.class);
+		assertThat(reload(card).getName()).isEqualTo(card.getName());
 	}
 
 	// Creatura Common valida (ATK 7, DEF 8); variantOfId null = originale
