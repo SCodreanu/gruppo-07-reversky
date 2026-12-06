@@ -2,8 +2,6 @@ package it.downfall.reversky.api.starter.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import it.downfall.reversky.api.starter.dto.StarterDeckClaimResponse;
 import it.downfall.reversky.api.starter.dto.StarterDecksResponse;
 import it.downfall.reversky.api.starter.service.StarterDeckService;
@@ -37,8 +36,8 @@ public class StarterDeckController {
 	@ApiResponse(responseCode = "200", description = "Starter decks returned")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping
-	public ResponseEntity<StarterDecksResponse> findAll(@AuthenticationPrincipal Jwt jwt) {
-		return ResponseEntity.ok(starterDeckService.findAll(userId(jwt)));
+	public ResponseEntity<StarterDecksResponse> findAll(@CurrentUserId Integer userId) {
+		return ResponseEntity.ok(starterDeckService.findAll(userId));
 	}
 
 	@Operation(summary = "Claim my starter deck", description = "Once per account: the 30 cards of the faction's starter "
@@ -49,11 +48,7 @@ public class StarterDeckController {
 	@ApiResponse(responseCode = "409", description = "I already claimed my starter deck (STARTER_DECK_ALREADY_CLAIMED), "
 		+ "or I already have a deck with that name (DECK_NAME_ALREADY_USED)")
 	@PostMapping("/{factionId}/claim")
-	public ResponseEntity<StarterDeckClaimResponse> claim(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer factionId) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(starterDeckService.claim(userId(jwt), factionId));
-	}
-
-	private static Integer userId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
+	public ResponseEntity<StarterDeckClaimResponse> claim(@CurrentUserId Integer userId, @PathVariable Integer factionId) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(starterDeckService.claim(userId, factionId));
 	}
 }

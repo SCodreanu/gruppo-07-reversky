@@ -2,8 +2,6 @@ package it.downfall.reversky.api.battle.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,6 +17,7 @@ import it.downfall.reversky.api.battle.dto.QueueJoinRequest;
 import it.downfall.reversky.api.battle.dto.QueueTicketResponse;
 import it.downfall.reversky.api.battle.service.MatchmakingQueueService;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -43,9 +42,9 @@ public class MatchmakingController {
 	@ApiResponse(responseCode = "409", description = "Already in the queue (ALREADY_IN_QUEUE)")
 	@ApiResponse(responseCode = "422", description = "Invalid deck (DECK_INVALID with violations)")
 	@PostMapping
-	public ResponseEntity<QueueTicketResponse> join(@AuthenticationPrincipal Jwt jwt,
+	public ResponseEntity<QueueTicketResponse> join(@CurrentUserId Integer userId,
 			@Valid @RequestBody QueueJoinRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(queueService.join(userId(jwt), request));
+		return ResponseEntity.status(HttpStatus.CREATED).body(queueService.join(userId, request));
 	}
 
 	@Operation(summary = "Get my queue ticket", description = "Returns my ticket with the current search window. "
@@ -54,8 +53,8 @@ public class MatchmakingController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Not in the queue (QUEUE_TICKET_NOT_FOUND)")
 	@GetMapping
-	public ResponseEntity<QueueTicketResponse> getMine(@AuthenticationPrincipal Jwt jwt) {
-		return ResponseEntity.ok(queueService.getMine(userId(jwt)));
+	public ResponseEntity<QueueTicketResponse> getMine(@CurrentUserId Integer userId) {
+		return ResponseEntity.ok(queueService.getMine(userId));
 	}
 
 	@Operation(summary = "Leave the ranked queue", description = "Removes my ticket. Also 204 if I was not in the "
@@ -63,12 +62,8 @@ public class MatchmakingController {
 	@ApiResponse(responseCode = "204", description = "Not in the queue any more")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@DeleteMapping
-	public ResponseEntity<Void> leave(@AuthenticationPrincipal Jwt jwt) {
-		queueService.leave(userId(jwt));
+	public ResponseEntity<Void> leave(@CurrentUserId Integer userId) {
+		queueService.leave(userId);
 		return ResponseEntity.noContent().build();
-	}
-
-	private static Integer userId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
 	}
 }

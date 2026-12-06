@@ -5,8 +5,6 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,6 +26,7 @@ import it.downfall.reversky.api.battle.dto.BattleInviteResponse;
 import it.downfall.reversky.api.battle.service.BattleInviteService;
 import it.downfall.reversky.api.battle.service.BattleService;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -54,9 +53,9 @@ public class BattleInviteController {
 	@ApiResponse(responseCode = "409", description = "A challenge to this player is already pending")
 	@ApiResponse(responseCode = "422", description = "Challenging myself, or an invalid deck (DECK_INVALID with violations)")
 	@PostMapping
-	public ResponseEntity<BattleInviteResponse> create(@AuthenticationPrincipal Jwt jwt,
+	public ResponseEntity<BattleInviteResponse> create(@CurrentUserId Integer userId,
 			@Valid @RequestBody BattleInviteRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(battleInviteService.create(userId(jwt), request));
+		return ResponseEntity.status(HttpStatus.CREATED).body(battleInviteService.create(userId, request));
 	}
 
 	@Operation(summary = "List my pending challenges", description = "incoming: challenges I received; outgoing: "
@@ -65,9 +64,9 @@ public class BattleInviteController {
 	@ApiResponse(responseCode = "400", description = "box is not incoming or outgoing")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping
-	public ResponseEntity<List<BattleInviteResponse>> findBox(@AuthenticationPrincipal Jwt jwt,
+	public ResponseEntity<List<BattleInviteResponse>> findBox(@CurrentUserId Integer userId,
 			@Parameter(description = "incoming or outgoing", example = "incoming") @RequestParam String box) {
-		return ResponseEntity.ok(battleInviteService.findBox(userId(jwt), box));
+		return ResponseEntity.ok(battleInviteService.findBox(userId, box));
 	}
 
 	@Operation(summary = "Accept a challenge", description = "Accepts a challenge I received with one of my decks. Both "
@@ -84,9 +83,9 @@ public class BattleInviteController {
 	@ApiResponse(responseCode = "500", description = "ENGINE_INPUT_REJECTED: the engine rejected the battle data; the battle stays without a result (battleId)")
 	@ApiResponse(responseCode = "503", description = "Engine unavailable: the battle waits for a retry (battleId)")
 	@PostMapping("/{id}/accept")
-	public ResponseEntity<BattleDetailResponse> accept(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+	public ResponseEntity<BattleDetailResponse> accept(@CurrentUserId Integer userId, @PathVariable UUID id,
 			@Valid @RequestBody BattleAcceptRequest request) {
-		return ResponseEntity.ok(battleService.accept(userId(jwt), id, request.deckId()));
+		return ResponseEntity.ok(battleService.accept(userId, id, request.deckId()));
 	}
 
 	@Operation(summary = "Reject a challenge", description = "Deletes a pending challenge I received.")
@@ -94,8 +93,8 @@ public class BattleInviteController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Challenge not found, not for me or no longer pending")
 	@PostMapping("/{id}/reject")
-	public ResponseEntity<Void> reject(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		battleInviteService.reject(userId(jwt), id);
+	public ResponseEntity<Void> reject(@CurrentUserId Integer userId, @PathVariable UUID id) {
+		battleInviteService.reject(userId, id);
 		return ResponseEntity.noContent().build();
 	}
 
@@ -104,12 +103,8 @@ public class BattleInviteController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Challenge not found, not mine or no longer pending")
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> withdraw(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		battleInviteService.withdraw(userId(jwt), id);
+	public ResponseEntity<Void> withdraw(@CurrentUserId Integer userId, @PathVariable UUID id) {
+		battleInviteService.withdraw(userId, id);
 		return ResponseEntity.noContent().build();
-	}
-
-	private static Integer userId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
 	}
 }
