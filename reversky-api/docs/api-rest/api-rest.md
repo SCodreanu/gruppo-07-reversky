@@ -30,6 +30,7 @@ POST   /api/v1/trades/{id}/accept azione su uno scambio
 | Risorsa inesistente **o non visibile all'utente** | `404 Not Found` |
 | Stato non compatibile (scambio già chiuso o fuori turno, invito già accettato) | `409 Conflict` |
 | Regola di gioco violata (mazzo non valido, crediti insufficienti) | `422 Unprocessable Content` |
+| Troppe richieste sugli endpoint di autenticazione (API-75), con l'intestazione `Retry-After` in secondi | `429 Too Many Requests` |
 | Errore nostro previsto che il client non può risolvere (l'engine rifiuta i dati di una partita, `ENGINE_INPUT_REJECTED`, API-71); gli errori inattesi sono `INTERNAL_ERROR` | `500 Internal Server Error` |
 | Engine non raggiungibile | `503 Service Unavailable` |
 
@@ -123,8 +124,8 @@ public class DeckController {
 
 | Area | Endpoint |
 |---|---|
-| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/password/forgot`, `/auth/password/reset`, `/auth/email/verify`, `/auth/email/resend` |
-| Utente | `GET /users/me`, `GET /users/{id}/collection` |
+| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/password/forgot`, `/auth/password/reset`, `/auth/email/verify`, `/auth/email/resend`, `/auth/google`, `/auth/google/register` |
+| Utente | `GET /users/me`, `POST /users/me/google`, `GET /users/{id}/collection` |
 | Inventario | `GET /inventory`, `POST /inventory/packs/{packId}/open` |
 | Carte | `GET /cards`, `GET /cards/{id}`, `GET /rarities`, `GET /factions` |
 | Regole | `GET /rules` (rule set attivo e bonus di fazione correnti in `factionBonuses`, per la pagina del regolamento) |

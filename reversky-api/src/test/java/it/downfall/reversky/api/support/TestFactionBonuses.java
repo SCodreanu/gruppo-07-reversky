@@ -13,7 +13,7 @@ import it.downfall.reversky.api.catalog.service.FactionService;
  * Helper per i test dei bonus di fazione (docs/backoffice, "Dati di riferimento").
  * <p>
  * Come {@link TestRuleSets} non è un {@code @TestComponent}: si crea nel test con
- * {@code new TestFactionBonuses(factionBonusService, factionService)}, così {@code @Import} resta
+ * {@code new TestFactionBonuses(factionBonusService, factionService, testUsers)}, così {@code @Import} resta
  * uguale agli altri IT e Spring riusa lo stesso contesto.
  * <p>
  * La matrice dei bonus è una sola per tutto il database e GET /rules la legge: un test che la
@@ -24,12 +24,14 @@ public class TestFactionBonuses {
 
 	private final FactionBonusService factionBonusService;
 	private final FactionService factionService;
+	private final TestUsers testUsers;
 
 	private List<FactionBonusRequest> rememberedMatrix;
 
-	public TestFactionBonuses(FactionBonusService factionBonusService, FactionService factionService) {
+	public TestFactionBonuses(FactionBonusService factionBonusService, FactionService factionService, TestUsers testUsers) {
 		this.factionBonusService = factionBonusService;
 		this.factionService = factionService;
+		this.testUsers = testUsers;
 	}
 
 	/** Ricorda la matrice attuale, da ripristinare con {@link #restoreMatrix()}. */
@@ -39,7 +41,7 @@ public class TestFactionBonuses {
 
 	/** Rimette la matrice ricordata da {@link #rememberMatrix()}. */
 	public void restoreMatrix() {
-		factionBonusService.replaceAll(rememberedMatrix);
+		factionBonusService.replaceAll(testUsers.adminId(), rememberedMatrix);
 	}
 
 	/** La matrice attuale nella forma del corpo di PUT /admin/faction-bonuses, ordinata per origine e bersaglio. */
@@ -55,7 +57,7 @@ public class TestFactionBonuses {
 	 * sulle fazioni esistenti e usano solo le proprie.
 	 */
 	public AdminFactionResponse createFaction() {
-		return factionService.create(new FactionRequest("Faction " + TestUsers.uniqueSuffix(), "factions/test.svg", null));
+		return factionService.create(testUsers.adminId(), new FactionRequest("Faction " + TestUsers.uniqueSuffix(), "factions/test.svg", null));
 	}
 
 	/** Il JSON che manderebbe il backoffice per queste righe. */

@@ -292,7 +292,7 @@ class AdminRuleSetControllerIT {
 		// Arrange
 		RuleSetResponse first = testRuleSets.create();
 		RuleSetResponse second = testRuleSets.create();
-		ruleSetService.activate(first.id());
+		ruleSetService.activate(testUsers.adminId(), first.id());
 
 		// Act + Assert
 		mockMvc.perform(asAdmin(post(BASE_PATH + "/" + second.id() + "/activate")))
