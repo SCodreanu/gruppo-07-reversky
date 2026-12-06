@@ -50,6 +50,9 @@ class FactionBonusServiceIT {
 	@Autowired
 	private FactionService factionService;
 
+	@Autowired
+	private TestUsers testUsers;
+
 	// Non serve al test: con la stessa configurazione degli altri IT, Spring riusa il contesto
 	// già avviato (e il suo container) invece di crearne uno nuovo.
 	@MockitoBean
@@ -59,7 +62,7 @@ class FactionBonusServiceIT {
 
 	@BeforeEach
 	void setUp() {
-		testFactionBonuses = new TestFactionBonuses(factionBonusService, factionService);
+		testFactionBonuses = new TestFactionBonuses(factionBonusService, factionService, testUsers);
 		testFactionBonuses.rememberMatrix();
 	}
 
@@ -79,7 +82,7 @@ class FactionBonusServiceIT {
 		AdminFactionResponse c = testFactionBonuses.createFaction();
 
 		// Act: righe inviate in disordine
-		List<FactionBonusResponse> response = factionBonusService.replaceAll(List.of(
+		List<FactionBonusResponse> response = factionBonusService.replaceAll(testUsers.adminId(), List.of(
 			new FactionBonusRequest(b.id(), a.id(), -1, 0),
 			new FactionBonusRequest(a.id(), c.id(), 1, 2),
 			new FactionBonusRequest(a.id(), b.id(), 2, 1)));
@@ -100,7 +103,7 @@ class FactionBonusServiceIT {
 		AdminFactionResponse b = testFactionBonuses.createFaction();
 
 		// Act
-		factionBonusService.replaceAll(List.of(new FactionBonusRequest(a.id(), b.id(), -1, 0)));
+		factionBonusService.replaceAll(testUsers.adminId(), List.of(new FactionBonusRequest(a.id(), b.id(), -1, 0)));
 
 		// Assert
 		assertThat(factionBonusService.findAllSummaries())
@@ -115,7 +118,7 @@ class FactionBonusServiceIT {
 		AdminFactionResponse b = testFactionBonuses.createFaction();
 
 		// Act
-		factionBonusService.replaceAll(List.of(
+		factionBonusService.replaceAll(testUsers.adminId(), List.of(
 			new FactionBonusRequest(a.id(), b.id(), 2, 0),
 			new FactionBonusRequest(b.id(), a.id(), -1, 1)));
 
@@ -130,12 +133,12 @@ class FactionBonusServiceIT {
 		AdminFactionResponse a = testFactionBonuses.createFaction();
 		AdminFactionResponse b = testFactionBonuses.createFaction();
 		AdminFactionResponse c = testFactionBonuses.createFaction();
-		factionBonusService.replaceAll(List.of(
+		factionBonusService.replaceAll(testUsers.adminId(), List.of(
 			new FactionBonusRequest(a.id(), b.id(), 2, 1),
 			new FactionBonusRequest(a.id(), c.id(), 1, 0)));
 
 		// Act: A → B cambia valori, A → C sparisce
-		factionBonusService.replaceAll(List.of(new FactionBonusRequest(a.id(), b.id(), 3, 2)));
+		factionBonusService.replaceAll(testUsers.adminId(), List.of(new FactionBonusRequest(a.id(), b.id(), 3, 2)));
 
 		// Assert
 		assertThat(factionBonusService.findAllSummaries())
@@ -148,10 +151,10 @@ class FactionBonusServiceIT {
 		// Arrange
 		AdminFactionResponse a = testFactionBonuses.createFaction();
 		AdminFactionResponse b = testFactionBonuses.createFaction();
-		factionBonusService.replaceAll(List.of(new FactionBonusRequest(a.id(), b.id(), 2, 1)));
+		factionBonusService.replaceAll(testUsers.adminId(), List.of(new FactionBonusRequest(a.id(), b.id(), 2, 1)));
 
 		// Act
-		List<FactionBonusResponse> response = factionBonusService.replaceAll(List.of());
+		List<FactionBonusResponse> response = factionBonusService.replaceAll(testUsers.adminId(), List.of());
 
 		// Assert
 		assertThat(response).isEmpty();
@@ -164,10 +167,10 @@ class FactionBonusServiceIT {
 		// Arrange
 		AdminFactionResponse a = testFactionBonuses.createFaction();
 		AdminFactionResponse b = testFactionBonuses.createFaction();
-		factionBonusService.replaceAll(List.of(new FactionBonusRequest(a.id(), b.id(), 2, 1)));
+		factionBonusService.replaceAll(testUsers.adminId(), List.of(new FactionBonusRequest(a.id(), b.id(), 2, 1)));
 
 		// Act
-		factionBonusService.replaceAll(null);
+		factionBonusService.replaceAll(testUsers.adminId(), null);
 
 		// Assert
 		assertThat(factionBonusService.findAll()).isEmpty();
@@ -184,7 +187,7 @@ class FactionBonusServiceIT {
 		List<FactionBonusRequest> before = givenMatrix(a, b);
 
 		// Act + Assert
-		assertThatThrownBy(() -> factionBonusService.replaceAll(List.of(
+		assertThatThrownBy(() -> factionBonusService.replaceAll(testUsers.adminId(), List.of(
 				new FactionBonusRequest(b.id(), a.id(), 1, 0),
 				new FactionBonusRequest(a.id(), a.id(), 1, 0))))
 			.isInstanceOf(FactionBonusSelfMatchupException.class);
@@ -200,7 +203,7 @@ class FactionBonusServiceIT {
 		List<FactionBonusRequest> before = givenMatrix(a, b);
 
 		// Act + Assert
-		assertThatThrownBy(() -> factionBonusService.replaceAll(List.of(new FactionBonusRequest(b.id(), a.id(), 1, -1))))
+		assertThatThrownBy(() -> factionBonusService.replaceAll(testUsers.adminId(), List.of(new FactionBonusRequest(b.id(), a.id(), 1, -1))))
 			.isInstanceOf(FactionBonusRulesViolatedException.class);
 		assertThat(testFactionBonuses.currentMatrix()).isEqualTo(before);
 	}
@@ -214,7 +217,7 @@ class FactionBonusServiceIT {
 		List<FactionBonusRequest> before = givenMatrix(a, b);
 
 		// Act + Assert
-		assertThatThrownBy(() -> factionBonusService.replaceAll(List.of(new FactionBonusRequest(Integer.MAX_VALUE, a.id(), 1, 0))))
+		assertThatThrownBy(() -> factionBonusService.replaceAll(testUsers.adminId(), List.of(new FactionBonusRequest(Integer.MAX_VALUE, a.id(), 1, 0))))
 			.isInstanceOf(FactionBonusFactionNotFoundException.class);
 		assertThat(testFactionBonuses.currentMatrix()).isEqualTo(before);
 	}
@@ -226,7 +229,7 @@ class FactionBonusServiceIT {
 		AdminFactionResponse a = testFactionBonuses.createFaction();
 
 		// Act + Assert
-		assertThatThrownBy(() -> factionBonusService.replaceAll(List.of(new FactionBonusRequest(a.id(), Integer.MAX_VALUE, 1, 0))))
+		assertThatThrownBy(() -> factionBonusService.replaceAll(testUsers.adminId(), List.of(new FactionBonusRequest(a.id(), Integer.MAX_VALUE, 1, 0))))
 			.isInstanceOf(FactionBonusFactionNotFoundException.class);
 	}
 
@@ -239,7 +242,7 @@ class FactionBonusServiceIT {
 		List<FactionBonusRequest> before = givenMatrix(a, b);
 
 		// Act + Assert
-		assertThatThrownBy(() -> factionBonusService.replaceAll(List.of(
+		assertThatThrownBy(() -> factionBonusService.replaceAll(testUsers.adminId(), List.of(
 				new FactionBonusRequest(b.id(), a.id(), 1, 0),
 				new FactionBonusRequest(b.id(), a.id(), 2, 1))))
 			.isInstanceOf(FactionBonusDuplicateException.class);
@@ -254,7 +257,7 @@ class FactionBonusServiceIT {
 		rows.add(null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> factionBonusService.replaceAll(rows))
+		assertThatThrownBy(() -> factionBonusService.replaceAll(testUsers.adminId(), rows))
 			.isInstanceOf(FactionBonusRulesViolatedException.class);
 	}
 
@@ -266,7 +269,7 @@ class FactionBonusServiceIT {
 		AdminFactionResponse b = testFactionBonuses.createFaction();
 
 		// Act + Assert
-		assertThatThrownBy(() -> factionBonusService.replaceAll(List.of(new FactionBonusRequest(a.id(), b.id(), null, 0))))
+		assertThatThrownBy(() -> factionBonusService.replaceAll(testUsers.adminId(), List.of(new FactionBonusRequest(a.id(), b.id(), null, 0))))
 			.isInstanceOf(FactionBonusRulesViolatedException.class);
 	}
 
@@ -292,11 +295,11 @@ class FactionBonusServiceIT {
 		try {
 			Future<?> f1 = executor.submit(() -> {
 				start.await();
-				return factionBonusService.replaceAll(first);
+				return factionBonusService.replaceAll(testUsers.adminId(), first);
 			});
 			Future<?> f2 = executor.submit(() -> {
 				start.await();
-				return factionBonusService.replaceAll(second);
+				return factionBonusService.replaceAll(testUsers.adminId(), second);
 			});
 			start.countDown();
 			// Nessuna delle due deve fallire: la seconda aspetta la prima
@@ -318,7 +321,7 @@ class FactionBonusServiceIT {
 		// Arrange
 		AdminFactionResponse a = testFactionBonuses.createFaction();
 		AdminFactionResponse b = testFactionBonuses.createFaction();
-		factionBonusService.replaceAll(List.of(
+		factionBonusService.replaceAll(testUsers.adminId(), List.of(
 			new FactionBonusRequest(a.id(), b.id(), 2, 1),
 			new FactionBonusRequest(b.id(), a.id(), -1, 0)));
 
@@ -335,7 +338,7 @@ class FactionBonusServiceIT {
 
 	/** Imposta una matrice di una riga (A → B) e la restituisce come la legge {@link TestFactionBonuses#currentMatrix()}. */
 	private List<FactionBonusRequest> givenMatrix(AdminFactionResponse a, AdminFactionResponse b) {
-		factionBonusService.replaceAll(List.of(new FactionBonusRequest(a.id(), b.id(), 2, 1)));
+		factionBonusService.replaceAll(testUsers.adminId(), List.of(new FactionBonusRequest(a.id(), b.id(), 2, 1)));
 		return testFactionBonuses.currentMatrix();
 	}
 

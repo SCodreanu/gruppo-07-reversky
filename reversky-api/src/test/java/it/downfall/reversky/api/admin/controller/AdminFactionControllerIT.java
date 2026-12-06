@@ -267,7 +267,7 @@ class AdminFactionControllerIT {
 	}
 
 	private AdminFactionResponse createFaction(String name) {
-		return factionService.create(new FactionRequest(name, "factions/test.svg", "A test faction"));
+		return factionService.create(testUsers.adminId(), new FactionRequest(name, "factions/test.svg", "A test faction"));
 	}
 
 	private static String uniqueName() {
