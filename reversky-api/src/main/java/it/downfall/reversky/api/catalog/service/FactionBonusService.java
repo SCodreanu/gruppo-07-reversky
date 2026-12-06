@@ -91,38 +91,36 @@ public class FactionBonusService {
 			validateOne(request, names, seen);
 		}
 
-		// 1. Blocco della tabella PRIMA di leggere
 		factionBonusRepository.lockForReplace();
 
-		// 2. Lettura e salvataggio delle fotografie come mappe (per evitare conflitti in memoria)
-		Map<FactionBonusId, Map<String, Object>> oldValuesMap = new HashMap<>();
+		// Fotografia "prima": le righe esistenti, indicizzate per coppia
+		Map<FactionBonusId, Map<String, Object>> oldBonuses = new HashMap<>();
 		for (FactionBonus bonus : factionBonusRepository.findAllOrdered()) {
-			oldValuesMap.put(bonus.getId(), bonus.toAuditValues());
+			oldBonuses.put(bonus.getId(), bonus.toAuditValues());
 		}
 
-		// 3. Cancellazione con clear della sessione Hibernate (per evitare NonUniqueObjectException)
 		factionBonusRepository.deleteAllClearingContext();
 
-		// 4. Salvataggio dei nuovi
 		List<FactionBonus> toSave = requests.stream()
 			.map(r -> new FactionBonus(r.originFactionId(), r.targetFactionId(), r.atkBonus(), r.defBonus()))
 			.toList();
+
 		List<FactionBonus> saved = factionBonusRepository.saveAll(toSave);
 
-		// 5. Fotografie dei nuovi
-		Map<FactionBonusId, Map<String, Object>> newValuesMap = new HashMap<>();
+		// Fotografia "dopo": le righe appena salvate
+		Map<FactionBonusId, Map<String, Object>> newBonuses = new HashMap<>();
 		for (FactionBonus bonus : saved) {
-			newValuesMap.put(bonus.getId(), bonus.toAuditValues());
+			newBonuses.put(bonus.getId(), bonus.toAuditValues());
 		}
 
-		// 6. Audit comparando le mappe
+		// Una riga di audit per ogni coppia che è cambiata (creata, aggiornata o cancellata)
 		Set<FactionBonusId> allPairs = new HashSet<>();
-		allPairs.addAll(oldValuesMap.keySet());
-		allPairs.addAll(newValuesMap.keySet());
+		allPairs.addAll(oldBonuses.keySet());
+		allPairs.addAll(newBonuses.keySet());
 
 		for (FactionBonusId pairId : allPairs) {
-			Map<String, Object> oldValues = oldValuesMap.get(pairId);
-			Map<String, Object> newValues = newValuesMap.get(pairId);
+			Map<String, Object> oldValues = oldBonuses.get(pairId);
+			Map<String, Object> newValues = newBonuses.get(pairId);
 			String entityId = AuditService.compositeId(pairId.getOriginFactionId(), pairId.getTargetFactionId());
 
 			if (oldValues == null) {

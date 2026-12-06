@@ -44,6 +44,12 @@ import it.downfall.reversky.api.common.storage.ImageStorage;
 import it.downfall.reversky.api.common.storage.InvalidImageException;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Catalogo carte: consultazione pubblica e gestione dal backoffice (docs/backoffice, "Carte").
+ * <p>
+ * Le carte non si cancellano mai: si disattivano. Modificare un'originale aggiorna anche le sue
+ * varianti, nella stessa transazione. Ogni modifica dal backoffice scrive una riga in {@code audit_logs} (API-52).
+ */
 @Service
 @RequiredArgsConstructor
 public class CatalogCardService {
