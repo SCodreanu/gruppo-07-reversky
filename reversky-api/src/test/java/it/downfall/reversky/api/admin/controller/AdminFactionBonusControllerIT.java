@@ -74,7 +74,7 @@ class AdminFactionBonusControllerIT {
 
 	@BeforeEach
 	void setUp() {
-		testFactionBonuses = new TestFactionBonuses(factionBonusService, factionService);
+		testFactionBonuses = new TestFactionBonuses(factionBonusService, factionService, testUsers);
 		testFactionBonuses.rememberMatrix();
 	}
 
@@ -118,7 +118,7 @@ class AdminFactionBonusControllerIT {
 		// Arrange
 		AdminFactionResponse a = testFactionBonuses.createFaction();
 		AdminFactionResponse b = testFactionBonuses.createFaction();
-		factionBonusService.replaceAll(List.of(new FactionBonusRequest(a.id(), b.id(), 2, 1)));
+		factionBonusService.replaceAll(testUsers.adminId(), List.of(new FactionBonusRequest(a.id(), b.id(), 2, 1)));
 		List<FactionBonusRequest> before = testFactionBonuses.currentMatrix();
 
 		// Act + Assert
@@ -136,7 +136,7 @@ class AdminFactionBonusControllerIT {
 		// Arrange
 		AdminFactionResponse a = testFactionBonuses.createFaction();
 		AdminFactionResponse b = testFactionBonuses.createFaction();
-		factionBonusService.replaceAll(List.of(new FactionBonusRequest(a.id(), b.id(), -1, 2)));
+		factionBonusService.replaceAll(testUsers.adminId(), List.of(new FactionBonusRequest(a.id(), b.id(), -1, 2)));
 
 		// Act + Assert
 		mockMvc.perform(asAdmin(get(BASE_PATH)))
@@ -182,7 +182,7 @@ class AdminFactionBonusControllerIT {
 		// Arrange
 		AdminFactionResponse a = testFactionBonuses.createFaction();
 		AdminFactionResponse b = testFactionBonuses.createFaction();
-		factionBonusService.replaceAll(List.of(new FactionBonusRequest(a.id(), b.id(), 2, 1)));
+		factionBonusService.replaceAll(testUsers.adminId(), List.of(new FactionBonusRequest(a.id(), b.id(), 2, 1)));
 
 		// Act + Assert
 		putMatrix("[]")
