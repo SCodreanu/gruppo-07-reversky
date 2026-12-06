@@ -356,7 +356,7 @@ class RankedBattleFlowIT {
 				base.deckSize(), base.deckCreatures(), base.deckSpells(), base.deckHidden(), base.deckItems(),
 				base.deckTerrains(), base.maxHiddenSurvival(), base.maxHiddenDamage(), base.signupBonus(),
 				battleWinReward + 70, base.drawReward() + 40);
-			ruleSetService.activate(ruleSetService.create(richer, null).id());
+			ruleSetService.activate(testUsers.adminId(), ruleSetService.create(testUsers.adminId(), richer).id());
 			reset(engineClient);
 			when(engineClient.simulate(any())).thenAnswer(call -> challengerWins(call.getArgument(0)));
 			int challengerCredits = credits(challenger);

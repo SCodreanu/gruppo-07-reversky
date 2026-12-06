@@ -80,6 +80,9 @@ class CatalogCardServiceIT {
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
 
+	@Autowired
+	private TestUsers testUsers;
+
 	private TestCards testCards;
 
 	@BeforeEach
@@ -239,7 +242,7 @@ class CatalogCardServiceIT {
 				"VEIL_OF_ANCHORED", null, null, null, 2, "Shields for 2", "New flavor");
 
 		// Act
-		CatalogCardResponse response = catalogCardService.update(card.getId(), request);
+		CatalogCardResponse response = catalogCardService.update(testUsers.adminId(), card.getId(), request);
 
 		// Assert
 		CatalogCard reloaded = reload(card);
@@ -271,7 +274,7 @@ class CatalogCardServiceIT {
 				TestCards.CREATURE_EFFECT, null, 11, 12, 1, "New effect text", "Original flavor");
 
 		// Act
-		catalogCardService.update(original.getId(), request);
+		catalogCardService.update(testUsers.adminId(), original.getId(), request);
 
 		// Assert
 		for (CatalogCard variant : new CatalogCard[] {firstVariant, secondVariant}) {
@@ -294,7 +297,7 @@ class CatalogCardServiceIT {
 		CatalogCard variant = testCards.createVariantOf(original, variantName);
 
 		// Act
-		catalogCardService.update(original.getId(), creatureRequest(uniqueName("Renamed"), null));
+		catalogCardService.update(testUsers.adminId(), original.getId(), creatureRequest(uniqueName("Renamed"), null));
 
 		// Assert
 		CatalogCard reloaded = reload(variant);
@@ -310,7 +313,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.createCreature();
 
 		// Act
-		CatalogCardResponse response = catalogCardService.update(card.getId(), creatureRequest(card.getName(), null));
+		CatalogCardResponse response = catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(card.getName(), null));
 
 		// Assert
 		assertThat(response.name()).isEqualTo(card.getName());
@@ -324,7 +327,7 @@ class CatalogCardServiceIT {
 		CatalogCard other = testCards.createCreature();
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), creatureRequest(other.getName(), null)))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(other.getName(), null)))
 			.isInstanceOf(CatalogCardNameAlreadyUsedException.class);
 		assertThat(reload(card).getName()).isEqualTo(card.getName());
 	}
@@ -333,7 +336,7 @@ class CatalogCardServiceIT {
 	@DisplayName("A missing card throws CatalogCardNotFoundException on update")
 	void update_missingCard_throwsNotFound() {
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(MISSING_ID, creatureRequest(uniqueName("Any"), null)))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), MISSING_ID, creatureRequest(uniqueName("Any"), null)))
 			.isInstanceOf(CatalogCardNotFoundException.class);
 	}
 
@@ -348,7 +351,7 @@ class CatalogCardServiceIT {
 				null, null, 7, null, null, null, null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), request))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), request))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
 			.hasMessageContaining("ATK and DEF");
 		assertThat(reload(card).getAtk()).isEqualTo(TestCards.CREATURE_ATK);
@@ -363,7 +366,7 @@ class CatalogCardServiceIT {
 				TestCards.effectCodeFor(CardType.SPELL), null, 1, 1, null, null, null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), request))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), request))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
 			.hasMessageContaining("must not have ATK or DEF");
 	}
@@ -377,7 +380,7 @@ class CatalogCardServiceIT {
 				TestCards.effectCodeFor(CardType.SPELL), null, null, null, null, null, null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), request))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), request))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
 			.hasMessageContaining("must have a subtype");
 	}
@@ -391,7 +394,7 @@ class CatalogCardServiceIT {
 				TestCards.effectCodeFor(CardType.HIDDEN), null, null, null, null, null, null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), request))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), request))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
 			.hasMessageContaining("BURN is not valid");
 	}
@@ -405,7 +408,7 @@ class CatalogCardServiceIT {
 				null, null, 1, 1, null, null, null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), request))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), request))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
 			.hasMessageContaining("DAMAGE is not valid");
 	}
@@ -419,7 +422,7 @@ class CatalogCardServiceIT {
 				null, null, null, null, null, null, null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), request))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), request))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
 			.hasMessageContaining("must have an effect code");
 	}
@@ -431,7 +434,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.create(uniqueName("Terrain"), CardType.TERRAIN);
 
 		// Act
-		CatalogCardResponse response = catalogCardService.update(card.getId(), creatureRequest(card.getName(), null));
+		CatalogCardResponse response = catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(card.getName(), null));
 
 		// Assert
 		assertThat(response.type()).isEqualTo(CardType.CREATURE);
@@ -454,7 +457,7 @@ class CatalogCardServiceIT {
 				null, original.getId(), 9, 9, 3, "Ignored text", "Event flavor 2");
 
 		// Act
-		CatalogCardResponse response = catalogCardService.update(variant.getId(), request);
+		CatalogCardResponse response = catalogCardService.update(testUsers.adminId(), variant.getId(), request);
 
 		// Assert
 		CatalogCard reloaded = reload(variant);
@@ -478,7 +481,7 @@ class CatalogCardServiceIT {
 		CatalogCard variant = testCards.createVariantOf(original, uniqueName("Event"));
 
 		// Act
-		CatalogCardResponse response = catalogCardService.update(variant.getId(), creatureRequest(original.getName(), original.getId()));
+		CatalogCardResponse response = catalogCardService.update(testUsers.adminId(), variant.getId(), creatureRequest(original.getName(), original.getId()));
 
 		// Assert
 		assertThat(response.name()).isEqualTo(original.getName());
@@ -493,7 +496,7 @@ class CatalogCardServiceIT {
 		CatalogCard other = testCards.createCreature();
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(variant.getId(), creatureRequest(other.getName(), original.getId())))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), variant.getId(), creatureRequest(other.getName(), original.getId())))
 			.isInstanceOf(CatalogCardNameAlreadyUsedException.class);
 	}
 
@@ -507,7 +510,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.createCreature();
 
 		// Act
-		CatalogCardResponse response = catalogCardService.update(card.getId(), creatureRequest(uniqueName("Event"), original.getId()));
+		CatalogCardResponse response = catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(uniqueName("Event"), original.getId()));
 
 		// Assert
 		CatalogCard reloaded = reload(card);
@@ -527,7 +530,7 @@ class CatalogCardServiceIT {
 		CatalogCard variant = testCards.createVariantOf(original, uniqueName("Event"));
 
 		// Act
-		CatalogCardResponse response = catalogCardService.update(variant.getId(), creatureRequest(variant.getName(), null));
+		CatalogCardResponse response = catalogCardService.update(testUsers.adminId(), variant.getId(), creatureRequest(variant.getName(), null));
 
 		// Assert
 		CatalogCard reloaded = reload(variant);
@@ -545,7 +548,7 @@ class CatalogCardServiceIT {
 		CatalogCard variant = testCards.createVariantOf(original);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(variant.getId(), creatureRequest(original.getName(), null)))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), variant.getId(), creatureRequest(original.getName(), null)))
 			.isInstanceOf(CatalogCardNameAlreadyUsedException.class);
 		assertThat(reload(variant).isVariant()).isTrue();
 	}
@@ -563,7 +566,7 @@ class CatalogCardServiceIT {
 		String name = card.getName();
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(cardId, creatureRequest(name, cardId)))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), cardId, creatureRequest(name, cardId)))
 			.isInstanceOf(InvalidCardVariantException.class)
 			.hasMessageContaining("variant of itself");
 	}
@@ -575,7 +578,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.createCreature();
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), creatureRequest(card.getName(), MISSING_ID)))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(card.getName(), MISSING_ID)))
 			.isInstanceOf(InvalidCardVariantException.class)
 			.hasMessageContaining("does not exist");
 	}
@@ -589,7 +592,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.createCreature();
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), creatureRequest(card.getName(), variant.getId())))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(card.getName(), variant.getId())))
 			.isInstanceOf(InvalidCardVariantException.class)
 			.hasMessageContaining("is a variant");
 		assertThat(reload(card).isVariant()).isFalse();
@@ -604,7 +607,7 @@ class CatalogCardServiceIT {
 		CatalogCard otherOriginal = testCards.createCreature();
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), creatureRequest(card.getName(), otherOriginal.getId())))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(card.getName(), otherOriginal.getId())))
 			.isInstanceOf(InvalidCardVariantException.class)
 			.hasMessageContaining("has variants");
 	}
@@ -619,7 +622,7 @@ class CatalogCardServiceIT {
 		CatalogCardUpdateRequest request = creatureRequest(uniqueName("Renamed"), null, MISSING_ID, 7, 8);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), request))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), request))
 			.isInstanceOf(InvalidCardRarityException.class)
 			.hasMessageContaining("does not exist");
 		assertThat(reload(card).getName()).isEqualTo(card.getName());
@@ -637,10 +640,10 @@ class CatalogCardServiceIT {
 				TestCards.effectCodeFor(CardType.HIDDEN), null, null, null, null, null, null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), spell))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), spell))
 			.isInstanceOf(InvalidCardRarityException.class)
 			.hasMessageContaining("not allowed for a SPELL card");
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), hidden))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), hidden))
 			.isInstanceOf(InvalidCardRarityException.class)
 			.hasMessageContaining("not allowed for a HIDDEN card");
 		assertThat(reload(card).getCardType()).isEqualTo(CardType.CREATURE);
@@ -654,9 +657,9 @@ class CatalogCardServiceIT {
 		CatalogCard hidden = testCards.create(uniqueName("Hidden"), CardType.HIDDEN);
 
 		// Act
-		CatalogCardResponse spellResponse = catalogCardService.update(spell.getId(), new CatalogCardUpdateRequest(spell.getName(),
+		CatalogCardResponse spellResponse = catalogCardService.update(testUsers.adminId(), spell.getId(), new CatalogCardUpdateRequest(spell.getName(),
 				CardType.SPELL, testCards.rare().getId(), null, null, CardSubtype.BURN, TestCards.effectCodeFor(CardType.SPELL), null, null, null, null, null, null));
-		CatalogCardResponse hiddenResponse = catalogCardService.update(hidden.getId(), new CatalogCardUpdateRequest(hidden.getName(),
+		CatalogCardResponse hiddenResponse = catalogCardService.update(testUsers.adminId(), hidden.getId(), new CatalogCardUpdateRequest(hidden.getName(),
 				CardType.HIDDEN, testCards.rare().getId(), null, null, CardSubtype.SURVIVAL, TestCards.effectCodeFor(CardType.HIDDEN), null, null, null, null, null, null));
 
 		// Assert
@@ -675,10 +678,10 @@ class CatalogCardServiceIT {
 				TestCards.effectCodeFor(CardType.TERRAIN), null, null, null, null, null, null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), common))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), common))
 			.isInstanceOf(InvalidCardRarityException.class)
 			.hasMessageContaining("not allowed for a TERRAIN card");
-		assertThat(catalogCardService.update(card.getId(), rare).rarity().id()).isEqualTo(testCards.rare().getId());
+		assertThat(catalogCardService.update(testUsers.adminId(), card.getId(), rare).rarity().id()).isEqualTo(testCards.rare().getId());
 	}
 
 	@Test
@@ -689,7 +692,7 @@ class CatalogCardServiceIT {
 		Rarity mythicLike = testCards.createRarity();
 
 		// Act
-		CatalogCardResponse response = catalogCardService.update(card.getId(), creatureRequest(card.getName(), null, mythicLike.getId(), 7, 8));
+		CatalogCardResponse response = catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(card.getName(), null, mythicLike.getId(), 7, 8));
 
 		// Assert
 		assertThat(response.rarity().id()).isEqualTo(mythicLike.getId());
@@ -703,7 +706,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.createCreature();
 
 		// Act
-		CatalogCardResponse response = catalogCardService.update(card.getId(), creatureRequest(card.getName(), null, testCards.common().getId(), 99, 99));
+		CatalogCardResponse response = catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(card.getName(), null, testCards.common().getId(), 99, 99));
 
 		// Assert
 		assertThat(response.atk()).isEqualTo(99);
@@ -719,7 +722,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.create(uniqueName("Spell"), CardType.SPELL);
 
 		// Act
-		CatalogCardResponse response = catalogCardService.update(card.getId(), creatureRequest(card.getName(), null));
+		CatalogCardResponse response = catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(card.getName(), null));
 
 		// Assert
 		assertThat(response.faction().id()).isEqualTo(testCards.faction().getId());
@@ -739,7 +742,7 @@ class CatalogCardServiceIT {
 		Faction second = testCards.createFaction();
 
 		// Act
-		CatalogCardResponse response = catalogCardService.update(card.getId(),
+		CatalogCardResponse response = catalogCardService.update(testUsers.adminId(), card.getId(),
 				creatureRequest(card.getName(), first.getId(), second.getId()));
 
 		// Assert
@@ -759,10 +762,10 @@ class CatalogCardServiceIT {
 		Integer factionId = card.getFaction().getId();
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), creatureRequest(card.getName(), null, null)))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(card.getName(), null, null)))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
 			.hasMessageContaining("A CREATURE card must have a faction");
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), new CatalogCardUpdateRequest(card.getName(),
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), new CatalogCardUpdateRequest(card.getName(),
 				CardType.ITEM, testCards.rare().getId(), null, null, null, TestCards.effectCodeFor(CardType.ITEM), null, null, null, null,
 				null, null)))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
@@ -784,10 +787,10 @@ class CatalogCardServiceIT {
 				null, null, null, null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), spellWithFaction))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), spellWithFaction))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
 			.hasMessageContaining("A SPELL card must not have a faction");
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), hiddenWithSecond))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), hiddenWithSecond))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
 			.hasMessageContaining("A HIDDEN card must not have a faction");
 		assertThat(reload(card).getFaction()).isNull();
@@ -801,7 +804,7 @@ class CatalogCardServiceIT {
 		Integer factionId = card.getFaction().getId();
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(),
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(),
 				creatureRequest(card.getName(), factionId, factionId)))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
 			.hasMessageContaining("The second faction must be different from the first");
@@ -823,10 +826,10 @@ class CatalogCardServiceIT {
 				null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), terrain))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), terrain))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
 			.hasMessage("A TERRAIN card must not have a second faction");
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), item))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), item))
 			.isInstanceOf(CatalogCardRulesViolatedException.class)
 			.hasMessage("A ITEM card must not have a second faction");
 		assertThat(reload(card).getCardType()).isEqualTo(CardType.CREATURE);
@@ -839,10 +842,10 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.createCreature();
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), creatureRequest(card.getName(), MISSING_ID, null)))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(card.getName(), MISSING_ID, null)))
 			.isInstanceOf(InvalidCardFactionException.class)
 			.hasMessageContaining("The faction " + MISSING_ID + " does not exist");
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(),
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(),
 				creatureRequest(card.getName(), card.getFaction().getId(), MISSING_ID)))
 			.isInstanceOf(InvalidCardFactionException.class)
 			.hasMessageContaining("The faction " + MISSING_ID + " does not exist");
@@ -859,9 +862,9 @@ class CatalogCardServiceIT {
 				MISSING_ID, MISSING_ID, null, null, null, null, 7, 8, null, null, null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), badFaction))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), badFaction))
 			.isInstanceOf(InvalidCardFactionException.class);
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), badRarityAndFaction))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), badRarityAndFaction))
 			.isInstanceOf(InvalidCardRarityException.class);
 	}
 
@@ -875,7 +878,7 @@ class CatalogCardServiceIT {
 				MISSING_ID, MISSING_ID, MISSING_ID, null, null, original.getId(), 9, 9, null, null, "Event flavor");
 
 		// Act
-		CatalogCardResponse response = catalogCardService.update(variant.getId(), request);
+		CatalogCardResponse response = catalogCardService.update(testUsers.adminId(), variant.getId(), request);
 
 		// Assert
 		assertThat(response.faction().id()).isEqualTo(original.getFaction().getId());
@@ -892,7 +895,7 @@ class CatalogCardServiceIT {
 				TestCards.effectCodeFor(CardType.HIDDEN), null, null, null, null, null, null);
 
 		// Act
-		catalogCardService.update(card.getId(), request);
+		catalogCardService.update(testUsers.adminId(), card.getId(), request);
 
 		// Assert
 		assertThat(reload(card).getFaction()).isNull();
@@ -907,7 +910,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.createCreature();
 
 		// Act + Assert: creatura senza DEF e rarità inesistente
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), creatureRequest(card.getName(), null, MISSING_ID, 7, null)))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(card.getName(), null, MISSING_ID, 7, null)))
 			.isInstanceOf(InvalidCardRarityException.class);
 	}
 
@@ -920,7 +923,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.create(uniqueName("Spell"), CardType.SPELL);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), spellRequest(card.getName(), "NOT_IN_ENGINE")))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), spellRequest(card.getName(), "NOT_IN_ENGINE")))
 			.isInstanceOf(InvalidCardEffectException.class)
 			.hasMessage("The effect NOT_IN_ENGINE is not implemented by the game engine")
 			.extracting("code").isEqualTo("CARD_EFFECT_INVALID");
@@ -934,7 +937,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.create(uniqueName("Spell"), CardType.SPELL);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), spellRequest(card.getName(), TestCards.CREATURE_EFFECT)))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), spellRequest(card.getName(), TestCards.CREATURE_EFFECT)))
 			.isInstanceOf(InvalidCardEffectException.class)
 			.hasMessage("The effect " + TestCards.CREATURE_EFFECT + " is for CREATURE cards, not SPELL");
 	}
@@ -949,7 +952,7 @@ class CatalogCardServiceIT {
 				null, null, null, null);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), request))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), request))
 			.isInstanceOf(InvalidCardEffectException.class)
 			.hasMessage("The effect " + TestCards.TERRAIN_EFFECT + " is for TERRAIN cards, not ITEM");
 		assertThat(reload(card).getCardType()).isEqualTo(CardType.TERRAIN);
@@ -965,7 +968,7 @@ class CatalogCardServiceIT {
 				8, null, null, "Flavor");
 
 		// Act
-		catalogCardService.update(card.getId(), request);
+		catalogCardService.update(testUsers.adminId(), card.getId(), request);
 
 		// Assert
 		assertThat(reload(card).getEffectCode()).isEqualTo(TestCards.CREATURE_EFFECT);
@@ -982,7 +985,7 @@ class CatalogCardServiceIT {
 				null, null, null);
 
 		// Act
-		catalogCardService.update(card.getId(), request);
+		catalogCardService.update(testUsers.adminId(), card.getId(), request);
 
 		// Assert
 		assertThat(reload(card).getEffectCode()).isEqualTo(TestCards.SPELL_EFFECT);
@@ -996,7 +999,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.create(uniqueName("Spell"), CardType.SPELL);
 
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.update(card.getId(), spellRequest(other.getName(), "NOT_IN_ENGINE")))
+		assertThatThrownBy(() -> catalogCardService.update(testUsers.adminId(), card.getId(), spellRequest(other.getName(), "NOT_IN_ENGINE")))
 			.isInstanceOf(CatalogCardNameAlreadyUsedException.class);
 	}
 
@@ -1077,7 +1080,7 @@ class CatalogCardServiceIT {
 		CatalogCard variant = testCards.createVariantOf(original);
 
 		// Act
-		CatalogCardResponse response = catalogCardService.deactivate(original.getId());
+		CatalogCardResponse response = catalogCardService.deactivate(testUsers.adminId(), original.getId());
 
 		// Assert
 		assertThat(response.active()).isFalse();
@@ -1092,7 +1095,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.deactivate(testCards.createCreature());
 
 		// Act
-		CatalogCardResponse response = catalogCardService.deactivate(card.getId());
+		CatalogCardResponse response = catalogCardService.deactivate(testUsers.adminId(), card.getId());
 
 		// Assert
 		assertThat(response.active()).isFalse();
@@ -1105,7 +1108,7 @@ class CatalogCardServiceIT {
 		CatalogCard card = testCards.deactivate(testCards.createCreature());
 
 		// Act
-		CatalogCardResponse response = catalogCardService.activate(card.getId());
+		CatalogCardResponse response = catalogCardService.activate(testUsers.adminId(), card.getId());
 
 		// Assert
 		assertThat(response.active()).isTrue();
@@ -1116,8 +1119,8 @@ class CatalogCardServiceIT {
 	@DisplayName("Activating or deactivating a missing card throws CatalogCardNotFoundException")
 	void activateAndDeactivate_missingCard_throwNotFound() {
 		// Act + Assert
-		assertThatThrownBy(() -> catalogCardService.activate(MISSING_ID)).isInstanceOf(CatalogCardNotFoundException.class);
-		assertThatThrownBy(() -> catalogCardService.deactivate(MISSING_ID)).isInstanceOf(CatalogCardNotFoundException.class);
+		assertThatThrownBy(() -> catalogCardService.activate(testUsers.adminId(), MISSING_ID)).isInstanceOf(CatalogCardNotFoundException.class);
+		assertThatThrownBy(() -> catalogCardService.deactivate(testUsers.adminId(), MISSING_ID)).isInstanceOf(CatalogCardNotFoundException.class);
 	}
 
 	// --- richieste contemporanee (API-73) ---
@@ -1135,7 +1138,7 @@ class CatalogCardServiceIT {
 				testCards.create(name, CardType.CREATURE);
 				catalogCardRepository.flush();
 			},
-			() -> catalogCardService.update(card.getId(), creatureRequest(name, null)));
+			() -> catalogCardService.update(testUsers.adminId(), card.getId(), creatureRequest(name, null)));
 
 		// Assert
 		assertThat(error).isInstanceOf(CatalogCardNameAlreadyUsedException.class);
