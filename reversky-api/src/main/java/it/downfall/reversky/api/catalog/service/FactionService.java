@@ -4,6 +4,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +19,7 @@ import it.downfall.reversky.api.catalog.exception.FactionNotFoundException;
 import it.downfall.reversky.api.catalog.exception.InvalidFactionTagException;
 import it.downfall.reversky.api.catalog.repository.FactionRepository;
 import it.downfall.reversky.api.catalog.repository.TagRepository;
+import it.downfall.reversky.api.common.persistence.ConstraintNames;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -64,7 +66,7 @@ public class FactionService {
 			throw new FactionNameAlreadyUsedException(request.name());
 		}
 
-		Faction createdFaction = factionRepository.save(new Faction(request.name(), request.emblemPath(), request.description()));
+		Faction createdFaction = flushChecked(new Faction(request.name(), request.emblemPath(), request.description()));
 		return AdminFactionResponse.from(createdFaction);
 	}
 
@@ -84,7 +86,7 @@ public class FactionService {
 		}
 
 		faction.update(request.name(), request.emblemPath(), request.description());
-		return AdminFactionResponse.from(faction);
+		return AdminFactionResponse.from(flushChecked(faction));
 	}
 
 	/**
@@ -109,5 +111,19 @@ public class FactionService {
 
 		faction.replaceTags(tags);
 		return AdminFactionResponse.from(faction);
+	}
+
+	// Due richieste contemporanee con lo stesso nome passano entrambe il controllo existsBy: la seconda trova
+	// uq_factions_name, e anche lei riceve 409 invece di 500 (API-73). saveAndFlush scrive subito anche le modifiche
+	// di update, che altrimenti arriverebbero al commit, fuori dal try.
+	private Faction flushChecked(Faction faction) {
+		try {
+			return factionRepository.saveAndFlush(faction);
+		} catch (DataIntegrityViolationException e) {
+			if (ConstraintNames.of(e).filter("uq_factions_name"::equals).isPresent()) {
+				throw new FactionNameAlreadyUsedException(faction.getName());
+			}
+			throw e;
+		}
 	}
 }
