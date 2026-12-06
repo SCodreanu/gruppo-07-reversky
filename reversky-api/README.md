@@ -156,6 +156,8 @@ Lo schema lo creano le migrazioni Flyway in [`db/migration`](src/main/resources/
 Le illustrazioni dei dati iniziali sono in [`seed-images`](src/main/resources/seed-images) e si servono su `/images/**`; quelle caricate dal backoffice finiscono in `IMAGES_DIR`.
 Schema completo in [schema.dbml](docs/database/schema.dbml), tabelle e regole in [database](docs/database/database.md).
 
+L'**export per la consegna** è [`db-export/reversky.sql`](db-export/reversky.sql): catalogo e soli utenti di prova, da ripristinare su un database vuoto ([come](docs/database/database.md#export-per-la-consegna-api-61)).
+
 Per collegarsi con DBeaver, pgAdmin o IntelliJ: `localhost:5432`, database, utente e password `reversky` (con Docker Compose; con `bootRun` la porta la sceglie Docker, vedi `docker ps`). `docker compose down -v` cancella il database, che al riavvio si ricrea da zero.
 
 ## Valori del regolamento
