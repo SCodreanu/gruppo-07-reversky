@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -48,7 +49,8 @@ public class StarterDeckController {
 	@ApiResponse(responseCode = "409", description = "I already claimed my starter deck (STARTER_DECK_ALREADY_CLAIMED), "
 		+ "or I already have a deck with that name (DECK_NAME_ALREADY_USED)")
 	@PostMapping("/{factionId}/claim")
-	public ResponseEntity<StarterDeckClaimResponse> claim(@CurrentUserId Integer userId, @PathVariable Integer factionId) {
+	public ResponseEntity<StarterDeckClaimResponse> claim(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the faction of the starter deck", example = "1") @PathVariable Integer factionId) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(starterDeckService.claim(userId, factionId));
 	}
 }

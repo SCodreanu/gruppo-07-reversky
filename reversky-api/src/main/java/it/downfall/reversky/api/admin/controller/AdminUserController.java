@@ -66,7 +66,8 @@ public class AdminUserController {
 	@ApiResponse(responseCode = "404", description = "User not found")
 	@ApiResponse(responseCode = "422", description = "An admin cannot disable their own account")
 	@PostMapping("/{id}/disable")
-	public ResponseEntity<AdminUserResponse> disable(@CurrentUserId Integer adminId, @PathVariable Integer id) {
+	public ResponseEntity<AdminUserResponse> disable(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the user", example = "42") @PathVariable Integer id) {
 		return ResponseEntity.ok(userAdminService.disable(adminId, id));
 	}
 
@@ -76,7 +77,8 @@ public class AdminUserController {
 	@ApiResponse(responseCode = "403", description = "Not an admin")
 	@ApiResponse(responseCode = "404", description = "User not found")
 	@PostMapping("/{id}/enable")
-	public ResponseEntity<AdminUserResponse> enable(@CurrentUserId Integer adminId, @PathVariable Integer id) {
+	public ResponseEntity<AdminUserResponse> enable(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the user", example = "42") @PathVariable Integer id) {
 		return ResponseEntity.ok(userAdminService.enable(adminId, id));
 	}
 
@@ -89,7 +91,8 @@ public class AdminUserController {
 	@ApiResponse(responseCode = "404", description = "User not found")
 	@ApiResponse(responseCode = "422", description = "An admin cannot remove the ADMIN role from their own account")
 	@PutMapping("/{id}/role")
-	public ResponseEntity<AdminUserResponse> changeRole(@CurrentUserId Integer adminId, @PathVariable Integer id,
+	public ResponseEntity<AdminUserResponse> changeRole(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the user", example = "42") @PathVariable Integer id,
 			@Valid @RequestBody RoleChangeRequest request) {
 		return ResponseEntity.ok(userAdminService.changeRole(adminId, id, request.role()));
 	}
@@ -104,7 +107,8 @@ public class AdminUserController {
 	@ApiResponse(responseCode = "404", description = "User not found")
 	@ApiResponse(responseCode = "422", description = "The balance would go below zero")
 	@PostMapping("/{id}/credits")
-	public ResponseEntity<InventoryResponse> adjustCredits(@CurrentUserId Integer adminId, @PathVariable Integer id,
+	public ResponseEntity<InventoryResponse> adjustCredits(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the user", example = "42") @PathVariable Integer id,
 			@Valid @RequestBody CreditAdjustmentRequest request) {
 		return ResponseEntity.ok(inventoryService.adjustCredits(adminId, id, request.amount(), request.reason()));
 	}

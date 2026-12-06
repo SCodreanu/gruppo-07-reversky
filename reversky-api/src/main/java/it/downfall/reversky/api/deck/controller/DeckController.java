@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -56,7 +57,8 @@ public class DeckController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Deck not found, or owned by another user")
 	@GetMapping("/{id}")
-	public ResponseEntity<DeckResponse> findById(@CurrentUserId Integer userId, @PathVariable Integer id) {
+	public ResponseEntity<DeckResponse> findById(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of my deck", example = "7") @PathVariable Integer id) {
 		return ResponseEntity.ok(deckService.findMine(userId, id));
 	}
 
@@ -81,7 +83,8 @@ public class DeckController {
 	@ApiResponse(responseCode = "409", description = "Another of my decks already has this name")
 	@ApiResponse(responseCode = "422", description = "Invalid deck (DECK_INVALID): every broken rule is listed in violations")
 	@PutMapping("/{id}")
-	public ResponseEntity<DeckResponse> update(@CurrentUserId Integer userId, @PathVariable Integer id,
+	public ResponseEntity<DeckResponse> update(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of my deck", example = "7") @PathVariable Integer id,
 			@Valid @RequestBody DeckRequest request) {
 		return ResponseEntity.ok(deckService.update(userId, id, request));
 	}
@@ -93,7 +96,8 @@ public class DeckController {
 	@ApiResponse(responseCode = "404", description = "Deck not found, or owned by another user")
 	@ApiResponse(responseCode = "409", description = "The deck is used by a pending challenge")
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> delete(@CurrentUserId Integer userId, @PathVariable Integer id) {
+	public ResponseEntity<Void> delete(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of my deck", example = "7") @PathVariable Integer id) {
 		deckService.delete(userId, id);
 		return ResponseEntity.noContent().build();
 	}
