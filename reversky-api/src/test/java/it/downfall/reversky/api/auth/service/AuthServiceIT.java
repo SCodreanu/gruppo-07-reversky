@@ -28,6 +28,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import it.downfall.reversky.api.TestcontainersConfiguration;
 import it.downfall.reversky.api.auth.dto.ForgotPasswordRequest;
@@ -59,6 +60,7 @@ import it.downfall.reversky.api.inventory.repository.CreditTransactionRepository
 import it.downfall.reversky.api.inventory.service.InventoryService;
 import it.downfall.reversky.api.ruleset.exception.NoActiveRuleSetException;
 import it.downfall.reversky.api.ruleset.service.RuleSetService;
+import it.downfall.reversky.api.support.TestRaces;
 import it.downfall.reversky.api.support.TestUsers;
 import it.downfall.reversky.api.user.entity.User;
 import it.downfall.reversky.api.user.exception.UserNotFoundException;
@@ -110,6 +112,9 @@ class AuthServiceIT {
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
 
 	@MockitoBean
 	private EmailSender emailSender;
@@ -638,6 +643,43 @@ class AuthServiceIT {
 		// Act + Assert
 		assertThatThrownBy(() -> authService.resendEmailVerification(Integer.MAX_VALUE))
 			.isInstanceOf(UserNotFoundException.class);
+	}
+
+	// --- registrazioni contemporanee (API-73) ---
+
+	@Test
+	@DisplayName("Two registrations with the same username at the same time: the second gets 409, not 500")
+	void register_sameUsernameConcurrently_throwsUsernameAlreadyUsed() throws Exception {
+		// Arrange
+		String username = "user_" + uniqueSuffix();
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> userService.createUser(username, uniqueSuffix() + "@example.com", "hash", Instant.now()),
+			() -> authService.register(new RegisterRequest(username, uniqueSuffix() + "@example.com", PASSWORD, true, true)));
+
+		// Assert
+		assertThat(error).isInstanceOf(UsernameAlreadyUsedException.class);
+	}
+
+	@Test
+	@DisplayName("Two registrations with the same email at the same time: the second gets 409, not 500")
+	void register_sameEmailConcurrently_throwsEmailAlreadyUsed() throws Exception {
+		// Arrange
+		String email = uniqueSuffix() + "@example.com";
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> userService.createUser("user_" + uniqueSuffix(), email, "hash", Instant.now()),
+			() -> authService.register(new RegisterRequest("user_" + uniqueSuffix(), email, PASSWORD, true, true)));
+
+		// Assert
+		assertThat(error).isInstanceOf(EmailAlreadyUsedException.class);
+		verify(emailSender, never()).sendEmailVerification(eq(email), any());
+	}
+
+	private TestRaces races() {
+		return new TestRaces(transactionManager, jdbcTemplate);
 	}
 
 	// Chiede un nuovo link e restituisce il token dell'ultima email inviata all'utente

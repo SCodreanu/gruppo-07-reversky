@@ -13,7 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import it.downfall.reversky.api.TestcontainersConfiguration;
 import it.downfall.reversky.api.catalog.dto.RarityCreateRequest;
@@ -25,6 +27,7 @@ import it.downfall.reversky.api.catalog.exception.RarityNotFoundException;
 import it.downfall.reversky.api.catalog.exception.RaritySortingOrderAlreadyUsedException;
 import it.downfall.reversky.api.catalog.repository.RarityRepository;
 import it.downfall.reversky.api.common.mail.EmailSender;
+import it.downfall.reversky.api.support.TestRaces;
 import it.downfall.reversky.api.support.TestUsers;
 
 /**
@@ -47,6 +50,12 @@ class RarityServiceIT {
 	// il contesto già avviato (e il suo container) invece di crearne uno nuovo.
 	@MockitoBean
 	private EmailSender emailSender;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
 
 	// --- create ---
 
@@ -216,7 +225,60 @@ class RarityServiceIT {
 			.isInstanceOf(RarityNotFoundException.class);
 	}
 
+	// --- richieste contemporanee (API-73) ---
+
+	@Test
+	@DisplayName("Two creations with the same name at the same time: the second gets 409 for the name, not 500")
+	void create_sameNameConcurrently_throwsNameAlreadyUsed() throws Exception {
+		// Arrange
+		String name = uniqueName();
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> rarityRepository.saveAndFlush(new Rarity(name, 2, null, uniqueSortingOrder())),
+			() -> rarityService.create(createRequest(name, uniqueSortingOrder())));
+
+		// Assert
+		assertThat(error).isInstanceOf(RarityNameAlreadyUsedException.class);
+	}
+
+	@Test
+	@DisplayName("Two creations with the same order at the same time: the second gets 409 for the order, not 500")
+	void create_sameSortingOrderConcurrently_throwsSortingOrderAlreadyUsed() throws Exception {
+		// Arrange
+		int sortingOrder = uniqueSortingOrder();
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> rarityRepository.saveAndFlush(new Rarity(uniqueName(), 2, null, sortingOrder)),
+			() -> rarityService.create(createRequest(uniqueName(), sortingOrder)));
+
+		// Assert
+		assertThat(error).isInstanceOf(RaritySortingOrderAlreadyUsedException.class);
+	}
+
+	@Test
+	@DisplayName("A rename to a name taken at the same time gets 409, not 500, and the rarity keeps its name")
+	void update_nameTakenConcurrently_throwsNameAlreadyUsed() throws Exception {
+		// Arrange
+		RarityResponse rarity = rarityService.create(createRequest(uniqueName(), uniqueSortingOrder()));
+		String name = uniqueName();
+
+		// Act
+		Throwable error = races().raceAgainstUncommittedInsert(
+			() -> rarityRepository.saveAndFlush(new Rarity(name, 2, null, uniqueSortingOrder())),
+			() -> rarityService.update(rarity.id(), updateRequest(name)));
+
+		// Assert
+		assertThat(error).isInstanceOf(RarityNameAlreadyUsedException.class);
+		assertThat(rarityRepository.findById(rarity.id()).orElseThrow().getName()).isEqualTo(rarity.name());
+	}
+
 	// --- supporto ---
+
+	private TestRaces races() {
+		return new TestRaces(transactionManager, jdbcTemplate);
+	}
 
 	private static String uniqueName() {
 		return "Rarity " + uniqueSuffix();
