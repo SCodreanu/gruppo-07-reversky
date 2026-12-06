@@ -188,6 +188,11 @@ Pacchetti (`pack/`, API-18, 19, 20, 22, 24, 63):
 - estrazione in `PackDrawer`/`CardPool` senza database, casualità dal bean `RandomGenerator`; filtro dei tag (API-21): `tagIds` facoltativo in `POST/PUT /admin/packs` (inesistente `422 PACK_TAG_INVALID`), senza tag solo originali, con i tag le carte con uno dei tag propri o di una delle loro fazioni, le varianti solo con i propri, Spell e Hidden solo con i propri; un pacchetto attivo deve riempire ogni slot con i suoi tag (`422 PACK_NOT_FILLABLE`);
 - `V15__insert_initial_data.sql` mette in vendita *Mini*, *Standard* e *Premium*. Dettagli in [docs/pacchetti](docs/pacchetti/pacchetti.md#comportamento-già-implementato) e [docs/backoffice](docs/backoffice/backoffice.md#pacchetti-comportamento-già-implementato-api-18-88-api-19-89-api-20-90).
 
+Mazzo iniziale e ricompensa di partita (`starter/`, 30 novembre):
+
+- `GET /api/v1/starter-decks` e `POST /api/v1/starter-decks/{factionId}/claim` (`StarterDeckController`, `StarterDeckService`): una volta per account, 30 carte nella collezione e un mazzo `Starter: <fazione>`; `404 STARTER_DECK_NOT_FOUND`, `409 STARTER_DECK_ALREADY_CLAIMED`. Contenuto in `starter_deck_cards` (`V16`). Dettagli in [docs/mazzi](docs/mazzi/mazzi.md#mazzo-iniziale).
+- Classificate: `rule_sets.match_reward` a entrambi con `BATTLE_PLAYED`, più `win_reward` o `draw_reward` (`BattleService.awardCredits`); un importo 0 non scrive righe.
+
 Catalogo iniziale e dati di prova (API-55, API-25):
 
 - `V15__insert_initial_data.sql` (API-64) carica rarità, fazioni, bonus di fazione (D-04), rule set `1.0`, tag delle fazioni, le 120 carte di `catalogo-finale.csv` (ENG-42) con i nomi inglesi e le bustine; Spell e Hidden sono Rare e non contano nel `max_per_deck`. Le illustrazioni del seed stanno in `src/main/resources/seed-images` e si servono su `/images/**` (`ImageResourceConfig`); testi degli effetti ancora in italiano. Dettagli in [docs/database](docs/database/database.md#dati-iniziali-v15).

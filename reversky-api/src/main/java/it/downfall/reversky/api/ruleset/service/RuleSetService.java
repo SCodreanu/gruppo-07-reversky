@@ -129,6 +129,7 @@ public class RuleSetService {
 			request.signupBonus(),
 			request.winReward(),
 			request.drawReward(),
+			request.matchReward(),
 			Instant.now(clock),
 			adminId));
 
@@ -178,7 +179,8 @@ public class RuleSetService {
 			request.maxHiddenDamage(),
 			request.signupBonus(),
 			request.winReward(),
-			request.drawReward());
+			request.drawReward(),
+			request.matchReward());
 
 		Map<String, Object> newValues = selectedRuleSet.toAuditValues();
 		if (!oldValues.equals(newValues)) {

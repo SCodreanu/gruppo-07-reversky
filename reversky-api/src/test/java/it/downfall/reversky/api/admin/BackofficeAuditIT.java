@@ -314,7 +314,7 @@ class BackofficeAuditIT {
 			assertThat(rows).extracting(AuditLogResponse::action).containsExactly("RULE_SET_CREATED",
 				"RULE_SET_UPDATED", "RULE_SET_ACTIVATED");
 			assertThat(rows.get(0).newValues()).containsEntry("version", version).containsEntry("active", false)
-				.doesNotContainKeys("createdAt", "createdById");
+				.containsEntry("matchReward", 15).doesNotContainKeys("createdAt", "createdById");
 			assertThat(rows.get(1).oldValues()).containsEntry("version", version);
 			assertThat(rows.get(1).newValues()).containsEntry("version", newVersion);
 			assertThat(rows.get(2).oldValues()).containsEntry("active", false);
