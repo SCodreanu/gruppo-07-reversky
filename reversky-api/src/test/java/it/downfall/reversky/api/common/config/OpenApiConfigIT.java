@@ -1,11 +1,16 @@
 package it.downfall.reversky.api.common.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +23,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.jayway.jsonpath.JsonPath;
+
 import it.downfall.reversky.api.TestcontainersConfiguration;
 import it.downfall.reversky.api.common.mail.EmailSender;
 import it.downfall.reversky.api.support.TestUsers;
@@ -27,6 +34,8 @@ import it.downfall.reversky.api.support.TestUsers;
  * <p>
  * Lo schema {@code bearerAuth} e il suo uso sugli endpoint protetti sono controllati in
  * AuthControllerIT e UserControllerIT, vicino agli endpoint a cui si riferiscono.
+ * <p>
+ * L'id dell'utente corrente ({@code @CurrentUserId}, API-74) arriva dal token e non compare come parametro.
  */
 @Import({TestcontainersConfiguration.class, TestUsers.class})
 @SpringBootTest
@@ -40,6 +49,10 @@ class OpenApiConfigIT {
 	// il contesto già avviato (e il suo container) invece di crearne uno nuovo.
 	@MockitoBean
 	private EmailSender emailSender;
+
+	// Nomi del parametro @CurrentUserId nei controller: senza @Parameter(hidden = true) comparirebbero in query
+	private static final List<String> CURRENT_USER_NAMES = List.of("userId", "adminId", "jwt");
+	private static final String AUDIT_LOGS_PATH = "/api/v1/admin/audit-logs";
 
 	@Test
 	@DisplayName("/swagger-ui.html redirects to the Swagger UI page")
@@ -67,5 +80,34 @@ class OpenApiConfigIT {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.info.title").value("Reversky API"))
 			.andExpect(jsonPath("$.info.version").value("v1"));
+	}
+
+	@Test
+	@DisplayName("No operation asks for the current user id: @CurrentUserId is hidden from the OpenAPI document")
+	void apiDocs_currentUserId_notAParameter() throws Exception {
+		// Act
+		String json = mockMvc.perform(get("/v3/api-docs"))
+			.andExpect(status().isOk())
+			.andReturn().getResponse().getContentAsString();
+		Map<String, Map<String, Map<String, Object>>> paths = JsonPath.read(json, "$.paths");
+		List<String> currentUserParameters = new ArrayList<>();
+		paths.forEach((path, operations) -> operations.forEach((method, operation) -> {
+			@SuppressWarnings("unchecked")
+			List<Map<String, Object>> parameters = (List<Map<String, Object>>) operation.getOrDefault("parameters",
+				List.of());
+			parameters.stream()
+				// userId nel percorso (es. DELETE /friends/{userId}) è un altro utente, non quello corrente
+				.filter(parameter -> !"path".equals(parameter.get("in")))
+				.map(parameter -> (String) parameter.get("name"))
+				.filter(name -> CURRENT_USER_NAMES.contains(name))
+				// adminId di GET /admin/audit-logs è il filtro per admin, non l'admin corrente
+				.filter(name -> !(path.equals(AUDIT_LOGS_PATH) && name.equals("adminId")))
+				.forEach(name -> currentUserParameters.add(method.toUpperCase() + " " + path + " " + name));
+		}));
+
+		// Assert
+		assertThat(currentUserParameters).isEmpty();
+		assertThat(JsonPath.<Map<String, Object>>read(json, "$.paths['/api/v1/users/me'].get"))
+			.doesNotContainKey("parameters");
 	}
 }
