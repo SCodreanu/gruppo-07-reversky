@@ -123,8 +123,8 @@ public class DeckController {
 
 | Area | Endpoint |
 |---|---|
-| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/password/forgot`, `/auth/password/reset`, `/auth/email/verify`, `/auth/email/resend` |
-| Utente | `GET /users/me`, `GET /users/{id}/collection` |
+| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/password/forgot`, `/auth/password/reset`, `/auth/email/verify`, `/auth/email/resend`, `/auth/google`, `/auth/google/register` |
+| Utente | `GET /users/me`, `POST /users/me/google`, `GET /users/{id}/collection` |
 | Inventario | `GET /inventory`, `POST /inventory/packs/{packId}/open` |
 | Carte | `GET /cards`, `GET /cards/{id}`, `GET /rarities`, `GET /factions` |
 | Regole | `GET /rules` (rule set attivo e bonus di fazione correnti in `factionBonuses`, per la pagina del regolamento) |
