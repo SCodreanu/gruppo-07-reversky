@@ -41,19 +41,21 @@ L'attacco effettivo non scende mai sotto 0, anche con il malus.
 
 ### Valori (decisione D-04)
 
-**+2 ATK** contro la fazione che si batte, **−1 ATK** contro quella che ti batte, 0 contro la fazione neutra.
-Valori presentati al cliente il 2 novembre, da confermare con i test di bilanciamento (`ENG-28`).
+**+1 ATK** in ogni round contro la fazione che si batte, **+1 DEF** una volta per scontro contro quella che ti batte, niente contro la fazione neutra.
+Approvati dai DSG il 30 novembre, con il catalogo di `ENG-42`: scontri di vantaggio al 57,1–61,8% con 30 punti vita ([report](../bilanciamento/report-30pv.md)).
+Sostituiscono i valori presentati al cliente il 2 novembre (+2 ATK e −1 ATK), con cui una fazione batteva quella svantaggiata nel 99,8–100% delle partite.
+L'engine accetta ancora un `atkBonus` negativo: i valori sono dati della richiesta, non codice.
 
 | `origin` | `target` | `atkBonus` | `defBonus` |
 |---|---|---|---|
-| Theory of the Wound | Theory of the Dream | 2 | 0 |
-| Theory of the Invitation | Theory of the Archive | 2 | 0 |
-| Theory of the Archive | Theory of the Wound | 2 | 0 |
-| Theory of the Dream | Theory of the Invitation | 2 | 0 |
-| Theory of the Dream | Theory of the Wound | −1 | 0 |
-| Theory of the Archive | Theory of the Invitation | −1 | 0 |
-| Theory of the Wound | Theory of the Archive | −1 | 0 |
-| Theory of the Invitation | Theory of the Dream | −1 | 0 |
+| Theory of the Wound | Theory of the Dream | 1 | 0 |
+| Theory of the Invitation | Theory of the Archive | 1 | 0 |
+| Theory of the Archive | Theory of the Wound | 1 | 0 |
+| Theory of the Dream | Theory of the Invitation | 1 | 0 |
+| Theory of the Dream | Theory of the Wound | 0 | 1 |
+| Theory of the Archive | Theory of the Invitation | 0 | 1 |
+| Theory of the Wound | Theory of the Archive | 0 | 1 |
+| Theory of the Invitation | Theory of the Dream | 0 | 1 |
 
 Coppie neutre (nessuna riga): Wound–Invitation e Archive–Dream.
 
@@ -77,30 +79,30 @@ Coppie neutre (nessuna riga): Wound–Invitation e Archive–Dream.
 Kappa (Theory of the Dream)     ATK 6  DEF 7
 Hounds (Theory of the Wound)    ATK 9  DEF 8
 
-Riga Wound → Dream: atkBonus +2    attacco Hounds = 9 + 2 = 11
-Riga Dream → Wound: atkBonus −1    attacco Kappa  = 6 − 1 = 5
+Riga Wound → Dream: atkBonus +1    attacco Hounds = 9 + 1 = 10 in ogni round
+Riga Dream → Wound: defBonus +1    DEF Kappa = 7 + 1 = 8 all'inizio dello scontro
 ```
 
 ### Carte con due fazioni
 
 Una carta può avere una **seconda fazione** facoltativa (`secondaryFactionId`, nel database `catalog_cards.secondary_faction_id`),
-per esempio le due Mutant del catalogo: The Rootbound Doppelganger (Theory of the Invitation × Theory of the Dream) e The Stitched Corridor (Theory of the Wound × Theory of the Archive). Decisione D-22:
+per esempio le due Mutant del catalogo: Rootwraith (Theory of the Invitation × Theory of the Dream) e The Stitched Corridor (Theory of the Wound × Theory of the Archive). Decisione D-22:
 la carta prende **sia i vantaggi sia gli svantaggi** di entrambe le fazioni.
 
 Regola: il bonus è la **somma su tutte le coppie** (fazione di chi attacca, fazione di chi difende). Vale per l'ATK e per la DEF,
 e vale anche quando è l'avversaria ad attaccare la carta con due fazioni.
 
 ```
-Rootbound Doppelganger (Dream + Invitation)  contro  Archive Puppet (Archive)
-  Rootbound Doppelganger:  Dream → Archive 0   + Invitation → Archive +2   = +2
-  Archive Puppet:          Archive → Dream 0   + Archive → Invitation −1   = −1
+Rootwraith (Dream + Invitation)  contro  Archive Doll (Archive)
+  Rootwraith:    Dream → Archive 0     + Invitation → Archive +1 ATK   = +1 ATK
+  Archive Doll:  Archive → Dream 0     + Archive → Invitation +1 DEF   = +1 DEF
 
-Rootbound Doppelganger (Dream + Invitation)  contro  Kodama (Dream)
-  Rootbound Doppelganger:  Dream → Dream 0     + Invitation → Dream −1     = −1
-  Kodama:                  Dream → Dream 0     + Dream → Invitation +2     = +2
+Rootwraith (Dream + Invitation)  contro  Kodama (Dream)
+  Rootwraith:    Dream → Dream 0       + Invitation → Dream +1 DEF     = +1 DEF
+  Kodama:        Dream → Dream 0       + Dream → Invitation +1 ATK     = +1 ATK
 ```
 
-Gli stessi casi, con il risultato completo, sono gli esempi `11` e `12` di [`examples/`](../../examples/README.md).
+Gli esempi `11` e `12` di [`examples/`](../../examples/README.md) mostrano gli stessi casi con il risultato completo, ma con i valori illustrativi degli esempi (+2 ATK e −1 ATK), che servono a provare anche il malus.
 
 - Le due fazioni di una carta devono essere **diverse** (`400 INVALID_CARD_FACTIONS`).
 - **Terreni:** una carta con due fazioni riceve il bonus del Terreno se **una delle due** è quella del Terreno (una volta sola).

@@ -29,15 +29,25 @@ class CatalogCsvTest {
 	}
 
 	@Test
-	@DisplayName("Il catalogo finale ha 120 carte: 92 creature, 12 Spell, 8 Hidden, 4 Terreni, 4 Oggetti (D-24)")
+	@DisplayName("Il catalogo finale ha 118 carte: 90 creature, 12 Spell, 8 Hidden, 4 Terreni, 4 Oggetti (D-24, 2 dicembre)")
 	void load_finalCatalog_hasTheStructureOfD24() {
 		Map<CardType, Long> byType = catalog.stream()
 				.collect(Collectors.groupingBy(CardDefinition::type, Collectors.counting()));
 
-		assertThat(catalog).hasSize(120);
-		assertThat(byType).containsEntry(CardType.CREATURE, 92L).containsEntry(CardType.SPELL, 12L)
+		assertThat(catalog).hasSize(118);
+		assertThat(byType).containsEntry(CardType.CREATURE, 90L).containsEntry(CardType.SPELL, 12L)
 				.containsEntry(CardType.HIDDEN, 8L).containsEntry(CardType.TERRAIN, 4L)
 				.containsEntry(CardType.ITEM, 4L);
+	}
+
+	@Test
+	@DisplayName("Le 12 Spell sono 4 DAMAGE, 4 SHIELD e 4 BURN (revisione dei DSG, 2 dicembre)")
+	void load_spellsAreFourPerSubtype() {
+		Map<CardSubtype, Long> bySubtype = catalog.stream().filter(card -> card.type() == CardType.SPELL)
+				.collect(Collectors.groupingBy(CardDefinition::subtype, Collectors.counting()));
+
+		assertThat(bySubtype).containsOnly(Map.entry(CardSubtype.DAMAGE, 4L), Map.entry(CardSubtype.SHIELD, 4L),
+				Map.entry(CardSubtype.BURN, 4L));
 	}
 
 	@Test
@@ -47,8 +57,8 @@ class CatalogCsvTest {
 		Map<String, Integer> ids = catalog.stream()
 				.collect(Collectors.toMap(CardDefinition::name, CardDefinition::cardId));
 
-		assertThat(prices).containsEntry(ids.get("SCP-053"), 3.0).containsEntry(ids.get("SCP-500"), 3.5)
-				.containsEntry(ids.get("The Stitched Corridor"), 7.4).doesNotContainKey(ids.get("Squonk"));
+		assertThat(prices).containsEntry(ids.get("Young Girl"), 3.0).containsEntry(ids.get("Emergency Pill"), 3.5)
+				.containsEntry(ids.get("Stitched Corridor"), 7.4).doesNotContainKey(ids.get("Squonk"));
 		assertThat(prices).hasSize((int) catalog.stream().filter(card -> card.effectCode() != null).count());
 	}
 
@@ -56,7 +66,7 @@ class CatalogCsvTest {
 	@DisplayName("L'id di ogni carta è il numero di riga del CSV, come in TestDecks")
 	void load_cardIdIsTheRowNumber() {
 		assertThat(catalog).extracting(CardDefinition::cardId)
-				.containsExactlyElementsOf(IntStream.rangeClosed(1, 120).boxed().toList());
+				.containsExactlyElementsOf(IntStream.rangeClosed(1, 118).boxed().toList());
 		assertThat(catalog.getFirst()).isEqualTo(new CardDefinition(1, "Squonk", CardType.CREATURE, "Common", 1,
 				TestFactions.INVITATION, null, 5, 12, null, null));
 	}
@@ -67,11 +77,11 @@ class CatalogCsvTest {
 		Map<String, CardDefinition> byName = catalog.stream()
 				.collect(Collectors.toMap(CardDefinition::name, Function.identity()));
 
-		assertThat(byName.get("The Rootbound Doppelganger").factions())
+		assertThat(byName.get("Rootwraith").factions())
 				.containsExactly(TestFactions.INVITATION, TestFactions.DREAM);
-		assertThat(byName.get("The Stitched Corridor").factions())
+		assertThat(byName.get("Stitched Corridor").factions())
 				.containsExactly(TestFactions.WOUND, TestFactions.ARCHIVE);
-		CardDefinition spell = byName.get("SCP-500");
+		CardDefinition spell = byName.get("Emergency Pill");
 		assertThat(spell.factionId()).isNull();
 		assertThat(spell.rarity()).isEqualTo("Uncommon");
 		assertThat(spell.subtype()).isEqualTo(CardSubtype.SHIELD);

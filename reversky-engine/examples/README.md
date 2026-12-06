@@ -20,7 +20,7 @@ Fazioni usate in tutti gli esempi (vedi [fazioni](../docs/fazioni/fazioni.md)):
 | 3 | Theory of the Archive | SCP |
 | 4 | Theory of the Dream | Yokai |
 
-Bonus di fazione (tranne l'esempio 05): **+2 ATK** contro la fazione che si batte, **−1 ATK** contro quella che ti batte.
+Bonus di fazione (tranne gli esempi 05 e 14): **+2 ATK** contro la fazione che si batte, **−1 ATK** contro quella che ti batte. Sono **valori illustrativi**, quelli presentati al cliente il 2 novembre: servono a provare anche il malus, che l'engine deve accettare. Nel gioco vale il bonus deciso il 30 novembre (D-04, +1 ATK contro +1 DEF, vedi [fazioni](../docs/fazioni/fazioni.md#valori-decisione-d-04)), che l'API manda dal database.
 Wound batte Dream, Invitation batte Archive, Archive batte Wound, Dream batte Invitation; Wound–Invitation e Archive–Dream sono neutre.
 Regole: il blocco `rules` di ogni richiesta, uguale in tutti gli esempi (rule set `1.0`: 30 punti vita, limite 75 round).
 Nel gioco vero l'API lo legge dal rule set attivo nel database (backoffice): l'engine non ha valori predefiniti.
@@ -42,6 +42,7 @@ Nel gioco vero l'API lo legge dal rule set attivo nel database (backoffice): l'e
 | `11-doppia-fazione-vantaggio` | carta con due fazioni: prende il bonus della seconda fazione | `CHALLENGER_WIN`, `NO_CREATURES_LEFT`, 1 round, PV 30–28 |
 | `12-doppia-fazione-svantaggio` | carta con due fazioni: subisce anche lo svantaggio della seconda fazione | `OPPONENT_WIN`, `NO_CREATURES_LEFT`, 2 round, PV 24–30 |
 | `13-carte-speciali` | Spell `SHIELD` in attesa, Terreno, Oggetto (Badge), Spell `DAMAGE` alla pescata, Hidden `DAMAGE` nel secondo scontro | `CHALLENGER_WIN`, `NO_CREATURES_LEFT`, 3 round, PV 30–27 |
+| `14-bonus-fazione-approvato` | il bonus di fazione del gioco (D-04): +1 ATK in ogni round a Wound contro Dream, +1 DEF una sola volta a Dream contro Wound | `CHALLENGER_WIN`, `NO_CREATURES_LEFT`, 2 round, PV 30–29 |
 | `90-errore-effetto-sconosciuto` | `effectCode` scritto male (`HIDEBEHND`) | `400`, `UNKNOWN_EFFECT` |
 | `91-errore-mazzo-senza-creature` | mazzo con sola Spell | `400`, `NO_CREATURES_IN_DECK` |
 | `92-errore-fazione-sconosciuta` | `factionId` 9 non è tra le fazioni | `400`, `UNKNOWN_FACTION` |
@@ -76,6 +77,11 @@ Round 1: Kodama 6 − 6 = **0** (muore, ma con DEF 0 il giocatore non perde PV);
 SCP-1762 (Archive 3/4) parte con DEF 4 + 3 = 7 contro Squonk (Invitation 3/9).
 DEF dopo ogni round: 4/6 → 1/3 → −2/0 → muoiono entrambe al round 3.
 *Controprove:* senza bonus vince l'avversario in 2 round; se il bonus DEF venisse applicato a ogni round SCP-1762 non morirebbe mai.
+
+**14** — Il bonus di fazione del gioco (D-04, deciso il 30 novembre): +1 ATK a chi batte l'avversaria, +1 DEF a chi è battuto. Crawlers (Wound 4/9) contro Kodama (Dream 4/8): Wound batte Dream.
+Crawlers attacca con 4 + 1 = 5 in **ogni** round; Kodama parte con DEF 8 + 1 = 9 **una volta**, all'inizio dello scontro, e attacca con 4.
+Round 1: Kodama 9 − 5 = 4, Crawlers 9 − 4 = 5. Round 2: Kodama 4 − 5 = **−1** (muore), Crawlers 5 − 4 = 1. L'avversario perde **1** PV → 29.
+*Controprove:* senza bonus Kodama muore al round 2 con DEF 0 (30–30); con il +1 DEF a ogni round, o con il +1 ATK solo nel primo, muore con DEF 0 (30–30); con +2/−1 ATK muore al round 2 con DEF −4 (30–26).
 
 **06** — Kasa-obake (0/5) contro Zashiki-warashi (0/5), entrambe Dream: nessun danno, si arriva al round 75 a pari PV.
 

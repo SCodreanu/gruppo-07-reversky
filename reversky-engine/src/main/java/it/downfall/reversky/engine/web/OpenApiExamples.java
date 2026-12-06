@@ -4,10 +4,52 @@ package it.downfall.reversky.engine.web;
  * Richieste di esempio mostrate da Swagger UI per {@code POST /api/v1/simulations}: con "Try it out" danno subito
  * una partita vera invece dell'esempio generato da springdoc (id 0 e testi "string", che il motore rifiuta).
  * <p>
- * Sono gli esempi 01, 08 e 13 di examples/, con il risultato calcolato a mano in examples/README.md.
+ * Sono gli esempi 14, 01, 08 e 13 di examples/, con il risultato calcolato a mano in examples/README.md. Solo il 14 usa
+ * il bonus di fazione del gioco (D-04); gli altri tengono i valori illustrativi +2/−1 ATK degli esempi.
  * {@code OpenApiDocumentationTest} controlla che restino uguali a quei file.
  */
 final class OpenApiExamples {
+
+	/**
+	 * Esempio 14: il bonus di fazione del gioco (D-04, deciso il 30 novembre), +1 ATK in ogni round a chi batte
+	 * l'avversaria e +1 DEF una volta per scontro a chi è battuto (CHALLENGER_WIN, 2 round). È il primo mostrato.
+	 */
+	static final String APPROVED_BONUS = """
+			{
+			  "seed": 1,
+			  "rules": {"rulesVersion": "1.0", "startingLifePoints": 30, "maxRounds": 75},
+			  "factions": [
+			    {"id": 1, "name": "Theory of the Wound"},
+			    {"id": 2, "name": "Theory of the Invitation"},
+			    {"id": 3, "name": "Theory of the Archive"},
+			    {"id": 4, "name": "Theory of the Dream"}
+			  ],
+			  "factionBonuses": [
+			    {"originFactionId": 2, "targetFactionId": 3, "atkBonus": 1, "defBonus": 0},
+			    {"originFactionId": 3, "targetFactionId": 1, "atkBonus": 1, "defBonus": 0},
+			    {"originFactionId": 1, "targetFactionId": 4, "atkBonus": 1, "defBonus": 0},
+			    {"originFactionId": 4, "targetFactionId": 2, "atkBonus": 1, "defBonus": 0},
+			    {"originFactionId": 4, "targetFactionId": 1, "atkBonus": 0, "defBonus": 1},
+			    {"originFactionId": 3, "targetFactionId": 2, "atkBonus": 0, "defBonus": 1},
+			    {"originFactionId": 1, "targetFactionId": 3, "atkBonus": 0, "defBonus": 1},
+			    {"originFactionId": 2, "targetFactionId": 4, "atkBonus": 0, "defBonus": 1}
+			  ],
+			  "challenger": {
+			    "userId": 7,
+			    "deck": [
+			      {"cardId": 102, "name": "Crawlers", "type": "CREATURE", "rarity": "Common", "rarityOrder": 1,
+			        "factionId": 1, "secondaryFactionId": null, "atk": 4, "def": 9, "subtype": null, "effectCode": null}
+			    ]
+			  },
+			  "opponent": {
+			    "userId": 12,
+			    "deck": [
+			      {"cardId": 404, "name": "Kodama", "type": "CREATURE", "rarity": "Common", "rarityOrder": 1,
+			        "factionId": 4, "secondaryFactionId": null, "atk": 4, "def": 8, "subtype": null, "effectCode": null}
+			    ]
+			  }
+			}
+			""";
 
 	/** Esempio 01: l'esempio del regolamento, una creatura per parte, finisce in un round (CHALLENGER_WIN). */
 	static final String BASIC_MATCH = """

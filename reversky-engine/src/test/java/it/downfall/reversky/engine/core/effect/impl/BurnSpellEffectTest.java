@@ -24,7 +24,8 @@ import it.downfall.reversky.engine.support.TestStates;
 
 /**
  * Test delle Spell {@code BURN} (D-13, <i>Nessuna carta persa</i>): Call of the Rift, Reverse Fusion, Echo of the
- * Forgotten. Lo sfidante pesca la Burn; la prossima carta del suo mazzo è una creatura, una Spell, o niente.
+ * Forgotten, Endless Water. Lo sfidante pesca la Burn; la prossima carta del suo mazzo è una creatura, una Spell, o
+ * niente. La borraccia di Endless Water si prova in {@code HealEffectsTest}.
  */
 class BurnSpellEffectTest {
 
@@ -35,7 +36,7 @@ class BurnSpellEffectTest {
 	private final EffectRegistry registry = EffectRegistry.withAllEffects();
 
 	@ParameterizedTest(name = "{0}")
-	@CsvSource({ "CRACK_CALL, 2, 2", "REVERSE_FUSION, 2, 1", "FORGOTTEN_ECHO, 2, 1" })
+	@CsvSource({ "CRACK_CALL, 2, 2", "REVERSE_FUSION, 2, 1", "FORGOTTEN_ECHO, 2, 1", "SCP_109, 1, 2" })
 	@DisplayName("La carta rivelata è una creatura: entrerà con il bonus fisso della Burn, e resta in cima al mazzo")
 	void resolve_creatureRevealed_fixedBonus(String code, int attack, int shield) {
 		// Arrange
@@ -55,7 +56,8 @@ class BurnSpellEffectTest {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@CsvSource({ "CRACK_CALL, 0, 0, no effect", "REVERSE_FUSION, 1, 0, +1 ATK", "FORGOTTEN_ECHO, 0, 2, +2 DEF" })
+	@CsvSource({ "CRACK_CALL, 0, 0, no effect", "REVERSE_FUSION, 1, 0, +1 ATK", "FORGOTTEN_ECHO, 0, 2, +2 DEF",
+			"SCP_109, 0, 0, no effect" })
 	@DisplayName("La carta rivelata non è una creatura: non si scarta nulla; Fusion ed Echo danno il bonus minore")
 	void resolve_nonCreatureRevealed_nothingDiscarded(String code, int attack, int shield, String effect) {
 		// Arrange
@@ -79,7 +81,7 @@ class BurnSpellEffectTest {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@CsvSource({ "CRACK_CALL", "REVERSE_FUSION", "FORGOTTEN_ECHO" })
+	@CsvSource({ "CRACK_CALL", "REVERSE_FUSION", "FORGOTTEN_ECHO", "SCP_109" })
 	@DisplayName("Mazzo vuoto: non succede nulla, il log dice che non c'era niente da rivelare")
 	void resolve_emptyDeck_nothing(String code) {
 		// Arrange
