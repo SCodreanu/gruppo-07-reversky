@@ -91,7 +91,9 @@ public class AdminCardController {
 	@ApiResponse(responseCode = "413", description = "Upload larger than the server's multipart limit")
 	@ApiResponse(responseCode = "422", description = "The image is empty, over 2 MB or not PNG, JPEG or WebP (CARD_IMAGE_INVALID)")
 	@PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	public ResponseEntity<CatalogCardResponse> replaceImage(@CurrentUserId Integer adminId, @PathVariable Integer id, @RequestPart("image") MultipartFile image) throws IOException {
+	public ResponseEntity<CatalogCardResponse> replaceImage(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the card", example = "12") @PathVariable Integer id,
+			@RequestPart("image") MultipartFile image) throws IOException {
 		return ResponseEntity.ok(catalogCardService.replaceImage(adminId, id, image.getBytes()));
 	}
 
@@ -104,7 +106,9 @@ public class AdminCardController {
 	@ApiResponse(responseCode = "409", description = "Name already used by another original card")
 	@ApiResponse(responseCode = "422", description = "Stats, subtype or effect do not match the card type, ATK or DEF exceed the rarity maximums, the rarity does not exist or is not allowed for the type, variantOfId does not point to an original card, or the effect code is unknown or belongs to another card type (CARD_EFFECT_INVALID)")
 	@PutMapping("/{id}")
-	public ResponseEntity<CatalogCardResponse> update(@CurrentUserId Integer adminId, @PathVariable Integer id, @Valid @RequestBody CatalogCardUpdateRequest request) {
+	public ResponseEntity<CatalogCardResponse> update(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the card", example = "12") @PathVariable Integer id,
+			@Valid @RequestBody CatalogCardUpdateRequest request) {
 		return ResponseEntity.ok(catalogCardService.update(adminId, id, request));
 	}
 
@@ -114,7 +118,8 @@ public class AdminCardController {
 	@ApiResponse(responseCode = "403", description = "Not an admin")
 	@ApiResponse(responseCode = "404", description = "Card not found")
 	@PostMapping("/{id}/deactivate")
-	public ResponseEntity<CatalogCardResponse> deactivate(@CurrentUserId Integer adminId, @PathVariable Integer id) {
+	public ResponseEntity<CatalogCardResponse> deactivate(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the card", example = "12") @PathVariable Integer id) {
 		return ResponseEntity.ok(catalogCardService.deactivate(adminId, id));
 	}
 
@@ -124,7 +129,8 @@ public class AdminCardController {
 	@ApiResponse(responseCode = "403", description = "Not an admin")
 	@ApiResponse(responseCode = "404", description = "Card not found")
 	@PostMapping("/{id}/activate")
-	public ResponseEntity<CatalogCardResponse> activate(@CurrentUserId Integer adminId, @PathVariable Integer id) {
+	public ResponseEntity<CatalogCardResponse> activate(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the card", example = "12") @PathVariable Integer id) {
 		return ResponseEntity.ok(catalogCardService.activate(adminId, id));
 	}
 
@@ -138,7 +144,8 @@ public class AdminCardController {
 	@ApiResponse(responseCode = "404", description = "Card not found")
 	@ApiResponse(responseCode = "422", description = "A tag does not exist (CARD_TAG_INVALID): nothing changes")
 	@PutMapping("/{id}/tags")
-	public ResponseEntity<CatalogCardResponse> replaceTags(@CurrentUserId Integer adminId, @PathVariable Integer id,
+	public ResponseEntity<CatalogCardResponse> replaceTags(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the card", example = "12") @PathVariable Integer id,
 			@Valid @RequestBody CardTagsRequest request) {
 		return ResponseEntity.ok(catalogCardService.replaceTags(adminId, id, request));
 	}

@@ -59,7 +59,8 @@ public class BattleController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Battle not found, or not played by me")
 	@GetMapping("/{id}")
-	public ResponseEntity<BattleDetailResponse> findById(@CurrentUserId Integer userId, @PathVariable UUID id) {
+	public ResponseEntity<BattleDetailResponse> findById(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the battle", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id) {
 		return ResponseEntity.ok(battleService.findMine(userId, id));
 	}
 
@@ -71,7 +72,8 @@ public class BattleController {
 	@ApiResponse(responseCode = "500", description = "ENGINE_INPUT_REJECTED: the engine rejected the saved battle data; a retry gives the same error (battleId in the body)")
 	@ApiResponse(responseCode = "503", description = "Engine still unavailable (battleId in the body)")
 	@PostMapping("/{id}/retry")
-	public ResponseEntity<BattleDetailResponse> retry(@CurrentUserId Integer userId, @PathVariable UUID id) {
+	public ResponseEntity<BattleDetailResponse> retry(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the battle", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id) {
 		return ResponseEntity.ok(battleService.retry(userId, id));
 	}
 }

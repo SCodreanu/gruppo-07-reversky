@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -70,7 +71,9 @@ public class AdminPackController {
 	@ApiResponse(responseCode = "422", description = "Unknown rarity, bonus not rarer than every slot, or an active pack "
 		+ "that could no longer be filled")
 	@PutMapping("/{id}")
-	public ResponseEntity<AdminPackResponse> update(@CurrentUserId Integer adminId, @PathVariable Integer id, @Valid @RequestBody PackRequest request) {
+	public ResponseEntity<AdminPackResponse> update(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the pack", example = "1") @PathVariable Integer id,
+			@Valid @RequestBody PackRequest request) {
 		return ResponseEntity.ok(packAdminService.update(adminId, id, request));
 	}
 
@@ -81,7 +84,8 @@ public class AdminPackController {
 	@ApiResponse(responseCode = "404", description = "Pack not found")
 	@ApiResponse(responseCode = "422", description = "A base slot could not find any card, not even with the fallback")
 	@PostMapping("/{id}/activate")
-	public ResponseEntity<AdminPackResponse> activate(@CurrentUserId Integer adminId, @PathVariable Integer id) {
+	public ResponseEntity<AdminPackResponse> activate(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the pack", example = "1") @PathVariable Integer id) {
 		return ResponseEntity.ok(packAdminService.activate(adminId, id));
 	}
 
@@ -92,7 +96,8 @@ public class AdminPackController {
 	@ApiResponse(responseCode = "403", description = "Not an admin")
 	@ApiResponse(responseCode = "404", description = "Pack not found")
 	@PostMapping("/{id}/deactivate")
-	public ResponseEntity<AdminPackResponse> deactivate(@CurrentUserId Integer adminId, @PathVariable Integer id) {
+	public ResponseEntity<AdminPackResponse> deactivate(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the pack", example = "1") @PathVariable Integer id) {
 		return ResponseEntity.ok(packAdminService.deactivate(adminId, id));
 	}
 }

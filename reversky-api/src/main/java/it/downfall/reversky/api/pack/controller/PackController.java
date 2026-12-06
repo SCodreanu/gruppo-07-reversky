@@ -57,7 +57,8 @@ public class PackController {
 	@ApiResponse(responseCode = "404", description = "Pack not found")
 	@ApiResponse(responseCode = "422", description = "Pack not on sale, purchase limit reached or insufficient credits")
 	@PostMapping("/{id}/purchase")
-	public ResponseEntity<InventoryResponse> purchase(@CurrentUserId Integer userId, @PathVariable Integer id,
+	public ResponseEntity<InventoryResponse> purchase(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the pack to buy", example = "1") @PathVariable Integer id,
 			@Valid @RequestBody PackPurchaseRequest request) {
 		return ResponseEntity.ok(packService.purchase(userId, id, request.quantity()));
 	}

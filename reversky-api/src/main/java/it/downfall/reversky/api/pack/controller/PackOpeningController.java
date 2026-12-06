@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,7 +35,8 @@ public class PackOpeningController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "422", description = "No pack of this type to open, or a slot without cards (the pack stays)")
 	@PostMapping("/{packId}/open")
-	public ResponseEntity<OpenPackResponse> open(@CurrentUserId Integer userId, @PathVariable Integer packId) {
+	public ResponseEntity<OpenPackResponse> open(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the pack in my inventory to open", example = "1") @PathVariable Integer packId) {
 		return ResponseEntity.ok(packService.open(userId, packId));
 	}
 }
