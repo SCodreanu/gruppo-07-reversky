@@ -128,24 +128,40 @@ function SideSeats({ side, phase, cards, showEmpty, inspect }: { side: Side; pha
   </>;
 }
 
-function Log({ timeline, index, close }: { timeline: Timeline; index: number; close: () => void }) {
+function Log({ timeline, index, close, jump }: { timeline: Timeline; index: number; close: () => void; jump: (tick: number) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const active = useRef<HTMLElement>(null);
-  const logged = timeline.phases.map((phase, tick) => ({ phase, tick })).filter(({ phase }) => phase.events.some(event => event.message));
-  const current = (logged.findLast(({ tick }) => tick <= index) ?? logged[0])?.tick;
+  const logged = timeline.phases.map((phase, tick) => ({ phase, tick })).filter(({ phase, tick }) => tick <= index && phase.events.some(event => event.message));
+  const current = logged.at(-1)?.tick;
   useEffect(() => {
     const panel = dialog.current;
     panel?.showModal();
-    active.current?.scrollIntoView({ block: "nearest" });
     return () => panel?.close();
   }, []);
+  useEffect(() => { active.current?.scrollIntoView({ block: "nearest" }); }, [index]);
   return <dialog data-hud className="hud-dialog" aria-labelledby="battle-log-title" ref={dialog} onCancel={event => { event.preventDefault(); close(); }}>
     <header className="hud-dialog-heading"><h2 id="battle-log-title">Battle log</h2><button className="hud-button" type="button" onClick={close} aria-label="Close the log"><Icon name="close" /></button></header>
     <div className="hud-log-history" tabIndex={0} aria-label="Round history">
       {logged.map(({ phase, tick }) => <section key={tick} className="hud-log-round" aria-current={tick === current ? "step" : undefined} ref={tick === current ? active : undefined}>
-        <h3>Round {phase.round} / {phase.label}</h3><ul>{phase.events.filter(event => event.message).map((event, i) => <li key={i}>{event.message}</li>)}</ul>
+        <h3><button className="hud-log-jump" type="button" onClick={() => jump(tick)} title="Go to this moment">Round {phase.round} / {phase.label}</button></h3><ul>{phase.events.filter(event => event.message).map((event, i) => <li key={i}>{event.message}</li>)}</ul>
       </section>)}
+      {logged.length === 0 && <p className="hud-log-empty">Nothing has happened yet.</p>}
     </div>
+  </dialog>;
+}
+
+function ResultDialog({ battle, dismiss }: { battle: BattleDetail; dismiss: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const panel = dialog.current;
+    panel?.showModal();
+    return () => panel?.close();
+  }, []);
+  return <dialog data-hud className="arena-end" aria-labelledby="arena-end-title" ref={dialog} onCancel={event => { event.preventDefault(); dismiss(); }}>
+    <p>Match over</p>
+    <h2 className="display-type" id="arena-end-title">{winnerLabel(battle)}</h2>
+    <Link className="button" href={`/battles/${battle.id}`}>See the result</Link>
+    <button className="hud-button hud-end-review" type="button" onClick={dismiss}>Review the battle</button>
   </dialog>;
 }
 
@@ -157,11 +173,12 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
   const [speed, setSpeed] = useState<1 | 2>(1);
   const [showEmpty, toggleEmpty] = useSlotPreference();
   const [manualIndex, setManualIndex] = useState(-1);
+  const [resultDismissed, setResultDismissed] = useState(false);
   const portrait = useSyncExternalStore(subscribeToRotation, needsRotation, noRotation);
   const last = timeline.phases.length - 1;
   const phase = timeline.phases[index];
   const atEnd = index >= last;
-  const overlay = logOpen || inspected !== null || portrait;
+  const overlay = logOpen || inspected !== null || portrait || (atEnd && !resultDismissed);
   useEffect(() => {
     if (!playing || atEnd || overlay) return;
     const timer = window.setTimeout(() => setIndex(value => Math.min(last, value + 1)), PHASE_MS[phase.kind] / speed);
@@ -170,7 +187,7 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
 
   const round = Math.max(0, timeline.roundStarts.findLastIndex(start => start.index <= index));
   const total = timeline.roundStarts.length;
-  const jump = useCallback((target: number) => { setManualIndex(target); setIndex(target); }, []);
+  const jump = useCallback((target: number) => { setManualIndex(target); setIndex(target); setResultDismissed(false); }, []);
   const previous = useCallback(() => {
     const start = timeline.roundStarts[round].index;
     jump(index > start ? start : timeline.roundStarts[Math.max(0, round - 1)].index);
@@ -218,7 +235,7 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
         </ArenaViewport>}
         <PlayerChip player={players.opponent} life={phase.board.opponent.life} maximum={timeline.startingLife} />
         <PlayerChip player={players.me} life={phase.board.me.life} maximum={timeline.startingLife} />
-        {atEnd && <div className="arena-result" role="status" data-hud><p>Match over</p><h2 className="display-type">{winnerLabel(battle)}</h2><Link className="button" href={`/battles/${battle.id}`}>See the result</Link></div>}
+        {atEnd && resultDismissed && <div className="arena-result" role="status" data-hud><span>{winnerLabel(battle)}</span><Link href={`/battles/${battle.id}`}>See the result</Link></div>}
       </main>
 
       <footer className="hud-footer" data-hud>
@@ -227,7 +244,7 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
           <p className="hud-last-event" aria-live="polite" aria-atomic="true">{lastMessage && <span key={index} className="hud-new-event">{lastMessage}</span>}</p>
         </section>
         <section className="hud-replay" aria-label="Replay controls">
-          <div className="hud-progress-row"><span className="hud-round-full">{roundLabel}</span><span className="hud-round-short" aria-hidden="true">{round + 1}/{total}</span><progress className="hud-progress" value={index + 1} max={timeline.phases.length} aria-label="Battle progress" /></div>
+          <div className="hud-progress-row"><span className="hud-round-full">{roundLabel}</span><span className="hud-round-short" aria-hidden="true">{round + 1}/{total}</span><input className="hud-progress hud-scrub" type="range" min={0} max={Math.max(0, total - 1)} step={1} value={round} onChange={event => jump(timeline.roundStarts[Number(event.target.value)]?.index ?? 0)} aria-label="Go to round" aria-valuetext={roundLabel} /></div>
           <div className="hud-actions">
             <div className="hud-speed" role="group" aria-label="Playback speed">{([1, 2] as const).map(value => <button key={value} className="hud-button" type="button" onClick={() => setSpeed(value)} aria-label={`${value}× playback speed`} aria-pressed={value === speed}>{value}×</button>)}</div>
             <div className="hud-main-actions" role="group" aria-label="Playback">
@@ -244,7 +261,8 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
         </section>
       </footer>
 
-      {logOpen && !portrait && <Log timeline={timeline} index={index} close={() => setLogOpen(false)} />}
+      {logOpen && !portrait && <Log timeline={timeline} index={index} close={() => setLogOpen(false)} jump={jump} />}
+      {atEnd && !resultDismissed && !portrait && !logOpen && !inspected && <ResultDialog battle={battle} dismiss={() => setResultDismissed(true)} />}
       {inspected && !portrait && <CardDetailDialog card={inspected.card} onClose={() => setInspected(null)}>
         {inspected.creature && <p>On the table now: ATK {Math.max(0, inspected.creature.atk)} · DEF {Math.max(0, inspected.creature.def)}</p>}
         {!inspected.creature && inspected.label && <p>On the table as: {inspected.label}</p>}
