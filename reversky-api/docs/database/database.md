@@ -50,24 +50,23 @@ Dati inseriti con le migrazioni:
 | Dati | Dove |
 |---|---|
 | ruoli `USER` e `ADMIN` | `V2`, insieme alla tabella, perché il codice ne usa i nomi |
-| rule set `1.0` attivo, rarità e fazioni (nessun bonus di fazione finché non si decide D-04) | `V9__insert_reference_data.sql`, task API-15 (#85); valori in [decisioni](../decisioni/decisioni.md) |
-| inventario e riga `SIGNUP` per gli utenti registrati prima di API-17 (su un database vuoto non inserisce niente) | `V10__create_missing_inventories.sql`, task API-17 (#87) |
-| catalogo iniziale: 92 Creature, 12 Spell, 8 Hidden, 4 Terreni e 4 Oggetti da `reversky-engine/docs/bilanciamento/catalogo-finale.csv` (ENG-42) | `V11__insert_initial_catalog.sql`, task API-55 (#125) |
-| pacchetto base attivo: *Base Pack*, 100 crediti **[DA CONFERMARE]**, 3 Common, 2 Uncommon, 2 Rare, bonus Mythic 10%, Legendary 5%, Mutant 2,5% | `V12__insert_base_pack.sql`, task API-63 (#133) |
 | tabella `effects` con i 92 effetti del registro dell'engine e chiave esterna `fk_catalog_cards_effect`: prima struttura nuova dopo la baseline, decisa il 21 novembre | `V13__create_effects.sql`, task API-36 (#106): vedi [Effetti](#effetti-sottotipi-e-tag) |
 | vincolo `chk_catalog_cards_secondary_faction_creature_only`: solo le creature hanno una seconda fazione, come chiede l'engine (deciso il 22 novembre) | `V14__add_secondary_faction_check.sql`, task API-71 (#146) |
-| tag delle quattro fazioni `WOUND`, `INVITATION`, `ARCHIVE`, `DREAM`, collegati per nome alla loro fazione | `V15__insert_faction_tags.sql`, task API-13 (#83) |
+| rarità (limiti di Q-02 e Q-03), fazioni con gli emblemi, bonus di fazione di D-04, rule set `1.0` attivo, tag delle fazioni, catalogo di 120 carte con nomi inglesi e illustrazioni, bustine *Mini*, *Standard* e *Premium* **[DA CONFERMARE]** prezzi e probabilità | `V15__insert_initial_data.sql`, task API-64 (#134): vedi [Dati iniziali](#dati-iniziali-v15) |
 | accesso con Google: `users.password_hash` facoltativa, colonna `google_uid` univoca, vincolo `chk_users_auth_method` (password o Google). `V18` perché `V16` è già usato da due migrazioni su altri branch e `V17` resta a una delle due | `V18__add_google_auth.sql`, task #245 |
 | utenti `admin`, `alice`, `bob`, collezioni, mazzi e amicizia di prova, **solo in sviluppo** | `db/dev/R__dev_seed.sql`, task API-25 (#95): vedi sotto |
 
-### Catalogo iniziale (`V11`)
+### Dati iniziali (`V15`)
 
-Generato una volta dal CSV del bilanciamento (commit `2c6ec71` di `backend_engine`) con uno script usa e getta, non nel repository: le correzioni si fanno dal backoffice o con una migrazione nuova.
+Deciso il 30 novembre (API-64, #134): un solo file di dati iniziali sostituisce i seed scritti per task (`V9` dati di riferimento, `V10` inventari mancanti, `V11` catalogo, `V12` pacchetto base, `V15` tag delle fazioni e `V16` bustine del branch del frontend). Come per la baseline, **chi ha già un database locale ne cancella il volume** (`docker compose down -v`): i checksum non coincidono più. Il file è stato generato una volta con uno script usa e getta, non nel repository; da qui le correzioni si fanno dal backoffice o con una migrazione nuova.
 
-- Rarità per `sorting_order` e fazioni per nome, come le inserisce `V9`. Spell e Hidden non hanno rarità nel CSV: sono **Rare** (deciso il 21 novembre) e non contano nel `max_per_deck` (vedi [mazzi](../mazzi/mazzi.md#bilanciamento-richiesto-dal-brief)).
-- Nomi ed `effect_description` come nel CSV, in italiano: la traduzione arriva nell'ultima settimana. Ogni `effect_code` esiste nell'engine, anche quelli delle creature.
-- **[DA CONFERMARE]** `image_path` segnaposto `cards/<nome-della-carta>.webp` finché non ci sono le illustrazioni, che si caricano con `POST /admin/cards/{id}/image` (API-14, vedi [backoffice](../backoffice/backoffice.md#illustrazioni-comportamento-già-implementato-api-14-84)). `copy_limit` e `flavor_text` vuoti, nessun tag proprio (API-12).
-- I due Mutant (Invitation/Dream e Wound/Archive) hanno la seconda fazione.
+- Rarità per `sorting_order` e fazioni per nome in tutto il file, mai id scritti a mano. Le fazioni ricevono gli id 1–4 nell'ordine degli esempi dell'engine.
+- Limiti del mazzo di Q-02 e Q-03 decisi il 30 novembre; bonus di fazione di D-04 (+1 ATK contro la fazione che si batte, +1 DEF contro quella che ti batte, nessuna riga per le coppie neutre).
+- Rule set `1.0`: 30 punti vita, 75 round, mazzo 30 = 20 / 6 / 2 / 1 / 1. **[DA CONFERMARE]** crediti di benvenuto e ricompense, che si decidono con il bilanciamento delle missioni.
+- Catalogo da `reversky-engine/docs/bilanciamento/catalogo-finale.csv` (ENG-42): statistiche ed effetti invariati, **nomi inglesi** (D-44) dal catalogo dei DSG e dalle illustrazioni definitive; le carte SCP hanno numero e titolo (`SCP-131 Eye Pods`); *The Rootbound Doppelganger* si chiama *Rootwraith*. Spell e Hidden sono **Rare** e non contano nel `max_per_deck` (vedi [mazzi](../mazzi/mazzi.md#bilanciamento-richiesto-dal-brief)). **[DA CONFERMARE]** `effect_description` ancora in italiano.
+- **Illustrazioni:** le immagini del drive, ridotte a WebP di 600 px, stanno in `src/main/resources/seed-images` (`cards/<nome>.webp`, `factions/<fazione>.webp`) e si servono su `/images/**` quando il file non è nella cartella dei caricamenti (vedi [backoffice](../backoffice/backoffice.md#illustrazioni-comportamento-già-implementato-api-14-84)). *The Index Maw* e *The Masked Bloom* non hanno ancora la loro: il percorso risponde `404` finché i DSG non la mandano.
+- Le bustine sono quelle della proposta DSG "Economia di gioco 2.0": vedi [pacchetti](../pacchetti/pacchetti.md#le-bustine-del-negozio).
+- Le carte speciali (*The Last Gift*, *The Thirteenth Bell*, D-23) non ci sono: arrivano con la rarità `Special` e i loro effetti nell'engine.
 
 ### Dati di prova (solo sviluppo)
 
@@ -79,7 +78,7 @@ Generato una volta dal CSV del bilanciamento (commit `2c6ec71` di `backend_engin
 | Username | Email | Ruolo | Dati |
 |---|---|---|---|
 | `admin` | `admin@reversky.dev` | `ADMIN` | solo l'inventario |
-| `alice` | `alice@reversky.dev` | `USER` | crediti di benvenuto, tutte le carte originali attive fino al limite di copie, mazzo valido *Alice Invitation* |
+| `alice` | `alice@reversky.dev` | `USER` | 10.000 crediti (benvenuto più una ricarica `ADMIN_ADJUSTMENT`, una volta sola) per provare le tre bustine, tutte le carte originali attive fino al limite di copie, mazzo valido *Alice Invitation* |
 | `bob` | `bob@reversky.dev` | `USER` | come alice, con il mazzo *Bob Wound* |
 
 - `alice` e `bob` sono amici (`ACCEPTED`), così possono sfidarsi in amichevole.
