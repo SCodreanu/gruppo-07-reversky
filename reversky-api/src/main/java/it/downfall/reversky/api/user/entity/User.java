@@ -67,25 +67,25 @@ public class User {
 	 * @param acceptedAt momento in cui ha accettato privacy e termini
 	 */
 	public User(Role role, String username, String email, String passwordHash, Instant acceptedAt) {
-        this.role = role;
-        this.username = username;
-        this.email = email;
-        this.passwordHash = passwordHash;
-        this.privacyAcceptedAt = acceptedAt;
-        this.termsAcceptedAt = acceptedAt;
-        this.enabled = true;
+	this.role = role;
+	this.username = username;
+	this.email = email;
+	this.passwordHash = passwordHash;
+	this.privacyAcceptedAt = acceptedAt;
+	this.termsAcceptedAt = acceptedAt;
+	this.enabled = true;
 	}
 
 	public void changePassword(String newPasswordHash) {
-        this.passwordHash = newPasswordHash;
+	this.passwordHash = newPasswordHash;
     }
 
 	public void markEmailVerified(Instant verifiedAt) {
-        this.emailVerifiedAt = verifiedAt;
+	this.emailVerifiedAt = verifiedAt;
     }
 
 	public boolean isEmailVerified() {
-        return this.emailVerifiedAt != null;
+	return this.emailVerifiedAt != null;
     }
 
 	/** Disattiva l'account dal backoffice: il login risponde 403 finché non viene riattivato. */
@@ -106,8 +106,6 @@ public class User {
 	/**
 	 * Fotografia per {@code audit_logs} (API-52): solo {@code role} e {@code enabled}. Niente username, email o hash,
 	 * perché le righe di audit non si possono cancellare e non devono contenere dati personali.
-	 * <p>
-	 * Va chiamato dentro la transazione del service: {@code role} è LAZY.
 	 */
 	public Map<String, Object> toAuditValues() {
 		Map<String, Object> values = new LinkedHashMap<>();
