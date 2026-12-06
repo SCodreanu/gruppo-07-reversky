@@ -102,8 +102,7 @@ public class AuthService {
 		try {
 			user = userService.createUser(request.username(), request.email(), passwordHash, now);
 		} catch (DataIntegrityViolationException e) {
-			translateAuthConstraint(e, request.username(), request.email());
-			return; // unreachable: translateAuthConstraint rilancia sempre un'eccezione
+			throw duplicateUser(e, request.username(), new EmailAlreadyUsedException());
 		}
 
 		inventoryService.createInventory(user.getId());
@@ -213,15 +212,12 @@ public class AuthService {
 		}
 
 		Instant now = Instant.now(clock);
-		
 		User user;
 		try {
 			user = userService.createGoogleUser(request.username(), identity.email(), identity.uid(), now);
 		} catch (DataIntegrityViolationException e) {
-			translateAuthConstraint(e, request.username(), identity.email());
-			return null; // unreachable: translateAuthConstraint rilancia sempre un'eccezione
+			throw duplicateUser(e, request.username(), new GoogleEmailAlreadyUsedException());
 		}
-		
 		inventoryService.createInventory(user.getId());
 
 		log.info("User {} registered with Google", user.getId());
@@ -357,21 +353,21 @@ public class AuthService {
 		emailSender.sendPasswordReset(user.getEmail(), token);
 	}
 
-	/**
-	 * Traduce l'errore di vincolo unico del database nell'eccezione di dominio corrispondente.
-	 * Se il vincolo non è conosciuto (es. un errore diverso), rilancia l'eccezione originale.
-	 */
-	private void translateAuthConstraint(DataIntegrityViolationException e, String username, String email) {
+	// Due registrazioni contemporanee con lo stesso username, la stessa email o lo stesso account Google passano
+	// entrambe i controlli isXxxTaken: la seconda trova il vincolo unico di users, e anche lei riceve 409 invece di
+	// 500 (API-73). emailTaken cambia tra registrazione normale e con Google; un vincolo che non conosciamo resta 500.
+	private RuntimeException duplicateUser(DataIntegrityViolationException e, String username,
+			RuntimeException emailTaken) {
 		Optional<String> constraint = ConstraintNames.of(e);
-		if (constraint.isPresent()) {
-			String c = constraint.get();
-			if (c.contains("uq_users_username")) {
-				throw new UsernameAlreadyUsedException(username);
-			}
-			if (c.contains("uq_users_email")) {
-				throw new EmailAlreadyUsedException();
-			}
+		if (constraint.filter("uq_users_username"::equals).isPresent()) {
+			return new UsernameAlreadyUsedException(username);
 		}
-		throw e;
+		if (constraint.filter("uq_users_email"::equals).isPresent()) {
+			return emailTaken;
+		}
+		if (constraint.filter("uq_users_google_uid"::equals).isPresent()) {
+			return new GoogleAccountAlreadyExistsException();
+		}
+		return e;
 	}
 }
