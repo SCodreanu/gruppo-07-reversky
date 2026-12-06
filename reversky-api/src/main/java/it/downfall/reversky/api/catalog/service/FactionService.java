@@ -2,8 +2,6 @@ package it.downfall.reversky.api.catalog.service;
 
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -21,19 +19,23 @@ import it.downfall.reversky.api.catalog.exception.FactionNotFoundException;
 import it.downfall.reversky.api.catalog.exception.InvalidFactionTagException;
 import it.downfall.reversky.api.catalog.repository.FactionRepository;
 import it.downfall.reversky.api.catalog.repository.TagRepository;
-import it.downfall.reversky.api.common.audit.AuditAction;
-import it.downfall.reversky.api.common.audit.AuditService;
 import it.downfall.reversky.api.common.persistence.ConstraintNames;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Gestione delle fazioni (docs/backoffice, "Dati di riferimento"). Le risposte del backoffice hanno anche i tag
+ * (API-13), quelle pubbliche no.
+ */
 @Service
 @RequiredArgsConstructor
 public class FactionService {
 
 	private final FactionRepository factionRepository;
 	private final TagRepository tagRepository;
-	private final AuditService auditService;
 
+	/**
+	 * Tutte le fazioni, in ordine di id, senza tag (GET /factions e il motore delle partite).
+	 */
 	@Transactional(readOnly = true)
 	public List<FactionResponse> findAll() {
 		return factionRepository.findAllByOrderByIdAsc()
@@ -42,6 +44,9 @@ public class FactionService {
 			.toList();
 	}
 
+	/**
+	 * Tutte le fazioni, in ordine di id, con i loro tag (GET /admin/factions).
+	 */
 	@Transactional(readOnly = true)
 	public List<AdminFactionResponse> findAllForAdmin() {
 		return factionRepository.findWithTagsByOrderByIdAsc()
@@ -50,49 +55,52 @@ public class FactionService {
 			.toList();
 	}
 
+	/**
+	 * Crea una fazione, senza tag: si aggiungono con {@link #replaceTags}.
+	 *
+	 * @throws FactionNameAlreadyUsedException se il nome è già usato
+	 */
 	@Transactional
-	public AdminFactionResponse create(Integer adminId, FactionRequest request) {
+	public AdminFactionResponse create(FactionRequest request) {
 		if (factionRepository.existsByName(request.name())) {
 			throw new FactionNameAlreadyUsedException(request.name());
 		}
 
 		Faction createdFaction = flushChecked(new Faction(request.name(), request.emblemPath(), request.description()));
-		auditService.record(adminId, AuditAction.FACTION_CREATED, createdFaction.getId(), null, createdFaction.toAuditValues());
 		return AdminFactionResponse.from(createdFaction);
 	}
 
+	/**
+	 * Modifica nome, emblema e descrizione di una fazione; i tag restano quelli di prima.
+	 *
+	 * @throws FactionNotFoundException        se la fazione non esiste
+	 * @throws FactionNameAlreadyUsedException se il nome è già usato da un'altra fazione
+	 */
 	@Transactional
-	public AdminFactionResponse update(Integer adminId, Integer id, FactionRequest request) {
+	public AdminFactionResponse update(Integer id, FactionRequest request) {
 		Faction faction = factionRepository.findById(id)
 			.orElseThrow(() -> new FactionNotFoundException());
-
-		Map<String, Object> oldValues = faction.toAuditValues();
 
 		if (factionRepository.existsByNameAndIdNot(request.name(), id)) {
 			throw new FactionNameAlreadyUsedException(request.name());
 		}
 
 		faction.update(request.name(), request.emblemPath(), request.description());
-
-		try {
-			factionRepository.flush();
-		} catch (DataIntegrityViolationException e) {
-			translateAndRethrow(e, request.name());
-		}
-
-		Map<String, Object> newValues = faction.toAuditValues();
-		if (!oldValues.equals(newValues)) {
-			auditService.record(adminId, AuditAction.FACTION_UPDATED, faction.getId(), oldValues, newValues);
-		}
-		return AdminFactionResponse.from(faction);
+		return AdminFactionResponse.from(flushChecked(faction));
 	}
 
+	/**
+	 * Sostituisce tutti i tag di una fazione (PUT /admin/factions/{id}/tags, API-13). La fazione si blocca prima di
+	 * cambiare i tag, così due sostituzioni contemporanee si mettono in fila e vince l'ultima. Un id ripetuto conta una
+	 * volta; se un tag non esiste non cambia niente.
+	 *
+	 * @throws FactionNotFoundException    se la fazione non esiste
+	 * @throws InvalidFactionTagException se uno dei tag non esiste
+	 */
 	@Transactional
-	public AdminFactionResponse replaceTags(Integer adminId, Integer id, FactionTagsRequest request) {
+	public AdminFactionResponse replaceTags(Integer id, FactionTagsRequest request) {
 		Faction faction = factionRepository.findByIdForUpdate(id)
 			.orElseThrow(() -> new FactionNotFoundException());
-
-		Map<String, Object> oldValues = faction.toTagsAuditValues();
 
 		Set<Integer> ids = new LinkedHashSet<>(request.tagIds());
 		List<Tag> tags = tagRepository.findAllById(ids);
@@ -102,28 +110,20 @@ public class FactionService {
 		}
 
 		faction.replaceTags(tags);
-
-		Map<String, Object> newValues = faction.toTagsAuditValues();
-		if (!oldValues.equals(newValues)) {
-			auditService.record(adminId, AuditAction.FACTION_TAGS_UPDATED, faction.getId(), oldValues, newValues);
-		}
 		return AdminFactionResponse.from(faction);
 	}
 
+	// Due richieste contemporanee con lo stesso nome passano entrambe il controllo existsBy: la seconda trova
+	// uq_factions_name, e anche lei riceve 409 invece di 500 (API-73). saveAndFlush scrive subito anche le modifiche
+	// di update, che altrimenti arriverebbero al commit, fuori dal try.
 	private Faction flushChecked(Faction faction) {
 		try {
 			return factionRepository.saveAndFlush(faction);
 		} catch (DataIntegrityViolationException e) {
-			translateAndRethrow(e, faction.getName());
-			return null;
+			if (ConstraintNames.of(e).filter("uq_factions_name"::equals).isPresent()) {
+				throw new FactionNameAlreadyUsedException(faction.getName());
+			}
+			throw e;
 		}
-	}
-
-	private void translateAndRethrow(DataIntegrityViolationException e, String name) {
-		Optional<String> constraint = ConstraintNames.of(e);
-		if (constraint.isPresent() && constraint.get().contains("uq_factions_name")) {
-			throw new FactionNameAlreadyUsedException(name);
-		}
-		throw e;
 	}
 }
