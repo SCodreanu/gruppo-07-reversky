@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Brand } from "@/components/brand-mark";
 import { ProfileAvatar } from "@/components/home/profile-avatar";
 import { playerAvatar } from "@/lib/profile-avatar";
-import { BattleTable } from "./battle-table";
+import { BattleRotationNotice, BattleTable } from "./battle-table";
 import { modeLabel, useBattle } from "./use-battle";
 import styles from "./battle-stage.module.css";
 
@@ -53,7 +53,9 @@ export function BattleStage({ battleId, replay }: { battleId: string; replay: bo
 
   if (!entered) {
     return (
-      <div className={styles.shell}>
+      <>
+      <BattleRotationNotice />
+      <div className={`${styles.shell} ${styles.intro}`}>
         <header className={styles.topBar}>
           <Brand compact href="/home" />
           <span aria-hidden="true">/</span>
@@ -79,6 +81,7 @@ export function BattleStage({ battleId, replay }: { battleId: string; replay: bo
           <Link className={styles.skip} href={`/battles/${battle.id}`}>Skip to the result</Link>
         </div>
       </div>
+      </>
     );
   }
 

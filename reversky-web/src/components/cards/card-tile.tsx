@@ -26,6 +26,8 @@ export function CardFace({
   stats?: CardStats;
 }) {
   const subtype = subtypeLabel(card.subtype);
+  const atk = stats?.atk ?? card.atk;
+  const def = stats?.def ?? card.def;
   return (
     <>
       <span className={styles.cardTop}>
@@ -35,10 +37,10 @@ export function CardFace({
       <strong className={`display-type ${styles.cardName}`}>{card.name}</strong>
       <span className={styles.cardType}>{typeLabel(card.type)}{subtype ? ` · ${subtype}` : ""}</span>
       {!compact && <span className={styles.cardFaction}>{factionLine(card)}</span>}
-      {compact ? null : card.atk !== null && card.def !== null ? (
-        <span className={styles.stats} aria-label={`ATK ${card.atk}, DEF ${card.def}`}>
-          <span><small>ATK</small>{card.atk}</span>
-          <span><small>DEF</small>{card.def}</span>
+      {compact ? null : atk !== null && def !== null ? (
+        <span className={styles.stats} aria-label={`ATK ${atk}, DEF ${def}`}>
+          <span><small>ATK</small>{atk}</span>
+          <span><small>DEF</small>{def}</span>
         </span>
       ) : (
         <span className={styles.effectPreview}>{card.effectDescription ?? ""}</span>
