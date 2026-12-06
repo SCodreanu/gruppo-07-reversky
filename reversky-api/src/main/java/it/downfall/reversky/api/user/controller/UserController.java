@@ -1,8 +1,6 @@
 package it.downfall.reversky.api.user.controller;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -14,6 +12,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import it.downfall.reversky.api.user.dto.LinkGoogleRequest;
 import it.downfall.reversky.api.user.dto.UserResponse;
 import it.downfall.reversky.api.user.service.UserService;
@@ -37,8 +36,7 @@ public class UserController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "User not found")
 	@GetMapping("/me")
-	public ResponseEntity<UserResponse> me(@AuthenticationPrincipal Jwt jwt) {
-		Integer userId = Integer.valueOf(jwt.getSubject());
+	public ResponseEntity<UserResponse> me(@CurrentUserId Integer userId) {
 		return ResponseEntity.ok().body(userService.getProfile(userId));
 	}
 
@@ -48,9 +46,8 @@ public class UserController {
 	@ApiResponse(responseCode = "409", description = "Account already linked, or Google identity belongs to another user")
 	@PostMapping("/me/google")
 	public ResponseEntity<UserResponse> linkGoogle(
-			@AuthenticationPrincipal Jwt jwt,
+			@CurrentUserId Integer userId,
 			@Valid @RequestBody LinkGoogleRequest request) {
-		Integer userId = Integer.valueOf(jwt.getSubject());
 		return ResponseEntity.ok(userService.linkGoogle(userId, request.idToken()));
 	}
 }

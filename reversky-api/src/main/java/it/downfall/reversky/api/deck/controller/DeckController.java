@@ -4,8 +4,6 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,6 +18,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import it.downfall.reversky.api.deck.dto.DeckRequest;
 import it.downfall.reversky.api.deck.dto.DeckResponse;
 import it.downfall.reversky.api.deck.dto.DeckRulesResponse;
@@ -47,8 +46,8 @@ public class DeckController {
 	@ApiResponse(responseCode = "200", description = "Decks returned")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping
-	public ResponseEntity<List<DeckSummaryResponse>> findMine(@AuthenticationPrincipal Jwt jwt) {
-		return ResponseEntity.ok(deckService.findMine(userId(jwt)));
+	public ResponseEntity<List<DeckSummaryResponse>> findMine(@CurrentUserId Integer userId) {
+		return ResponseEntity.ok(deckService.findMine(userId));
 	}
 
 	@Operation(summary = "Get one of my decks", description = "Returns the deck with its cards, sorted by card id, and the "
@@ -57,8 +56,8 @@ public class DeckController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Deck not found, or owned by another user")
 	@GetMapping("/{id}")
-	public ResponseEntity<DeckResponse> findById(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
-		return ResponseEntity.ok(deckService.findMine(userId(jwt), id));
+	public ResponseEntity<DeckResponse> findById(@CurrentUserId Integer userId, @PathVariable Integer id) {
+		return ResponseEntity.ok(deckService.findMine(userId, id));
 	}
 
 	@Operation(summary = "Create a deck", description = "The name must be unique among my decks. Each card appears once, "
@@ -69,8 +68,8 @@ public class DeckController {
 	@ApiResponse(responseCode = "409", description = "I already have a deck with this name")
 	@ApiResponse(responseCode = "422", description = "Invalid deck (DECK_INVALID): every broken rule is listed in violations")
 	@PostMapping
-	public ResponseEntity<DeckResponse> create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DeckRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(deckService.create(userId(jwt), request));
+	public ResponseEntity<DeckResponse> create(@CurrentUserId Integer userId, @Valid @RequestBody DeckRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(deckService.create(userId, request));
 	}
 
 	@Operation(summary = "Replace a deck", description = "Replaces the name and all the cards of the deck. "
@@ -82,9 +81,9 @@ public class DeckController {
 	@ApiResponse(responseCode = "409", description = "Another of my decks already has this name")
 	@ApiResponse(responseCode = "422", description = "Invalid deck (DECK_INVALID): every broken rule is listed in violations")
 	@PutMapping("/{id}")
-	public ResponseEntity<DeckResponse> update(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id,
+	public ResponseEntity<DeckResponse> update(@CurrentUserId Integer userId, @PathVariable Integer id,
 			@Valid @RequestBody DeckRequest request) {
-		return ResponseEntity.ok(deckService.update(userId(jwt), id, request));
+		return ResponseEntity.ok(deckService.update(userId, id, request));
 	}
 
 	@Operation(summary = "Delete a deck", description = "Deletes the deck and its ranked queue ticket. "
@@ -94,8 +93,8 @@ public class DeckController {
 	@ApiResponse(responseCode = "404", description = "Deck not found, or owned by another user")
 	@ApiResponse(responseCode = "409", description = "The deck is used by a pending challenge")
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
-		deckService.delete(userId(jwt), id);
+	public ResponseEntity<Void> delete(@CurrentUserId Integer userId, @PathVariable Integer id) {
+		deckService.delete(userId, id);
 		return ResponseEntity.noContent().build();
 	}
 
@@ -105,9 +104,9 @@ public class DeckController {
 	@ApiResponse(responseCode = "400", description = "Missing or invalid fields, or the same card listed twice")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@PostMapping("/validate")
-	public ResponseEntity<DeckValidationResponse> validate(@AuthenticationPrincipal Jwt jwt,
+	public ResponseEntity<DeckValidationResponse> validate(@CurrentUserId Integer userId,
 			@Valid @RequestBody DeckValidationRequest request) {
-		return ResponseEntity.ok(deckService.validate(userId(jwt), request));
+		return ResponseEntity.ok(deckService.validate(userId, request));
 	}
 
 	@Operation(summary = "Get the deck rules", description = "Returns the composition required by the active rule set and "
@@ -118,9 +117,5 @@ public class DeckController {
 	@GetMapping("/rules")
 	public ResponseEntity<DeckRulesResponse> rules() {
 		return ResponseEntity.ok(deckService.rules());
-	}
-
-	private static Integer userId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
 	}
 }
