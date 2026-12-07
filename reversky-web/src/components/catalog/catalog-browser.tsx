@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import { useState } from "react";
 import { CardDetailDialog } from "@/components/cards/card-detail-dialog";
 import { CardFilters, EMPTY_FILTERS, Pager, useReferenceData, type CardFilterValues } from "@/components/cards/card-filters";
@@ -53,6 +54,7 @@ export function CatalogBrowser() {
         <div className={styles.state}><p>No card matches these filters.</p></div>
       )}
 
+      {!page && loading && <PortalLoading label="Loading the catalog…" />}
       {page && page.content.length > 0 && (
         <div className={styles.grid} aria-busy={loading}>
           {page.content.map((card) => <CardTile key={card.id} card={card} onSelect={setSelected} />)}

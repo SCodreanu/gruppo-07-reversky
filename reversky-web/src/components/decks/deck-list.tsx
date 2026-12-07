@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -46,7 +47,7 @@ export function DeckList() {
     setState((current) => ({ decks: current?.decks?.filter((item) => item.id !== deck.id) ?? [] }));
   }
 
-  if (!state) return <div className={cardStyles.state} aria-live="polite"><p>Loading your decks…</p></div>;
+  if (!state) return <PortalLoading label="Loading your decks…" />;
   if (state.error) {
     return (
       <div className={cardStyles.state} role="alert">

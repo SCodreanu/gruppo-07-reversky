@@ -29,7 +29,7 @@ import {
   WebGLRenderer
 } from "three";
 import { CANVAS_WIDTH, HEIGHT } from "./arena-projection";
-function mountArenaScene(root, canvas, layout, signal) {
+function mountArenaScene(root, canvas, layout, signal, onReady) {
   const { FIELD, seats, faceY, facePitch } = layout;
   const contactSeats = Object.values(seats).map((seat) => ({ ...seat }));
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -413,7 +413,7 @@ function mountArenaScene(root, canvas, layout, signal) {
         p.x+=sin(age*4.2+seed*14.0)*age*.31;
         p.z+=age*sin(seed*16.0)*.32;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
-        gl_PointSize=clamp(pixelScale*(3.7+seed*2.7)*(1.0-age*.58),2.1,6.1);
+        gl_PointSize=pixelScale*clamp((3.7+seed*2.7)*(1.0-age*.58),2.5,7.3);
         vLight=flame*(.29+seed*.20);
       }`,
       fragmentShader: `
@@ -450,6 +450,7 @@ function mountArenaScene(root, canvas, layout, signal) {
     });
     resources.forEach((asset) => asset.dispose());
     renderer?.dispose();
+    if (!signal.aborted) void onReady();
   }
   async function start() {
     if (signal.aborted || !canvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" })) {
@@ -473,17 +474,20 @@ function mountArenaScene(root, canvas, layout, signal) {
       return texture;
     }));
     if (ended) return;
+    const anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
     for (const tex of [albedo, normal, packed]) {
       tex.wrapS = RepeatWrapping;
       tex.wrapT = RepeatWrapping;
-      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      tex.anisotropy = anisotropy;
     }
     albedo.colorSpace = back.colorSpace = SRGBColorSpace;
     normal.colorSpace = packed.colorSpace = NoColorSpace;
-    back.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    const camera = new PerspectiveCamera(FIELD.fov, 1, 0.2, 70);
+    back.anisotropy = anisotropy;
+    const camera = new PerspectiveCamera(FIELD.fov, CANVAS_WIDTH / HEIGHT, 0.2, 70);
     camera.position.set(...FIELD.eye);
     camera.lookAt(...FIELD.target);
+    camera.setViewOffset(CANVAS_WIDTH, HEIGHT, 0, HEIGHT * FIELD.shift, CANVAS_WIDTH, HEIGHT);
+    camera.updateMatrixWorld(true);
     const ground = textureHeight(displacement.image);
     createTable(scene, materialMaps({ albedo, normal, packed }), ground);
     const arranged = arrange(scene, back, ground);
@@ -520,13 +524,17 @@ function mountArenaScene(root, canvas, layout, signal) {
       sparks.points.visible = !reduce.matches;
       renderer.render(scene, camera);
     }
+    // Cap the overscanned framebuffer to about 4.9 megapixels even on Retina displays.
+    const maxRatio = Math.min(1.5, renderer.capabilities.maxTextureSize / CANVAS_WIDTH);
+    let renderRatio = 0;
     function size() {
-      camera.aspect = CANVAS_WIDTH / HEIGHT;
-      camera.setViewOffset(CANVAS_WIDTH, HEIGHT, 0, HEIGHT * FIELD.shift, CANVAS_WIDTH, HEIGHT);
-      camera.updateMatrixWorld(true);
-      renderer.setPixelRatio(Math.max(0.45, Math.min(1, canvas.getBoundingClientRect().width / CANVAS_WIDTH * window.devicePixelRatio || 1)));
-      renderer.setSize(CANVAS_WIDTH, HEIGHT, false);
-      sparks.pixelScale.value = HEIGHT / 1080;
+      const cssWidth = canvas.getBoundingClientRect().width;
+      if (!cssWidth) return;
+      const ratio = Math.min(maxRatio, Math.max(0.45, cssWidth / CANVAS_WIDTH * window.devicePixelRatio));
+      if (ratio === renderRatio) return;
+      renderRatio = ratio;
+      renderer.setDrawingBufferSize(CANVAS_WIDTH, HEIGHT, ratio);
+      sparks.pixelScale.value = HEIGHT / 1080 * ratio;
       renderer.shadowMap.needsUpdate = true;
       if (!document.hidden) render();
     }
@@ -563,10 +571,12 @@ function mountArenaScene(root, canvas, layout, signal) {
     document.addEventListener("visibilitychange", sync, listener);
     observer = new ResizeObserver(size);
     observer.observe(root);
+    window.addEventListener("resize", size, listener);
     size();
     clearTimeout(timeout);
     root.dataset.table3d = "ready";
     sync();
+    void onReady();
   }
   void start().catch(stop);
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useState } from "react";
 import { usePaged } from "@/components/cards/use-paged";
@@ -14,7 +15,7 @@ function TradeBox({ box }: { box: "incoming" | "outgoing" }) {
   return (
     <section className={styles.panel}>
       <h2>{box === "incoming" ? "Received proposals" : "Sent proposals"}</h2>
-      {loading ? <p role="status">Loading proposals…</p> : error ? (
+      {loading ? <PortalLoading label="Loading proposals…" /> : error ? (
         <p role="alert">{error} <button onClick={reload}>Retry</button></p>
       ) : (
         <>

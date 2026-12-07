@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -95,10 +96,7 @@ export function HomeDashboard({ welcome = false }: { welcome?: boolean }) {
 
   if (loading) {
     return (
-      <main className={styles.loading} aria-live="polite">
-        <span className={styles.loadingMark} aria-hidden="true">✦</span>
-        <p>The veil is lifting…</p>
-      </main>
+      <main><PortalLoading label="The veil is lifting…" fullscreen /></main>
     );
   }
 

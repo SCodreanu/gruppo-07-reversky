@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -209,7 +210,7 @@ export function ShopExperience() {
       <div className={styles.shop}>
         {wallet}
         {loading ? (
-          <p className={styles.previewNote} role="status">Loading the shop…</p>
+          <PortalLoading label="Loading the shop…" />
         ) : (
           <div className={styles.emptyState} role={loadError ? "alert" : "status"}>
             <p>{loadError || "There are no packs on sale right now."}</p>

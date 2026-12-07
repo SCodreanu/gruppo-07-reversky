@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -70,7 +71,7 @@ function RetryPanel({ battle }: { battle: BattleDetail }) {
 export function BattleResult({ battleId }: { battleId: string }) {
   const load = useBattle(battleId, `/battles/${battleId}`);
 
-  if (load.status === "loading") return <p className={styles.note} aria-live="polite">Loading the result…</p>;
+  if (load.status === "loading") return <PortalLoading label="Loading the result…" />;
   if (load.status === "error") {
     return (
       <div className={styles.column} role="alert">

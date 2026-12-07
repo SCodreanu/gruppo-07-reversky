@@ -270,6 +270,7 @@
 
 .replay-arena {
   --nav-edge: 86px;
+  --arena-backdrop: url("/images/arena/stone-fallback.webp");
   position: relative;
   height: 100dvh;
   overflow: hidden;
@@ -278,6 +279,9 @@
   color: var(--bone);
 }
 .arena-main, .arena-viewport { position: absolute; inset: 0; }
+.arena-startup { position: absolute; inset: 0; z-index: 4; }
+.replay-arena[data-starting="true"] :is(.arena-main, .arena-main .arena-stone, .hud-footer) { visibility: hidden; }
+.replay-arena[data-starting="true"] .arena-face > img[data-card-art] { transition: none; }
 .arena-viewport { overflow: hidden; }
 .arena-world {
   position: absolute;
@@ -292,7 +296,7 @@
   pointer-events: none;
 }
 .arena-stone { visibility: hidden; }
-.arena-stone-fallback { background: url("/images/arena/stone-fallback.webp") center / 100% 100% no-repeat; }
+.arena-stone-fallback { background: var(--arena-backdrop) center / 100% 100% no-repeat; }
 [data-table3d="ready"] .arena-stone { visibility: visible; }
 [data-table3d="ready"] .arena-stone-fallback, [data-table3d="ready"] .arena-deck-fallback { visibility: hidden; }
 .arena-seats { position: absolute; inset: 0; pointer-events: none; }
@@ -462,7 +466,17 @@
 .arena-end p, .arena-end h2 { margin: 0; }
 .arena-end p { color: var(--bronze); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
 .arena-end h2 { font: 400 36px/1.1 var(--font-display); }
-.hud-end-review { color: var(--bone-muted); text-decoration: underline; text-underline-offset: 4px; }
+.hud-end-review {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--bone-muted);
+  cursor: var(--cursor-action, pointer);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.hud-end-review:hover { color: var(--bone); text-decoration-color: var(--bronze); }
 .arena-result {
   top: calc(var(--nav-edge, 56px) + 12px); translate: -50% 0;
   display: flex; align-items: center; gap: 16px; width: auto; padding: 8px 16px;

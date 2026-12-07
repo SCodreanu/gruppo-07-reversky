@@ -1,8 +1,9 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { Brand } from "@/components/brand-mark";
 import { CardDetailDialog } from "@/components/cards/card-detail-dialog";
 import { CardFace, cardFrameClass } from "@/components/cards/card-tile";
@@ -30,6 +31,14 @@ type Inspected = { card: CatalogCard; creature?: FieldCreature; label?: string }
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
   return <svg className="hud-icon" aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill={name === "play" || name === "pause" ? "currentColor" : "none"}><path d={ICONS[name]} /></svg>;
+}
+
+export function ArenaHeader({ mode, title }: { mode: string; title: ReactNode }) {
+  return <header className="arena-topbar" data-hud>
+    <div className="arena-brand"><Brand wordmark href="/home" /><span>{mode}</span></div>
+    <h1 className="display-type">{title}</h1>
+    <Link href="/battles" aria-label="Back to Arena"><Icon name="previous" /><span>Back to Arena</span></Link>
+  </header>;
 }
 
 function subscribeToRotation(update: () => void) {
@@ -161,11 +170,13 @@ function ResultDialog({ battle, dismiss }: { battle: BattleDetail; dismiss: () =
     <p>Match over</p>
     <h2 className="display-type" id="arena-end-title">{winnerLabel(battle)}</h2>
     <Link className="button" href={`/battles/${battle.id}`}>See the result</Link>
-    <button className="hud-button hud-end-review" type="button" onClick={dismiss}>Review the battle</button>
+    <button className="hud-end-review" type="button" onClick={dismiss}>Review the battle</button>
   </dialog>;
 }
 
 export function BattleTable({ battle, timeline, cards, replay, players }: { battle: BattleDetail; timeline: Timeline; cards: CardLookup; replay: boolean; players: Record<Side, Player> }) {
+  const [sceneReady, setSceneReady] = useState(false);
+  const showScene = useCallback(() => setSceneReady(true), []);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [logOpen, setLogOpen] = useState(false);
@@ -178,7 +189,7 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
   const last = timeline.phases.length - 1;
   const phase = timeline.phases[index];
   const atEnd = index >= last;
-  const overlay = logOpen || inspected !== null || portrait || (atEnd && !resultDismissed);
+  const overlay = !sceneReady || logOpen || inspected !== null || portrait || (atEnd && !resultDismissed);
   useEffect(() => {
     if (!playing || atEnd || overlay) return;
     const timer = window.setTimeout(() => setIndex(value => Math.min(last, value + 1)), PHASE_MS[phase.kind] / speed);
@@ -211,25 +222,22 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
   }, [atEnd, next, overlay, previous]);
 
   const animation = useMemo(() => ({
-    clash: index !== manualIndex && phase.clash,
-    arrivals: index === manualIndex ? [] : [...new Set(phase.events.filter(event => event.type === "CREATURE_ENTERED" && (event.side === "CHALLENGER" || event.side === "OPPONENT")).map(event => `${event.side === battle.mySide ? "my" : "rival"}-creature`))],
+    clash: sceneReady && index !== manualIndex && phase.clash,
+    arrivals: !sceneReady || index === manualIndex ? [] : [...new Set(phase.events.filter(event => event.type === "CREATURE_ENTERED" && (event.side === "CHALLENGER" || event.side === "OPPONENT")).map(event => `${event.side === battle.mySide ? "my" : "rival"}-creature`))],
     duration: speed === 2 ? 470 : 760,
-  }), [battle.mySide, index, manualIndex, phase, speed]);
+  }), [battle.mySide, index, manualIndex, phase, sceneReady, speed]);
   const roundLabel = `Round ${round + 1} of ${total}`;
   const lastMessage = phase.events.findLast(event => event.message)?.message;
   const history = inspected ? timeline.phases.slice(0, index + 1).flatMap(entry => entry.events.filter(event => event.message?.includes(inspected.card.name)).map(event => ({ round: entry.round, message: event.message }))).slice(-8) : [];
 
   return <>
     <BattleRotationNotice />
-    <div className="replay-arena" data-battle-phase={phase.kind} data-battle-round={phase.round} data-playing={playing && !overlay} style={{"--arena-phase-ms": `${PHASE_MS[phase.kind] / speed}ms`} as CSSProperties}>
-      <header className="arena-topbar" data-hud>
-        <div className="arena-brand"><Brand wordmark href="/home" /><span>{replay ? "Replay · " : ""}{modeLabel(battle.mode)}</span></div>
-        <h1 className="display-type">Round {phase.round} <small>{phase.label}</small></h1>
-        <Link href="/battles" aria-label="Back to Arena"><Icon name="previous" /><span>Back to Arena</span></Link>
-      </header>
+    <div className="replay-arena" data-starting={!sceneReady} data-battle-phase={phase.kind} data-battle-round={phase.round} data-playing={playing && !overlay} style={{"--arena-phase-ms": `${PHASE_MS[phase.kind] / speed}ms`} as CSSProperties}>
+      <ArenaHeader mode={(replay ? "Replay · " : "") + modeLabel(battle.mode)} title={<>Round {phase.round} <small>{phase.label}</small></>} />
 
-      <main className="arena-main" aria-label="Battlefield">
-        {!portrait && <ArenaViewport animation={animation}>
+      {!sceneReady && !portrait && <div className="arena-startup"><PortalLoading label="Preparing the table…" fullscreen /></div>}
+      <main className="arena-main" aria-label="Battlefield" inert={!sceneReady}>
+        {!portrait && <ArenaViewport animation={animation} onReady={showScene}>
           <SideSeats side="opponent" phase={phase} cards={cards} showEmpty={showEmpty} inspect={setInspected} />
           <SideSeats side="me" phase={phase} cards={cards} showEmpty={showEmpty} inspect={setInspected} />
         </ArenaViewport>}
@@ -238,7 +246,7 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
         {atEnd && resultDismissed && <div className="arena-result" role="status" data-hud><span>{winnerLabel(battle)}</span><Link href={`/battles/${battle.id}`}>See the result</Link></div>}
       </main>
 
-      <footer className="hud-footer" data-hud>
+      <footer className="hud-footer" data-hud inert={!sceneReady}>
         <section className="hud-log hud-scrim" aria-label="Battle log">
           <button className="hud-button hud-open-log" type="button" onClick={() => setLogOpen(true)} aria-label="Log" aria-haspopup="dialog" aria-expanded={logOpen}><Icon name="log" /><span>Log</span></button>
           <p className="hud-last-event" aria-live="polite" aria-atomic="true">{lastMessage && <span key={index} className="hud-new-event">{lastMessage}</span>}</p>
@@ -262,7 +270,7 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
       </footer>
 
       {logOpen && !portrait && <Log timeline={timeline} index={index} close={() => setLogOpen(false)} jump={jump} />}
-      {atEnd && !resultDismissed && !portrait && !logOpen && !inspected && <ResultDialog battle={battle} dismiss={() => setResultDismissed(true)} />}
+      {sceneReady && atEnd && !resultDismissed && !portrait && !logOpen && !inspected && <ResultDialog battle={battle} dismiss={() => setResultDismissed(true)} />}
       {inspected && !portrait && <CardDetailDialog card={inspected.card} onClose={() => setInspected(null)}>
         {inspected.creature && <p>On the table now: ATK {Math.max(0, inspected.creature.atk)} · DEF {Math.max(0, inspected.creature.def)}</p>}
         {!inspected.creature && inspected.label && <p>On the table as: {inspected.label}</p>}

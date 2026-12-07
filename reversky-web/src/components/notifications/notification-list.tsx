@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -56,7 +57,7 @@ export function NotificationList() {
     setSaving(false);
   }
 
-  if (loading) return <p role="status">Loading notifications…</p>;
+  if (loading) return <PortalLoading label="Loading notifications…" />;
   if (error) return <div role="alert"><p>{error}</p><button className="button" onClick={reload}>Try again</button></div>;
   if (!page?.totalElements) return <p role="status">You have no notifications yet.</p>;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CardDetailDialog } from "@/components/cards/card-detail-dialog";
@@ -117,6 +118,7 @@ export function CollectionBrowser() {
         </div>
       )}
 
+      {!page && loading && <PortalLoading label="Loading your collection…" />}
       {page && page.content.length > 0 && (
         <div className={cardStyles.grid} aria-busy={loading}>
           {page.content.map((entry) => (
