@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { PortalIcon, type PortalIconName } from "@/components/portal-icon";
 import { usePathname } from "next/navigation";
 import styles from "./portal-mobile-nav.module.css";
 
-const tabs = [
-  { label: "Home", href: "/home", symbol: "⌂" },
-  { label: "Cards", href: "/collection", symbol: "✦" },
-  { label: "Decks", href: "/decks", symbol: "▤" },
-  { label: "Trades", href: "/trades", symbol: "⇄" },
-  { label: "Play", href: "/battles", symbol: "✧" },
-  { label: "Shop", href: "/shop", symbol: "◈" },
+const tabs: { label: string; href: string; icon: PortalIconName }[] = [
+  { label: "Home", href: "/home", icon: "home" },
+  { label: "Cards", href: "/collection", icon: "cards" },
+  { label: "Play", href: "/battles", icon: "play" },
+  { label: "Decks", href: "/decks", icon: "decks" },
+  { label: "Trades", href: "/trades", icon: "trades" },
+  { label: "Shop", href: "/shop", icon: "shop" },
 ];
 
 export function PortalMobileNav() {
@@ -23,12 +24,12 @@ export function PortalMobileNav() {
         return (
           <Link
             aria-current={active ? "page" : undefined}
-            className={active ? styles.active : undefined}
+            className={tab.icon === "play" ? styles.play : undefined}
             href={tab.href}
             key={tab.href}
           >
-            <span aria-hidden="true">{tab.symbol}</span>
-            {tab.label}
+            <PortalIcon name={tab.icon} />
+            <span>{tab.label}</span>
           </Link>
         );
       })}

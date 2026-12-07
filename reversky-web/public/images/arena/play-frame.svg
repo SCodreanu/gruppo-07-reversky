@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 120">
+  <defs>
+    <linearGradient id="metal" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#c6a575"/>
+      <stop offset=".2" stop-color="#aa7d46"/>
+      <stop offset=".48" stop-color="#654022"/>
+      <stop offset=".53" stop-color="#ab8150"/>
+      <stop offset=".82" stop-color="#977143"/>
+      <stop offset="1" stop-color="#422817"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#d0ad7b"/>
+      <stop offset=".47" stop-color="#ba9059"/>
+      <stop offset="1" stop-color="#5e3d24"/>
+    </linearGradient>
+    <linearGradient id="red" x2=".16" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#981418"/>
+      <stop offset=".28" stop-color="#781619"/>
+      <stop offset=".7" stop-color="#5a0e12"/>
+      <stop offset="1" stop-color="#711519"/>
+    </linearGradient>
+    <linearGradient id="wings">
+      <stop stop-color="#a7824e" stop-opacity="0"/>
+      <stop offset=".7" stop-color="#a7824e" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#e2bd82" stop-opacity=".7"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".42" cy=".36" r=".64">
+      <stop stop-color="#dc7751" stop-opacity=".23"/>
+      <stop offset="1" stop-color="#e38139" stop-opacity="0"/>
+    </radialGradient>
+    <g id="wing" fill="none" stroke="url(#wings)" stroke-linecap="round">
+      <path d="M0 60H20l10-7 11-16M20 60l10 7 11 16m-14-23 8-7 8-12m-16 19 8 7 8 12" stroke-width="1.35"/>
+      <path d="M29 60h18m-15-9 5-6m-5 24 5 6" opacity=".55"/>
+    </g>
+    <g id="corner" fill="none" stroke="#d5ab71" stroke-width=".9" opacity=".8">
+      <path d="M76 20l-3 10-9 5m10-6 7 3 4-6-4-4-6 5m-6 3-3-4m-2 9 2 4"/>
+    </g>
+    <g id="gem">
+      <path d="m190 10 13 10-13 8-13-8Z" fill="#67211d" stroke="#b38151"/>
+      <path d="m190 11 8 9h-16Z" fill="#b35442"/>
+      <path d="m182 20 8 1 8-1-8 7Z" fill="#8f3025"/>
+      <path d="m190 12 3 8-3 6-3-6Z" fill="#c78260" opacity=".5"/>
+    </g>
+  </defs>
+  <use href="#wing"/>
+  <use href="#wing" transform="translate(380) scale(-1 1)"/>
+  <path d="M44 60 73 13h94L190 1l23 12h94l29 47-29 47h-94l-23 12-23-12H73Z" fill="#140e0b"/>
+  <path d="M46 60 75 13h92L190 1l23 12h92l29 47-29 47h-92l-23 12-23-12H75Z" fill="url(#metal)" stroke="url(#edge)" stroke-width="1.4"/>
+  <path d="M51 60 78 17h91l21-12 21 12h91l27 43-27 43h-91l-21 12-21-12H78Z" fill="none" stroke="#c19a64" stroke-width=".8" opacity=".74"/>
+  <path d="M55 60 80 20h91l19-11 19 11h91l25 40-25 40h-91l-19 11-19-11H80Z" fill="#472419" stroke="#624021" stroke-width="1.6"/>
+  <path d="M60 60 83 24h90l17 7 17-7h90l23 36-23 36h-90l-17-7-17 7H83Z" fill="#4c1a15" stroke="#c08259" stroke-width="1.2"/>
+  <path d="M65 60 87 28h86l17 6 17-6h86l22 32-22 32h-86l-17-6-17 6H87Z" fill="url(#red)"/>
+  <path d="M65 60 87 28h86l17 6 17-6h86l22 32-22 32h-86l-17-6-17 6H87Z" fill="url(#light)"/>
+  <path d="M74 49 89 29h79m44 0h79l15 20M73 72l16 18h79m44 0h79l16-18" fill="none" stroke="#df8760" stroke-opacity=".29" stroke-width="1"/>
+  <path d="m52 60 6-8 6 8-6 8Z m264 0 6-8 6 8-6 8Z" fill="#70261e" stroke="#ae824d" stroke-width="1"/>
+  <use href="#corner"/>
+  <use href="#corner" transform="translate(380) scale(-1 1)"/>
+  <use href="#corner" transform="translate(0 120) scale(1 -1)"/>
+  <use href="#corner" transform="translate(380 120) scale(-1 -1)"/>
+  <use href="#gem"/>
+  <use href="#gem" transform="translate(0 120) scale(1 -1)"/>
+</svg>
