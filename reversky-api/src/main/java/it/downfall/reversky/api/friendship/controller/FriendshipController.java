@@ -116,6 +116,17 @@ public class FriendshipController {
 		return ResponseEntity.noContent().build();
 	}
 
+	@Operation(summary = "Cancel an outgoing friend request",
+		description = "Deletes the caller's outgoing request only while it is still PENDING.")
+	@ApiResponse(responseCode = "204", description = "Outgoing request cancelled")
+	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
+	@ApiResponse(responseCode = "404", description = "No outgoing pending request (FRIENDSHIP_REQUEST_NOT_FOUND)")
+	@DeleteMapping("/requests/{recipientId}")
+	public ResponseEntity<Void> cancelOutgoingRequest(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer recipientId) {
+		friendshipService.cancelOutgoingRequest(currentUserId(jwt), recipientId);
+		return ResponseEntity.noContent().build();
+	}
+
 	@Operation(summary = "Remove a friend or cancel a request",
 		description = "Deletes the friendship with this user, or the PENDING request between us in either direction. "
 			+ "Also deletes the PENDING battle invites between the two of us, in both directions.")

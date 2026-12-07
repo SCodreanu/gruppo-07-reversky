@@ -73,6 +73,28 @@
   .identity { grid-column: 1 / -1; }
   .bottom { flex-direction: column; gap: 4px; font-size: 8px; }
 }
-.legalLinks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 16px; }
-.legalLinks a { color: var(--bone-muted); font-size: 0.75rem; }
-.legalLinks a:hover { color: var(--bronze); text-decoration: underline; }
+
+.backHome {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-top: 6px;
+  color: var(--bone-muted);
+  font-size: var(--label-size);
+  text-decoration: underline;
+  text-decoration-color: var(--bronze);
+  text-underline-offset: 4px;
+}
+.backHome:hover { color: var(--bone); }
+.accountName { display: block; margin-top: 3px; color: var(--ash); font-size: var(--label-size); }
+
+@media (min-width: 761px) {
+  .game .top { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, .7fr)); gap: clamp(24px, 4vw, 42px); }
+}
+
+@media (max-width: 640px) {
+  .game { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
+  .game .group { gap: 0; }
+  .game .group a { display: grid; align-content: center; min-height: 44px; }
+  .backHome { min-height: 44px; }
+}

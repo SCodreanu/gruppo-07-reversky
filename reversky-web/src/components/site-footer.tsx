@@ -34,27 +34,55 @@ const groups = [
   },
 ];
 
-export function LegalLinks() {
-  return (
-    <nav className={styles.legalLinks} aria-label="Legal">
-      {legalLinks.map(({ href, label }) => <Link href={href} key={href}>{label}</Link>)}
-    </nav>
-  );
-}
+const gameGroups = [
+  {
+    title: "Play",
+    links: [
+      { label: "Arena", href: "/battles" },
+      { label: "Decks", href: "/decks" },
+      { label: "Match history", href: "/battles/history" },
+    ],
+  },
+  {
+    title: "Your account",
+    links: [
+      { label: "Your profile", href: "/account" },
+      { label: "Collection", href: "/collection" },
+      { label: "Inventory", href: "/inventory" },
+    ],
+  },
+  {
+    title: "Information",
+    links: [
+      { label: "Portal guide", href: "/guide" },
+      { label: "How to play", href: "/rules" },
+      ...legalLinks,
+    ],
+  },
+];
 
-export function SiteFooter() {
+export function SiteFooter({ gameUsername }: { gameUsername?: string }) {
+  const gameHome = gameUsername !== undefined;
+  const footerGroups = gameHome ? gameGroups : groups;
+
   return (
-    <footer className={styles.footer}>
+    <footer className={gameHome ? [styles.footer, styles.game].join(" ") : styles.footer}>
       <div className={styles.inner}>
         <div className={styles.top}>
           <div className={styles.identity}>
-            <Brand compact />
+            <Brand compact href={gameHome ? "/home" : undefined} />
             <p>Where reality meets legend.</p>
+            {gameHome && <Link className={styles.backHome} href="/">Back to home page</Link>}
           </div>
-          {groups.map((group) => (
+          {footerGroups.map((group) => (
             <nav className={styles.group} aria-label={group.title} key={group.title}>
               <h2>{group.title}</h2>
-              {group.links.map((link) => <Link href={link.href} key={link.label}>{link.label}</Link>)}
+              {group.links.map((link) => (
+                <Link href={link.href} key={link.label}>
+                  {link.label}
+                  {link.href === "/account" && gameUsername && <small className={styles.accountName}>{gameUsername}</small>}
+                </Link>
+              ))}
             </nav>
           ))}
         </div>
