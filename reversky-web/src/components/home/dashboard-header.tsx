@@ -175,6 +175,9 @@ export function DashboardHeader({
                 <Link href="/inventory" onClick={() => setMenuOpen(false)}>
                   <PortalIcon name="pack" /> Sealed packs
                 </Link>
+                <Link href="/friends" onClick={() => setMenuOpen(false)}>
+                  <PortalIcon name="friends" /> Friends
+                </Link>
                 <Link href="/account" onClick={() => setMenuOpen(false)}>
                   <PortalIcon name="account" /> Manage account
                 </Link>

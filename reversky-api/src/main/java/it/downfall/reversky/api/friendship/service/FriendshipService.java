@@ -112,7 +112,7 @@ public class FriendshipService {
 		}
 
 		// Relazione esistente, in qualunque direzione
-		Friendship existing = friendshipRepository.findBetween(currentUserId, target.getId()).orElse(null);
+		Friendship existing = friendshipRepository.findBetweenForUpdate(currentUserId, target.getId()).orElse(null);
 		if (existing != null) {
 			if (existing.getStatus() == FriendshipStatus.ACCEPTED) {
 				throw new FriendshipAlreadyExistsException();
@@ -166,6 +166,14 @@ public class FriendshipService {
 		friendshipRepository.delete(friendship);
 	}
 
+	@Transactional
+	public void cancelOutgoingRequest(Integer currentUserId, Integer recipientId) {
+		FriendshipId id = new FriendshipId(currentUserId, recipientId);
+		if (friendshipRepository.deleteWithStatus(id, FriendshipStatus.PENDING) == 0) {
+			throw new FriendshipRequestNotFoundException();
+		}
+	}
+
 	/**
 	 * DELETE /friends/{userId}: rimuove un'amicizia o ritira una richiesta inviata.
 	 * <p>
@@ -197,10 +205,11 @@ public class FriendshipService {
 	}
 
 	private Friendship loadPendingRequest(Integer requesterId, Integer currentUserId) {
-		Friendship friendship = friendshipRepository.findById(new FriendshipId(requesterId, currentUserId))
+		Friendship friendship = friendshipRepository.findBetweenForUpdate(requesterId, currentUserId)
 			.orElseThrow(() -> new FriendshipRequestNotFoundException());
 
-		if (friendship.getStatus() != FriendshipStatus.PENDING) {
+		if (!friendship.getId().getRequesterId().equals(requesterId)
+				|| friendship.getStatus() != FriendshipStatus.PENDING) {
 			throw new FriendshipRequestNotFoundException();
 		}
 		return friendship;

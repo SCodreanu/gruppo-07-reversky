@@ -10,7 +10,7 @@ import { DashboardHeader } from "@/components/home/dashboard-header";
 import { PortalMobileNav } from "@/components/home/portal-mobile-nav";
 import type { UserProfile } from "@/lib/api/contracts";
 import { fetchSession, type SessionLoad } from "@/lib/api/session-client";
-import { LegalLinks } from "@/components/site-footer";
+import { SiteFooter } from "@/components/site-footer";
 import { playerAvatar, saveProfileAvatar } from "@/lib/profile-avatar";
 import styles from "./portal-page-frame.module.css";
 
@@ -134,10 +134,7 @@ export function PortalPageFrame({
           </header>}
           <div className={styles.content}>{children}</div>
         </main>
-        <footer className={styles.footer}>
-          <Brand compact href="/home" />
-          <LegalLinks />
-        </footer>
+        <SiteFooter gameUsername={user.username} />
         <PortalMobileNav />
       </div>
     </PortalProfileContext.Provider>
