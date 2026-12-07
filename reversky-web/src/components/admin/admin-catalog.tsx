@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CardFilters, EMPTY_FILTERS, Pager } from "@/components/cards/card-filters";
@@ -95,7 +96,7 @@ function Catalog() {
         </select></label>
       </div>
       {error ? <p role="alert">{error} <button className="button" onClick={reload}>Retry</button></p>
-        : loading ? <p role="status">Loading cards…</p>
+        : loading ? <PortalLoading label="Loading cards…" />
         : page && <>
           {page.content.length === 0 && <p>No cards match these filters.</p>}
           <ul className={styles.list}>{page.content.map(card => (

@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -97,7 +98,7 @@ export function PortalPageFrame({
   }
 
   if (loading) {
-    return <main className={styles.state} aria-live="polite"><span className={styles.stateMark}>✦</span><p>Opening your account…</p></main>;
+    return <main><PortalLoading label="Opening your account…" fullscreen /></main>;
   }
 
   if (!user || !contextValue) {

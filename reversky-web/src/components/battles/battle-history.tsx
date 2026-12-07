@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -56,7 +57,7 @@ export function BattleHistory() {
   return (
     <div className={styles.column}>
       {error && <p className={`${styles.feedback} ${styles.feedbackError}`} role="alert">{error}</p>}
-      {!page && !error && <p className={styles.note} aria-live="polite">Loading your matches…</p>}
+      {!page && !error && <PortalLoading label="Loading your matches…" />}
       {page && battles.length === 0 && <p className={styles.note}>No matches yet. Challenge a friend or try a ranked match.</p>}
       {battles.map((battle) => (
         <div className={styles.row} key={battle.battleId}>

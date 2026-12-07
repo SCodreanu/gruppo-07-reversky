@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -59,7 +60,7 @@ export function TradeDetail({ id }: { id: string }) {
       <Link href="/trades">← All trades</Link>
       {error && <p role="alert">{error}</p>}
       {resource.error && <p role="alert">{resource.error} <button onClick={refresh}>Retry</button></p>}
-      {!trade && !resource.error && <p role="status">Loading trade…</p>}
+      {!trade && !resource.error && <PortalLoading label="Loading trade…" />}
       {trade && <section className={styles.panel}>
         <h2>Trade with {trade.other.username}</h2>
         <p role="status">{open ? (trade.myTurn ? "Your turn to respond" : "Waiting for their reply")

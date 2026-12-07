@@ -1,0 +1,77 @@
+.state, .screen {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 144px;
+  gap: 16px;
+  padding: 24px;
+  color: var(--bone-muted);
+  font: 400 14px/1.5 var(--font-ui);
+  text-align: center;
+}
+.mascot {
+  display: block;
+  width: auto;
+  height: clamp(72px, 11vw, 88px);
+  object-fit: contain;
+  transform-origin: 50% 62%;
+  animation: mascot-wobble 1.5s ease-in-out infinite;
+}
+@keyframes mascot-wobble {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: translateY(-4px) rotate(6deg); }
+}
+.screen { min-height: 100dvh; background: var(--night); }
+.state p, .screen p { margin: 0; }
+.scene {
+  --seal: url("/images/reversky-seal-red.svg");
+  --cycle: 2.6s;
+  position: relative;
+  width: clamp(108px, 23vmin, 172px);
+  aspect-ratio: 1;
+  perspective: 320px;
+  margin-block: 16px;
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--red-bright) 44%, transparent), transparent 68%);
+  opacity: .2;
+  animation: seal-flare var(--cycle) ease-out infinite;
+}
+.mark, .piece, .slice { position: absolute; inset: 0; }
+.mark, .piece { transform-style: preserve-3d; }
+.mark { animation: seal-turn var(--cycle) infinite; }
+.piece {
+  --offset: -30%;
+  --clip: inset(0 50% 0 0);
+  animation: seal-join var(--cycle) cubic-bezier(.25,.65,.25,1) infinite;
+}
+.piece[data-side="right"] { --offset: 30%; --clip: inset(0 0 0 50%); }
+.slice {
+  clip-path: var(--clip);
+  mask: var(--seal) center / contain no-repeat;
+  background: var(--rust);
+}
+.slice[data-depth="-2"] { transform: translateZ(-3px); }
+.slice[data-depth="-1"] { transform: translateZ(-1.5px); }
+.slice[data-depth="1"] { transform: translateZ(1.5px); }
+.slice[data-depth="2"] { transform: translateZ(3px); }
+.slice:is([data-depth="-2"], [data-depth="2"]) { background: linear-gradient(150deg, var(--red-bright), var(--red) 64%, var(--red-bright)); }
+@keyframes seal-join {
+  0%, 100% { transform: translateY(var(--offset)); }
+  28%, 86% { transform: none; }
+}
+@keyframes seal-turn {
+  0%, 35% { transform: rotateY(0); animation-timing-function: cubic-bezier(.42,0,.58,1); }
+  61%, 100% { transform: rotateY(1turn); }
+}
+@keyframes seal-flare {
+  0%, 22%, 100% { opacity: .2; }
+  31% { opacity: .85; }
+  64% { opacity: .28; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene::before, .mark, .piece, .mascot { animation: none; }
+}

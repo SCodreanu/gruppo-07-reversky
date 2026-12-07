@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -91,7 +92,7 @@ export function InventoryView() {
     if (openingPack && openingPack.quantity > 0) void openPack(openingPack);
   }, [openingPack, openPack]);
 
-  if (!state) return <p className={styles.note} aria-live="polite">Loading your inventory…</p>;
+  if (!state) return <PortalLoading label="Loading your inventory…" />;
   if (state.error || !state.inventory) {
     return (
       <div className={styles.empty} role="alert">
