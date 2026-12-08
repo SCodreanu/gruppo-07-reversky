@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { CatalogCard } from "@/lib/api/contracts";
 import { CardArt, type CardStats } from "./card-art";
 import { factionLine, rarityTone, subtypeLabel, typeLabel } from "./card-meta";
@@ -28,6 +28,8 @@ export function CardFace({
   const subtype = subtypeLabel(card.subtype);
   const atk = stats?.atk ?? card.atk;
   const def = stats?.def ?? card.def;
+  const countAtk = stats?.atkFrom !== undefined && stats.atkFrom !== atk;
+  const countDef = stats?.defFrom !== undefined && stats.defFrom !== def;
   return (
     <>
       <span className={styles.cardTop}>
@@ -39,8 +41,20 @@ export function CardFace({
       {!compact && <span className={styles.cardFaction}>{factionLine(card)}</span>}
       {compact ? null : atk !== null && def !== null ? (
         <span className={styles.stats} aria-label={`ATK ${atk}, DEF ${def}`}>
-          <span><small>ATK</small>{atk}</span>
-          <span><small>DEF</small>{def}</span>
+          <span><small>ATK</small>{countAtk ? <span
+            key={`atk-${stats?.atkKey ?? stats?.defKey ?? atk}`}
+            className="arena-atk-count"
+            style={{ "--arena-atk-count": String(atk), "--arena-atk-from": String(stats!.atkFrom), "--arena-atk-to": String(atk) } as CSSProperties}
+            data-atk-counting="true"
+            data-after-entry={stats?.atkAfterEntry ? "true" : undefined}
+          ><span className="arena-atk-count-value">{atk}</span></span> : atk}</span>
+          <span><small>DEF</small>{countDef ? <span
+            key={`def-${stats?.defKey ?? def}`}
+            className="arena-def-count"
+            style={{ "--arena-def-count": String(def), "--arena-def-from": String(stats!.defFrom), "--arena-def-to": String(def) } as CSSProperties}
+            data-def-counting="true"
+            data-after-entry={stats?.defAfterEntry ? "true" : undefined}
+          ><span className="arena-def-count-value">{def}</span></span> : def}</span>
         </span>
       ) : (
         <span className={styles.effectPreview}>{card.effectDescription ?? ""}</span>

@@ -2,6 +2,7 @@
 export const WIDTH = 1600;
 export const HEIGHT = 900;
 export const CANVAS_WIDTH = 2400;
+export const DECK_LAYERS = 26;
 const FIELD = { eye: [0, 14.95, 11.38], target: [0, 0, 0], fov: 31.3, shift: .062 };
 const presets = {
   "rival-creature": [725, 157, 208, 291.2, "face", .044],
@@ -53,7 +54,7 @@ export function mountProjection(root, signal) {
   const seats = Object.fromEntries(Object.entries(presets).map(([id, [px, py, width, height, kind, thickness]]) => {
     const el = root.querySelector(`[data-seat="${id}"]`);
     const x = px / 100 - 7.25, z = py / 100 - 3.7;
-    const seat = { el, x, z, baseX: x, baseZ: z, width, height, kind, thickness, level: 0, lift: 0, mouse: false, key: false, show: kind === "deck" };
+    const seat = { el, x, z, baseX: x, baseZ: z, width, height, kind, thickness, level: 0, lift: 0, moving: false, mouse: false, key: false, show: kind === "deck", drawn: 0 };
     el.style.setProperty("--w", `${width}px`);
     el.style.setProperty("--h", `${height}px`);
     place(seat);
@@ -74,9 +75,13 @@ export function mountProjection(root, signal) {
   tablet.addEventListener("change", resize, { signal });
   resize();
 
-  function syncCards() {
-    for (const seat of Object.values(seats)) {
-      seat.show = seat.kind === "deck" || seat.el.dataset.occupied === "true";
+  function syncCards(drawn = { my: 0, rival: 0 }) {
+    for (const [id, seat] of Object.entries(seats)) {
+      if (seat.kind === "deck") {
+        seat.drawn = drawn[id.startsWith("my-") ? "my" : "rival"] ?? 0;
+        continue;
+      }
+      seat.show = seat.el.dataset.occupied === "true";
     }
     root.dispatchEvent(new Event("arena:pose"));
   }
@@ -89,6 +94,12 @@ export function mountProjection(root, signal) {
     const t = !reduced && animation && !document.hidden ? Math.min(1, (now - animation.start) / animation.duration) : 1;
     let running = t < 1;
     for (const [id, seat] of Object.entries(seats)) {
+      if (seat.kind === "deck") {
+        const prefix = id.startsWith("my-") ? "my" : "rival";
+        const drawing = animation?.arrivals.some(arrival => arrival.startsWith(prefix + "-"));
+        seat.lift = !reduced && t < 1 && drawing ? .045 * Math.sin(t * Math.PI) : 0;
+        continue;
+      }
       if (seat.kind !== "face") continue;
       const target = !reduced && root.dataset.table3d === "ready" && seat.show && (seat.mouse || seat.key) ? 1 : 0;
       const difference = target - seat.level;
@@ -97,14 +108,17 @@ export function mountProjection(root, signal) {
       seat.x = seat.baseX;
       seat.z = seat.baseZ;
       seat.lift = 0;
-      if (t < 1 && animation && id.endsWith("creature")) {
-        const from = id.startsWith("rival") ? seats["rival-deck"] : seats["my-deck"];
+      seat.moving = false;
+      if (t < 1 && animation) {
         if (animation.arrivals.includes(id)) {
+          seat.moving = true;
+          const from = id.startsWith("rival") ? seats["rival-deck"] : seats["my-deck"];
           const travel = (1 - t) ** 3;
           seat.x += (from.baseX - seat.baseX) * travel;
           seat.z += (from.baseZ - seat.baseZ) * travel;
           seat.lift = .25 * Math.sin(t * Math.PI);
-        } else if (animation.clash) {
+        } else if (animation.clash && id.endsWith("creature")) {
+          seat.moving = true;
           const strike = Math.sin(t * Math.PI) ** 2;
           seat.z -= Math.sign(seat.baseZ) * .53 * strike;
           seat.lift = .10 * strike;
@@ -140,10 +154,17 @@ export function mountProjection(root, signal) {
 
   return {
     FIELD, seats, faceY, facePitch, syncCards,
-    play(clash, arrivals, duration) {
-      if (motion.matches || document.hidden || (!clash && !arrivals.length)) return;
+    play(clash, arrivals, duration, impactStrength = 1) {
+      for (const seat of Object.values(seats)) seat.moving = false;
+      if (motion.matches || document.hidden || (!clash && !arrivals.length)) {
+        animation = null;
+        request();
+        return;
+      }
       animation = { start: performance.now(), duration, clash, arrivals };
-      if (clash) root.dispatchEvent(new Event("arena:impact"));
+      for (const id of arrivals) if (seats[id]) seats[id].moving = true;
+      root.dispatchEvent(new Event("arena:pose"));
+      if (clash) root.dispatchEvent(new CustomEvent("arena:impact", { detail: { strength: impactStrength } }));
       request();
     },
   };
