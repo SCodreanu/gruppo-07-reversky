@@ -59,6 +59,10 @@ button.card:hover { transform: translateY(-2px); border-color: var(--tone); }
 /* Illustration over the text face (full card render): hidden until loaded, removed when missing. */
 .art { z-index: 1; object-fit: cover; opacity: 0; transition: opacity 220ms ease; }
 .artLoaded { opacity: 1; }
+.card.artwork { border: 0; }
+.artwork:has([data-card-art-ready="true"]) { border-radius: 0; background: transparent; }
+.artwork > .art { object-fit: contain; }
+.artwork:has([data-card-art-ready="true"]) > :not(.art, .orbLayer, .badge) { opacity: 0; }
 
 /* ATK and DEF in the two orbs of the frame. Position and size come from each card's measure (card-art.tsx),
    in % of the art; cqw follows the art's width, so the numbers scale with any card size. */

@@ -1,0 +1,190 @@
+.carousel {
+  --pack-height: clamp(274px, 34vw, 492px);
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  padding-block: 17px 19px;
+  isolation: isolate;
+}
+
+.carousel::before {
+  position: absolute;
+  inset: -22px 0 -16px;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 46%, rgb(152 20 24 / 16%), transparent 62%);
+  pointer-events: none;
+  content: "";
+}
+
+.packTrack {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  height: var(--pack-height);
+  perspective: 900px;
+}
+
+.packTrack::after {
+  grid-area: 1 / 1;
+  align-self: end;
+  width: min(80%, 660px);
+  height: 23%;
+  background: radial-gradient(ellipse closest-side, rgb(166 124 61 / 20%), transparent);
+  transform: translateY(36%);
+  pointer-events: none;
+  content: "";
+}
+
+.arrow {
+  grid-row: 1;
+  z-index: 4;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--bone-muted);
+  cursor: pointer;
+}
+
+.arrow:hover { color: var(--bone); }
+.arrow span { width: 13px; height: 13px; border-block-start: 1px solid; border-inline-end: 1px solid; }
+.previous { grid-column: 1; }
+.next { grid-column: 3; justify-self: end; }
+.previous span { transform: translateX(3px) rotate(-135deg); }
+.next span { transform: translateX(-3px) rotate(45deg); }
+
+.packOption {
+  --shift: 0%;
+  --turn: 0deg;
+  --scale: 1;
+  --halo: rgb(152 20 24 / 25%);
+  position: relative;
+  grid-area: 1 / 1;
+  width: calc(var(--pack-height) * .68);
+  height: var(--pack-height);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: var(--cursor-action, pointer);
+  transform: translateX(var(--shift)) rotateY(var(--turn)) scale(var(--scale));
+  transition: transform 650ms cubic-bezier(.22,.75,.22,1), opacity 380ms ease-out;
+}
+
+.packOption[data-finish="mini"] { --halo: rgb(191 212 214 / 19%); }
+.packOption[data-finish="premium"] { --halo: rgb(166 124 61 / 25%); }
+.packOption[data-position="-1"] { --shift: -119%; --turn: 15deg; --scale: .79; }
+.packOption[data-position="1"] { --shift: 119%; --turn: -15deg; --scale: .79; }
+.packOption[data-position="0"] { z-index: 3; cursor: default; }
+.packOption:not([data-position="0"]) { z-index: 1; }
+.packOption:not([data-position="0"]):not(:hover):not(:focus-visible) { opacity: .88; }
+.packOption[aria-hidden="true"] { visibility: hidden; opacity: 0; pointer-events: none; }
+.packOption:focus-visible { z-index: 4; outline-offset: 5px; }
+
+.packOption[data-position="0"]::before {
+  position: absolute;
+  inset: -14% -32%;
+  background: radial-gradient(ellipse, var(--halo), transparent 68%);
+  pointer-events: none;
+  content: "";
+}
+
+.carousel[data-inventory="true"]::before { opacity: 0; }
+.carousel[data-inventory="true"] .packTrack::after { opacity: .14; }
+.carousel[data-inventory="true"] .packOption[data-position="0"]::before {
+  inset: -2% -11%;
+  background: radial-gradient(ellipse at center, var(--halo), transparent 62%);
+  opacity: .40;
+}
+.carousel[data-inventory="true"] div.packOption[data-position="0"]::before { inset: 6% 0; opacity: .12; }
+.carousel[data-inventory="true"] .packTrack:has(> div.packOption)::after { opacity: .05; }
+
+.packFace, .art, .foil { position: absolute; inset: 0; width: 100%; height: 100%; }
+.foil { object-fit: contain; }
+.art[data-finish="event"] .foil { filter: grayscale(1) brightness(.53); }
+.packOption[data-finish="event"] { --halo: rgb(191 212 214 / 12%); }
+.eventMark {
+  position: absolute;
+  inset: 35% 0 auto;
+  color: var(--bone-muted);
+  font: clamp(44px, 8vw, 110px)/1 var(--font-display);
+  text-align: center;
+  text-shadow: 0 2px 6px var(--night);
+}
+.packName {
+  position: absolute;
+  inset: 42% 18% auto;
+  color: var(--bone);
+  font-family: var(--font-display);
+  font-size: clamp(13px, 2.4vw, 29px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.packOption[data-position="0"] .packFace {
+  backface-visibility: hidden;
+  will-change: transform;
+  animation: liftPack 5.2s ease-out infinite;
+}
+
+@keyframes liftPack {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -8px, 0); }
+}
+
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+  .packOption[data-position="0"] .packFace { animation-name: desktopLift; }
+}
+
+@keyframes desktopLift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotateZ(-.35deg); }
+  50% { transform: translate3d(0, var(--desktop-lift-distance, -10px), 0) rotateZ(.35deg); }
+}
+
+.carousel[data-inventory="true"] .packOption[data-position="0"] .packFace { animation: inventoryFloat 7.8s ease-out infinite; }
+@keyframes inventoryFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -3px, 0); }
+}
+
+@media (min-width: 901px) {
+  .carousel[data-inventory="true"] { --pack-height: clamp(335px, 41vw, 590px); }
+}
+
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+  .carousel[data-inventory="true"] .packOption[data-position="0"] .packFace {
+    --desktop-lift-distance: -3px;
+    animation: desktopLift 6.8s ease-in-out infinite;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .carousel[data-inventory="true"] .art { transition: transform 350ms ease-out; }
+  .carousel[data-inventory="true"] button.packOption:hover .art { transform: perspective(650px) rotateY(-7deg) rotateX(5deg); }
+}
+
+@media (max-width: 900px) {
+  .carousel { --pack-height: clamp(200px, 39vw, 348px); }
+  .carousel[data-inventory="true"] { --pack-height: clamp(220px, 43vw, 376px); }
+  .packOption[data-position="-1"] { --shift: -112%; }
+  .packOption[data-position="1"] { --shift: 112%; }
+}
+
+@media (max-width: 520px) {
+  .carousel { --pack-height: clamp(137px, 46vw, 221px); grid-template-columns: 44px minmax(0, 1fr) 44px; padding-block: 9px 16px; }
+  .carousel[data-inventory="true"] { --pack-height: clamp(154px, 51vw, 226px); }
+  .packOption[data-position="-1"] { --shift: -93%; --scale: .67; }
+  .packOption[data-position="1"] { --shift: 93%; --scale: .67; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .packOption, .carousel[data-inventory="true"] .art { transition: none; }
+  .packOption[data-position="0"] .packFace, .carousel[data-inventory="true"] .packOption[data-position="0"] .packFace { animation: none; will-change: auto; }
+  .carousel[data-inventory="true"] button.packOption:hover .art { transform: none; }
+}

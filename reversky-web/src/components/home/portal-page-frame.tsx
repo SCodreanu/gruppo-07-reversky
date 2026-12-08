@@ -2,8 +2,7 @@
 
 import { PortalLoading } from "@/components/portal-loading";
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Brand } from "@/components/brand-mark";
 import { DashboardHeader } from "@/components/home/dashboard-header";
@@ -35,12 +34,16 @@ export function PortalPageFrame({
   title,
   description,
   children,
+  wide,
+  startAtContent,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   /** Without a title the page has no heading block (the content brings its own, as in the result screen). */
   title?: string;
   description?: string;
   children: ReactNode;
+  wide?: boolean;
+  startAtContent?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -50,10 +53,18 @@ export function PortalPageFrame({
   const [loadError, setLoadError] = useState("");
   const [logoutPending, setLogoutPending] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const contentRef = useRef<HTMLElement>(null);
+  const ready = !loading && user !== null;
+
+  useLayoutEffect(() => {
+    if (!startAtContent || !ready) return;
+    contentRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [ready, startAtContent]);
 
   const applySession = useCallback((result: SessionLoad) => {
     if (result.kind === "signed-out") {
-      router.replace(`/login?next=${encodeURIComponent(pathname || "/account")}`);
+      const returnPath = (pathname || "/account") + window.location.search;
+      router.replace(`/login?next=${encodeURIComponent(returnPath)}`);
       return;
     }
     if (result.kind === "error") setLoadError(result.message);
@@ -125,10 +136,9 @@ export function PortalPageFrame({
           logoutPending={logoutPending}
           onLogout={() => void logout()}
         />
-        <main className={styles.main}>
-          <Link className={styles.backLink} href="/home"><span aria-hidden="true">←&nbsp;</span>Back to home</Link>
+        <main className={wide ? `${styles.main} ${styles.wide}` : styles.main} ref={startAtContent ? contentRef : undefined}>
           {title && <header className={styles.heading}>
-            <p className="eyebrow">{eyebrow}</p>
+            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
             <h1 className="display-type">{title}</h1>
             {description && <p className={styles.description}>{description}</p>}
           </header>}

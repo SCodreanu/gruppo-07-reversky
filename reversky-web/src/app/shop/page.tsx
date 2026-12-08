@@ -6,11 +6,7 @@ export const metadata: Metadata = { title: "Shop" };
 
 export default function ShopPage() {
   return (
-    <PortalPageFrame
-      eyebrow="Your portal / Shop"
-      title="Choose a story to uncover."
-      description="Spend the credits you earn in the arena on sealed Reversky packs. Every pack stays in your inventory until you are ready to reveal it."
-    >
+    <PortalPageFrame wide startAtContent>
       <ShopExperience />
     </PortalPageFrame>
   );

@@ -52,8 +52,9 @@ export function CardFace({
   );
 }
 
-export function cardFrameClass(card: CatalogCard, extra = ""): string {
-  return `${styles.card} ${styles[`tone-${rarityTone(card.rarity.name)}`]} ${extra}`;
+export function cardFrameClass(card: CatalogCard, extra = "", appearance: "default" | "artwork" = "default"): string {
+  const tone = styles[`tone-${rarityTone(card.rarity.name)}`];
+  return `${styles.card} ${tone} ${appearance === "artwork" ? styles.artwork : ""} ${extra}`;
 }
 
 /** One card in a grid. `footer` goes under the card (e.g. deck controls). */
