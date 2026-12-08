@@ -28,7 +28,7 @@ import {
   Vector2,
   WebGLRenderer
 } from "three";
-import { CANVAS_WIDTH, HEIGHT } from "./arena-projection";
+import { CANVAS_WIDTH, DECK_LAYERS, HEIGHT } from "./arena-projection";
 function mountArenaScene(root, canvas, layout, signal, onReady) {
   const { FIELD, seats, faceY, facePitch } = layout;
   const contactSeats = Object.values(seats).map((seat) => ({ ...seat }));
@@ -298,6 +298,7 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
     const pieces = new Group();
     scene2.add(pieces);
     const faceBodies = [];
+    const decks = [];
     const faceRim = new MeshStandardMaterial({
       color: 7955026,
       roughness: 0.69,
@@ -359,7 +360,8 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
       const stack = new Group();
       stack.position.set(seat.x, 6e-3 + ground(seat.x, seat.z, Math.sign(seat.z)), seat.z);
       const paper = roundedCard(width - 25e-4, backHeight - 25e-4, 0.068, 49e-4);
-      const layers = 26;
+      const layers = DECK_LAYERS;
+      const cards = [];
       for (let index = 0; index < layers; index++) {
         const card = new Mesh(paper, [sleeve, edge2[index % edge2.length]]);
         card.position.set(7e-3 * Math.sin(index * 0.81), index * deckTop / (layers - 1), 6e-3 * Math.sin(index * 1.25));
@@ -367,6 +369,7 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
         card.castShadow = index === 0 || index === layers - 1 || index % 6 === 0;
         card.receiveShadow = index > 0;
         stack.add(card);
+        cards.push(card);
       }
       const last = stack.children[stack.children.length - 1];
       const coverPlane = new PlaneGeometry(width, backHeight).rotateX(-Math.PI / 2);
@@ -376,15 +379,29 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
       front.rotation.y = last.rotation.y;
       stack.add(front);
       pieces.add(stack);
+      decks.push({ seat, cards, front });
     }
     function update() {
       for (const { seat, shape, alpha, contact } of faceBodies) {
-        contact.visible = shape.visible = seat.show;
+        contact.visible = shape.visible = seat.show && !seat.moving;
         contact.position.x = seat.x + 0.028;
         contact.position.z = seat.z - 0.019;
         shape.position.set(seat.x, faceY(seat), seat.z);
         shape.rotation.x = facePitch(seat);
         alpha.value = 0.42 - seat.level * 0.28;
+      }
+      for (const { seat, cards, front } of decks) {
+        const visibleLayers = Math.max(1, cards.length - Math.max(0, Math.floor(seat.drawn)));
+        for (let index = 0; index < cards.length; index++) {
+          cards[index].visible = index < visibleLayers;
+          cards[index].position.y = index * deckTop / (cards.length - 1);
+        }
+        const top = cards[visibleLayers - 1];
+        top.position.y += seat.lift;
+        front.visible = true;
+        front.position.copy(top.position);
+        front.position.y += 0.01;
+        front.rotation.y = top.rotation.y;
       }
     }
     update();
@@ -517,6 +534,7 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
     scene.add(sparks.points);
     let prev = 0;
     let lastDraw = 0;
+    let movingCards = false;
     function render() {
       for (let i = 0; i < highlights.length; i++) {
         highlights[i].intensity = 0.43 + 0.084 * Math.sin(heatClock.value * 0.81 + i * 2.14) + 0.21 * pulse.value;
@@ -556,16 +574,20 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
       cancelAnimationFrame(frame);
       frame = prev = lastDraw = 0;
       if (document.hidden) return;
+      movingCards = Object.values(seats).some(seat => seat.moving);
       render();
       if (!reduce.matches) frame = requestAnimationFrame(tick);
     }
     root.addEventListener("arena:pose", () => {
       arranged.update();
       renderer.shadowMap.needsUpdate = true;
-      if (reduce.matches && !document.hidden) render();
+      const moving = Object.values(seats).some(seat => seat.moving);
+      const movementChanged = moving !== movingCards;
+      movingCards = moving;
+      if ((reduce.matches || movementChanged) && !document.hidden) render();
     }, listener);
-    root.addEventListener("arena:impact", () => {
-      if (!reduce.matches) pulse.value = 1;
+    root.addEventListener("arena:impact", (event) => {
+      if (!reduce.matches) pulse.value = typeof event.detail?.strength === "number" ? event.detail.strength : 1;
     }, listener);
     reduce.addEventListener("change", sync, listener);
     document.addEventListener("visibilitychange", sync, listener);
