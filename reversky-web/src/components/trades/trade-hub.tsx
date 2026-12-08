@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { DropdownSelect } from "@/components/dropdown-select";
 import { usePaged } from "@/components/cards/use-paged";
 import { ProfileAvatar } from "@/components/home/profile-avatar";
 import type { Trade, TradeCard, FriendSummary } from "@/lib/api/contracts";
@@ -106,10 +107,14 @@ function NewProposal() {
         : !friends.data.length ? <div className={styles.stateBlock}><p>You need a friend before you can trade.</p><Link className="button button--quiet" href="/friends">Find friends</Link></div>
         : <>
           <label className={styles.friendSelect}>Choose a friend
-            <select value={id} onChange={(event) => setId(event.target.value)}>
-              <option value="">Select a friend</option>
-              {friends.data.map((item) => <option key={item.userId} value={item.userId}>{item.username}</option>)}
-            </select>
+            <DropdownSelect
+              value={id}
+              onChange={setId}
+              options={[
+                { value: "", label: "Select a friend" },
+                ...friends.data.map((item) => ({ value: String(item.userId), label: item.username })),
+              ]}
+            />
           </label>
           {friend && <TradeEditor key={id} other={{ id: friend.userId, username: friend.username }} />}
         </>}

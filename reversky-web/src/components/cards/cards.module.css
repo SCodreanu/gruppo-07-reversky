@@ -133,7 +133,6 @@ button.card:hover { transform: translateY(-2px); border-color: var(--tone); }
   background: var(--night-soft);
 }
 .filterField { display: grid; gap: 8px; min-width: 0; }
-.filters select { appearance: auto; }
 .filterSummary {
   display: flex;
   grid-column: 1 / -1;
