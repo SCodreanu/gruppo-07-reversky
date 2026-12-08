@@ -236,6 +236,42 @@ button.card:hover { transform: translateY(-2px); border-color: var(--tone); }
   .detailCard { width: min(220px, 70%); justify-self: center; }
 }
 
+.backdrop[data-battle] {
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: rgb(5 4 4 / 52%);
+}
+.detail[data-battle] {
+  display: grid;
+  width: min(700px, 100%);
+  max-block-size: min(640px, calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))));
+  overflow: hidden; padding: 0;
+  border-color: var(--line); background: var(--surface);
+}
+.detail[data-battle] .detailLayout {
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr);
+  gap: clamp(18px, 4vw, 32px);
+  min-block-size: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: clamp(18px, 4vw, 32px);
+}
+.detail[data-battle] .detailCard { width: 100%; }
+.detail[data-battle] .detailBody { display: grid; gap: 12px; padding-top: 0; }
+.detail[data-battle] :is(h2, .eyebrow, .detailFaction, .detailStats) { margin: 0; }
+.detail[data-battle] :is(h2, .detailBody > .eyebrow) { padding-inline-end: 40px; }
+.detail[data-battle] h2 { font-size: clamp(24px, 4.5vw, 36px); overflow-wrap: anywhere; }
+.detail[data-battle] .dialogClose { z-index: 3; border-color: transparent; background: var(--surface); }
+.detail[data-battle] .dialogClose:is(:hover, :focus-visible) { border-color: var(--line-strong); }
+.detail[data-battle] .detailStats { gap: 20px; }
+.detail[data-battle] .detailStats div { flex: 0 1 auto; min-inline-size: 52px; border: 0; padding: 0; }
+.detail[data-battle] .detailBlock p:last-child { margin-bottom: 0; }
+@media (width <= 560px) and (orientation: portrait) {
+  .detail[data-battle] .detailLayout { grid-template-columns: minmax(0, 1fr); padding-top: 24px; }
+  .detail[data-battle] .detailCard { width: min(54%, 174px); }
+  .detail[data-battle] :is(h2, .detailBody > .eyebrow) { padding-inline-end: 0; }
+}
+@media (height <= 460px) and (orientation: landscape) {
+  .detail[data-battle] .detailLayout { grid-template-columns: minmax(100px, 28%) minmax(0, 1fr); }
+}
+
 @media (max-width: 350px) {
   .filters { grid-template-columns: minmax(0, 1fr); }
 }

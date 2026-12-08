@@ -48,32 +48,50 @@
 /* Result */
 
 .result {
+  --result-card-width: clamp(250px, 30vw, 350px);
   display: grid;
-  width: min(820px, 100%);
-  grid-template-columns: 240px minmax(0, 1fr);
-  align-items: center;
-  gap: 40px;
-  margin: 24px auto;
+  width: min(1040px, 100%);
+  min-block-size: clamp(480px, 69svh, 810px);
+  grid-template-columns: minmax(0, var(--result-card-width)) minmax(0, 1fr);
+  grid-template-areas: "card heading" "card body";
+  align-content: center;
+  column-gap: clamp(34px, 5vw, 76px);
+  row-gap: 22px;
+  margin-inline: auto;
+  padding-block: clamp(22px, 4vh, 44px);
 }
-.resultCard { width: 240px; }
-.resultCard > div { cursor: var(--cursor-default, default); box-shadow: 0 20px 50px rgb(0 0 0 / 60%); }
-.resultBody { display: grid; gap: 12px; }
-.resultBody > p:first-child { margin: 0; color: var(--bone-muted); font-size: 12px; }
-.resultBody h1 { margin: 0; font-size: clamp(34px, 5vw, 50px); line-height: 1.05; }
-.resultBody h2 { margin: 6px 0 0; font-size: 22px; }
-.summary { display: grid; gap: 2px; margin: 0; padding: 0; color: var(--bone-muted); font-size: 12px; line-height: 1.6; list-style: none; }
-.players { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-.playerChip { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line-strong); border-radius: 4px; padding: 7px 14px 7px 8px; background: var(--night-soft); }
-.playerChip strong { display: block; font-size: 13px; font-weight: 500; }
+.resultCard { grid-area: card; width: 100%; align-self: center; }
+.resultCard > div { cursor: var(--cursor-default, default); box-shadow: 0 18px 42px rgb(0 0 0 / 46%); }
+.resultHeading { grid-area: heading; display: grid; gap: 10px; }
+.resultHeading p { margin: 0; color: var(--bone-muted); font-size: 13px; }
+.resultHeading h1 { margin: 0; font-size: clamp(38px, 5.2vw, 68px); line-height: 1.03; overflow-wrap: anywhere; }
+.resultBody { grid-area: body; display: grid; min-width: 0; gap: clamp(20px, 3.2vh, 32px); }
+.resultExplanation { display: grid; gap: 12px; }
+.resultBody h2 { margin: 0; font-size: clamp(21px, 3vw, 28px); }
+.summary { display: grid; gap: 6px; margin: 0; padding: 0; color: var(--bone-muted); font-size: 13px; line-height: 1.55; list-style: none; overflow-wrap: anywhere; }
+.players { display: flex; flex-wrap: wrap; gap: 12px; }
+.playerChip { display: flex; flex: 0 1 auto; align-items: center; gap: 10px; padding: 8px 12px; min-width: 0; border: 1px solid var(--line); border-radius: var(--control-radius); background: var(--night-soft); text-align: left; }
+.playerChip > span { min-width: 0; }
+.playerChip strong { display: block; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 .playerChip small { display: block; color: var(--bone-muted); font-size: 12px; }
-.chipAvatar { width: 34px; height: 34px; }
+.chipAvatar { flex: 0 0 auto; width: 38px; height: 38px; }
+.result .links { gap: 12px; }
+.result .links :global(.button) { min-height: 44px; padding-inline: 16px; font-size: 12px; text-align: center; }
+.resultWithoutCard { grid-template-columns: minmax(0, 620px); grid-template-areas: "heading" "body"; justify-content: center; text-align: center; }
+.resultWithoutCard :is(.players, .links, .ratingChange) { justify-content: center; }
 .ratingChange { display: inline-flex; gap: 8px; color: var(--bone-muted); font-size: 12px; }
 
 @media (max-width: 680px) {
   .row { flex-wrap: wrap; }
   .rowActions { width: 100%; justify-content: stretch; }
   .rowActions :global(.button) { flex: 1; }
-  .result { grid-template-columns: 1fr; gap: 20px; justify-items: center; }
-  .resultCard { width: min(220px, 70%); }
-  .resultBody { width: 100%; }
+}
+@media (width <= 720px) {
+  .result { grid-template-columns: minmax(0, 1fr); grid-template-areas: "heading" "card" "body"; justify-items: center; gap: 26px; min-block-size: auto; padding-block: 28px 20px; text-align: center; }
+  .resultWithoutCard { grid-template-areas: "heading" "body"; }
+  .resultCard { width: min(72%, 300px); }
+  .resultBody { width: min(100%, 480px); }
+  .result :is(.players, .ratingChange) { justify-content: center; }
+  .result .links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .result .links > :first-child { grid-column: 1 / -1; }
 }

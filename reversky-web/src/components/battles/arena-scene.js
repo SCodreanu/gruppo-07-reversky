@@ -30,7 +30,7 @@ import {
 } from "three";
 import { CANVAS_WIDTH, DECK_LAYERS, HEIGHT } from "./arena-projection";
 function mountArenaScene(root, canvas, layout, signal, onReady) {
-  const { FIELD, seats, faceY, facePitch } = layout;
+  const { FIELD, seats } = layout;
   const contactSeats = Object.values(seats).map((seat) => ({ ...seat }));
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const heatClock = { value: 0 };
@@ -142,9 +142,9 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
         `);
       };
     }
-    configure(stone, "surface", 0.076);
-    configure(broken, "wall", 0.63);
-    configure(core, "core", 0.62);
+    configure(stone, "surface", 0.026);
+    configure(broken, "wall", 0.39);
+    configure(core, "core", 0.45);
     return { stone, broken, core };
   }
   function meshFrom(vertices, uv, heat, tones, indices, material) {
@@ -297,37 +297,16 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
   function arrange(scene2, back, ground) {
     const pieces = new Group();
     scene2.add(pieces);
-    const faceBodies = [];
+    const contactShadows = [];
     const decks = [];
-    const faceRim = new MeshStandardMaterial({
-      color: 7955026,
-      roughness: 0.69,
-      metalness: 0.015,
-      emissive: 1640966,
-      emissiveIntensity: 0.19
-    });
-    const majorRim = faceRim.clone();
-    majorRim.color.setHex(8941661);
-    majorRim.roughness = 0.62;
-    const faceBoard = new MeshStandardMaterial({ color: 2760990, roughness: 0.82 });
     const sleeve = new MeshStandardMaterial({ color: 2627356, roughness: 0.84 });
     const edge2 = [7823699, 6574405, 8218713, 5982271].map((c) => new MeshStandardMaterial({ color: c, roughness: 0.83 }));
     const coverMaterial = new MeshBasicMaterial({ map: back, alphaTest: 0.23, alphaToCoverage: true, toneMapped: false });
-    for (const [id, seat] of Object.entries(seats)) {
+    for (const seat of Object.values(seats)) {
       const width = seat.width / 100, height = seat.height / 100;
       if (seat.kind === "face") {
-        const ink = {
-          "my-creature": [0.958, 0.983],
-          "rival-creature": [0.968, 0.99],
-          "my-terrain": [0.991, 0.982]
-        }[id] ?? [0.995, 0.995];
-        const paperWidth = width * ink[0], paperHeight = height * ink[1];
-        const body = roundedCard(paperWidth, paperHeight, id.includes("hidden") ? 0.059 : 0.05, seat.thickness, 22e-4);
-        body.translate(0, -seat.thickness, 0);
-        const shape = new Mesh(body, [faceBoard, id.includes("creature") ? majorRim : faceRim]);
-        shape.castShadow = true;
-        shape.receiveShadow = true;
-        pieces.add(shape);
+        // The entire card is projected as one 3D object in the UI. WebGL draws its ground shadow.
+        const paperWidth = width * .97, paperHeight = height * .985;
         const plane = new PlaneGeometry(paperWidth + 0.3, paperHeight + 0.3).rotateX(-Math.PI / 2);
         const alpha = { value: 0.42 };
         const fade = new ShaderMaterial({
@@ -353,7 +332,7 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
         const contact = new Mesh(plane, fade);
         contact.position.set(seat.x + 0.028, 35e-4, seat.z - 0.019);
         pieces.add(contact);
-        faceBodies.push({ seat, shape, alpha, contact });
+        contactShadows.push({ seat, alpha, contact });
         continue;
       }
       const backHeight = width * back.image.height / back.image.width;
@@ -382,27 +361,36 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
       decks.push({ seat, cards, front });
     }
     function update() {
-      for (const { seat, shape, alpha, contact } of faceBodies) {
-        contact.visible = shape.visible = seat.show && !seat.moving;
+      let deckMoved = false;
+      for (const { seat, alpha, contact } of contactShadows) {
+        const visible = seat.show && !seat.queued;
+        contact.visible = visible;
         contact.position.x = seat.x + 0.028;
         contact.position.z = seat.z - 0.019;
-        shape.position.set(seat.x, faceY(seat), seat.z);
-        shape.rotation.x = facePitch(seat);
-        alpha.value = 0.42 - seat.level * 0.28;
+        contact.scale.setScalar(seat.scale);
+        alpha.value = Math.max(.07, .42 - seat.lift * .57) * seat.opacity;
       }
-      for (const { seat, cards, front } of decks) {
-        const visibleLayers = Math.max(1, cards.length - Math.max(0, Math.floor(seat.drawn)));
-        for (let index = 0; index < cards.length; index++) {
-          cards[index].visible = index < visibleLayers;
-          cards[index].position.y = index * deckTop / (cards.length - 1);
+      for (const deck of decks) {
+        const { seat, cards, front } = deck;
+        const { total, drawn } = seat.stock;
+        const visibleLayers = total === null ? cards.length : Math.ceil(cards.length * Math.max(0, total - drawn) / total);
+        if (deck.layers === visibleLayers && deck.lift === seat.lift) continue;
+        deckMoved = true;
+        if (deck.layers !== visibleLayers) {
+          for (let index = 0; index < cards.length; index++) cards[index].visible = index < visibleLayers;
         }
+        if (deck.layers) cards[deck.layers - 1].position.y = (deck.layers - 1) * deckTop / (cards.length - 1);
+        deck.layers = visibleLayers;
+        deck.lift = seat.lift;
+        front.visible = visibleLayers > 0;
+        if (!front.visible) continue;
         const top = cards[visibleLayers - 1];
-        top.position.y += seat.lift;
-        front.visible = true;
+        top.position.y = (visibleLayers - 1) * deckTop / (cards.length - 1) + seat.lift;
         front.position.copy(top.position);
         front.position.y += 0.01;
         front.rotation.y = top.rotation.y;
       }
+      return deckMoved;
     }
     update();
     return {
@@ -525,8 +513,8 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
       return light;
     });
     const highlights = [-10.45, -7.1, -4.55, -1.15, 0.42, 2.38, 5.17, 8.52, 11.5].map((x, i) => {
-      const light = new PointLight(i % 2 ? 15486505 : 16409904, 0.53, 1.64, 2);
-      light.position.set(x, 0.12, center(x));
+      const light = new PointLight(i % 2 ? 15486505 : 16409904, 0.22, 1.18, 2);
+      light.position.set(x, -0.035, center(x));
       scene.add(light);
       return light;
     });
@@ -537,7 +525,7 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
     let movingCards = false;
     function render() {
       for (let i = 0; i < highlights.length; i++) {
-        highlights[i].intensity = 0.43 + 0.084 * Math.sin(heatClock.value * 0.81 + i * 2.14) + 0.21 * pulse.value;
+        highlights[i].intensity = 0.20 + 0.035 * Math.sin(heatClock.value * 0.81 + i * 2.14) + 0.08 * pulse.value;
       }
       sparks.points.visible = !reduce.matches;
       renderer.render(scene, camera);
@@ -561,11 +549,12 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
         frame = 0;
         return;
       }
-      if (now - lastDraw >= 32) {
-        const delta = prev ? Math.min((now - prev) / 1e3, 0.095) : 0;
-        prev = lastDraw = now;
-        heatClock.value += delta;
-        pulse.value = Math.max(0, pulse.value - delta * 1.65);
+      const delta = prev ? Math.min((now - prev) / 1e3, .095) : 0;
+      prev = now;
+      heatClock.value += delta;
+      pulse.value = Math.max(0, pulse.value - delta * 1.65);
+      if (!movingCards && now - lastDraw >= (pulse.value > 0 ? 32 : 46)) {
+        lastDraw = now;
         render();
       }
       frame = requestAnimationFrame(tick);
@@ -579,12 +568,15 @@ function mountArenaScene(root, canvas, layout, signal, onReady) {
       if (!reduce.matches) frame = requestAnimationFrame(tick);
     }
     root.addEventListener("arena:pose", () => {
-      arranged.update();
-      renderer.shadowMap.needsUpdate = true;
+      if (arranged.update()) renderer.shadowMap.needsUpdate = true;
       const moving = Object.values(seats).some(seat => seat.moving);
-      const movementChanged = moving !== movingCards;
+      const stopped = movingCards && !moving;
       movingCards = moving;
-      if ((reduce.matches || movementChanged) && !document.hidden) render();
+      const now = performance.now();
+      if (!document.hidden && (reduce.matches || stopped || now - lastDraw >= 15)) {
+        lastDraw = now;
+        render();
+      }
     }, listener);
     root.addEventListener("arena:impact", (event) => {
       if (!reduce.matches) pulse.value = typeof event.detail?.strength === "number" ? event.detail.strength : 1;

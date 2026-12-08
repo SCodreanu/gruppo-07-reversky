@@ -128,6 +128,18 @@ function withNames(battle: BattleDetail): BattleEvent[] {
 }
 
 /** Life points as shown on the table: never below 0, as in the mockup. */
+export function deckCopyCount(deck: readonly unknown[]): number | null {
+  if (!deck.length) return null;
+  let total = 0;
+  for (const card of deck) {
+    if (!card || typeof card !== "object" || !("quantity" in card)) return null;
+    const { quantity } = card;
+    if (typeof quantity !== "number" || !Number.isSafeInteger(quantity) || quantity <= 0) return null;
+    total += quantity;
+  }
+  return total;
+}
+
 export function shownLife(value: number): number {
   return Math.max(0, value);
 }
@@ -222,7 +234,18 @@ export function buildTimeline(battle: BattleDetail): Timeline {
             board[side].hidden = Math.max(0, board[side].hidden - 1);
             board[side].revealedHidden = card;
             const effect = str(data.effect);
-            if (effect) badges.push({ side, target: "creature", text: effect.replace(/ to .*$/, ""), tone: "up" });
+            if (effect) {
+              const modifiers = [...effect.matchAll(/([+−-])\d+\s+(?:ATK|DEF)\b/g)];
+              const increase = modifiers.some(([, sign]) => sign === "+");
+              const decrease = modifiers.some(([, sign]) => sign !== "+");
+              const tone = increase === decrease ? "neutral" : increase ? "up" : "down";
+              const rival = other(side);
+              const targetName = effect.match(/\bto (.+)$/)?.[1];
+              const mine = board[side].creature?.name;
+              const theirs = board[rival].creature?.name;
+              const targetSide = targetName && targetName === theirs && targetName !== mine ? rival : side;
+              badges.push({ side: targetSide, target: "creature", text: modifiers.map(([value]) => value).join(" · ") || "Hidden revealed", tone });
+            }
           }
           break;
         case "TERRAIN_PLACED": {
