@@ -84,18 +84,6 @@
 .play:is(:hover, :focus-visible, [aria-current]) { color: var(--bone); }
 .play:is(:hover, :focus-visible)::before { filter: brightness(1.09) drop-shadow(0 2px 3px rgb(0 0 0 / 55%)); }
 .play > :is(svg, span) { translate: 0 var(--play-offset); }
-.play[aria-current]::after {
-  content: "";
-  position: absolute;
-  top: calc(50% + var(--play-offset) + .62em);
-  left: 50%;
-  width: 20px;
-  height: 2px;
-  translate: -50% 0;
-  border-radius: 2px;
-  background: var(--bone);
-  pointer-events: none;
-}
 .play svg {
   flex: 0 0 auto;
   width: clamp(18px, 1.5vw, 22px);

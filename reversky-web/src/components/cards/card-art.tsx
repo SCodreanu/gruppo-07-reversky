@@ -66,6 +66,7 @@ export function CardArt({
       <Image
         alt={card.name}
         data-card-art=""
+        data-card-art-ready={status === "loaded"}
         className={`${styles.art} ${status === "loaded" ? styles.artLoaded : ""}`}
         fill
         onError={() => {
