@@ -30,7 +30,11 @@ function orbStyle([x, y, radius]: Orb): CSSProperties {
 const missingArt = new Set<string>();
 
 /** ATK and DEF shown in the orbs of the art. In a battle they can differ from the card's base values. */
-export type CardStats = { atk: number; def: number };
+export type CardStats = {
+  atk: number; def: number;
+  atkFrom?: number; atkKey?: number; atkAfterEntry?: boolean;
+  defFrom?: number; defKey?: number; defAfterEntry?: boolean;
+};
 
 function statClass(current: number, base: number | null): string {
   if (base === null || current === base) return "";
@@ -60,6 +64,8 @@ export function CardArt({
   if (!url || status === "missing" || missingArt.has(url)) return null;
   const atk = stats?.atk ?? card.atk;
   const def = stats?.def ?? card.def;
+  const countAtk = stats?.atkFrom !== undefined && stats.atkFrom !== atk;
+  const countDef = stats?.defFrom !== undefined && stats.defFrom !== def;
   const orbs = ORBS[String(card.id)] ?? AVERAGE_ORBS;
   return (
     <>
@@ -87,8 +93,24 @@ export function CardArt({
       {status === "loaded" && atk !== null && def !== null && (
         // Decorative: the text face under the art keeps ATK and DEF for screen readers
         <span className={styles.orbLayer} data-card-orbs="" aria-hidden="true">
-          <span className={`${styles.orb} ${statClass(atk, card.atk)}`} style={orbStyle(orbs[0])}>{atk}</span>
-          <span className={`${styles.orb} ${statClass(def, card.def)}`} style={orbStyle(orbs[1])}>{def}</span>
+          <span
+            key={countAtk ? `atk-${stats?.atkKey ?? stats?.defKey ?? atk}` : "atk"}
+            className={`${styles.orb} ${statClass(atk, card.atk)}`}
+            style={countAtk ? { ...orbStyle(orbs[0]), "--arena-atk-count": String(atk), "--arena-atk-from": String(stats!.atkFrom), "--arena-atk-to": String(atk) } as CSSProperties : orbStyle(orbs[0])}
+            data-atk-counting={countAtk ? "true" : undefined}
+            data-after-entry={countAtk && stats?.atkAfterEntry ? "true" : undefined}
+          >
+            {countAtk ? <span className="arena-atk-count-value">{atk}</span> : atk}
+          </span>
+          <span
+            key={countDef ? `def-${stats?.defKey ?? def}` : "def"}
+            className={`${styles.orb} ${statClass(def, card.def)}`}
+            style={countDef ? { ...orbStyle(orbs[1]), "--arena-def-count": String(def), "--arena-def-from": String(stats!.defFrom), "--arena-def-to": String(def) } as CSSProperties : orbStyle(orbs[1])}
+            data-def-counting={countDef ? "true" : undefined}
+            data-after-entry={countDef && stats?.defAfterEntry ? "true" : undefined}
+          >
+            {countDef ? <span className="arena-def-count-value">{def}</span> : def}
+          </span>
         </span>
       )}
     </>
