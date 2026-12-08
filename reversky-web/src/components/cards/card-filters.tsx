@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { gameFetch } from "@/lib/api/browser";
 import type { CardType, Faction, Rarity } from "@/lib/api/contracts";
+import { DropdownSelect } from "@/components/dropdown-select";
 import { CARD_TYPES, shortFactionName, typeLabel } from "./card-meta";
 import styles from "./cards.module.css";
 
@@ -73,31 +74,45 @@ export function CardFilters({
       </label>
       <label className={styles.filterField}>
         <span className="field-label">Type</span>
-        <select className="text-input" value={values.type} onChange={(event) => onChange({ ...values, type: event.target.value as CardType | "" })}>
-          <option value="">All types</option>
-          {CARD_TYPES.map((type) => <option key={type} value={type}>{typeLabel(type)}</option>)}
-        </select>
+        <DropdownSelect
+          value={values.type}
+          onChange={(type) => onChange({ ...values, type: type as CardType | "" })}
+          options={[
+            { value: "", label: "All types" },
+            ...CARD_TYPES.map((type) => ({ value: type, label: typeLabel(type) })),
+          ]}
+        />
       </label>
       <label className={styles.filterField}>
         <span className="field-label">Rarity</span>
-        <select className="text-input" value={values.rarityId} onChange={(event) => onChange({ ...values, rarityId: event.target.value })}>
-          <option value="">All rarities</option>
-          {rarities.map((rarity) => <option key={rarity.id} value={rarity.id}>{rarity.name}</option>)}
-        </select>
+        <DropdownSelect
+          value={values.rarityId}
+          onChange={(rarityId) => onChange({ ...values, rarityId })}
+          options={[
+            { value: "", label: "All rarities" },
+            ...rarities.map((rarity) => ({ value: String(rarity.id), label: rarity.name })),
+          ]}
+        />
       </label>
       <label className={styles.filterField}>
         <span className="field-label">Theory</span>
-        <select className="text-input" value={values.factionId} onChange={(event) => onChange({ ...values, factionId: event.target.value })}>
-          <option value="">All Theories</option>
-          {factions.map((faction) => <option key={faction.id} value={faction.id}>{shortFactionName(faction.name)}</option>)}
-        </select>
+        <DropdownSelect
+          value={values.factionId}
+          onChange={(factionId) => onChange({ ...values, factionId })}
+          options={[
+            { value: "", label: "All Theories" },
+            ...factions.map((faction) => ({ value: String(faction.id), label: shortFactionName(faction.name) })),
+          ]}
+        />
       </label>
       {sortOptions && onSortChange && (
         <label className={styles.filterField}>
           <span className="field-label">Sort</span>
-          <select className="text-input" value={sort} onChange={(event) => onSortChange(event.target.value)}>
-            {sortOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
+          <DropdownSelect
+            value={sort ?? sortOptions[0]?.value ?? ""}
+            onChange={onSortChange}
+            options={sortOptions}
+          />
         </label>
       )}
       <div className={styles.filterSummary}>
