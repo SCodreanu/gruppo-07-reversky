@@ -9,13 +9,12 @@ import { CardDetailDialog } from "@/components/cards/card-detail-dialog";
 import { CardFace, cardFrameClass } from "@/components/cards/card-tile";
 import { ProfileAvatar } from "@/components/home/profile-avatar";
 import type { BattleDetail, BattleEvent, CatalogCard } from "@/lib/api/contracts";
-import { shownLife, type Badge, type FieldCreature, type Phase, type Side, type Timeline } from "@/lib/battle/timeline";
-import { DECK_LAYERS } from "./arena-projection";
-import { ArenaViewport } from "./arena-viewport";
+import { deckCopyCount, shownLife, type Badge, type FieldCreature, type Phase, type Side, type Timeline } from "@/lib/battle/timeline";
+import { ArenaViewport, type ArenaAction, type ArenaArrival, type ArenaDeck } from "./arena-viewport";
 import { modeLabel, winnerLabel, type CardLookup } from "./use-battle";
 import "./arena-table.css";
 
-const PHASE_MS: Record<Phase["kind"], number> = { deploy: 1700, effects: 1500, battle: 1900, after: 1500, points: 1700, end: 1500 };
+const PHASE_MS: Record<Phase["kind"], number> = { deploy: 1700, effects: 1500, battle: 1250, after: 1500, points: 1700, end: 1500 };
 const BACK = "/images/arena/reversky-back.webp";
 const SLOTS_KEY = "reversky:arena:empty-slots";
 const ROTATE_QUERY = "(width < 600px) and (orientation: portrait)";
@@ -28,8 +27,8 @@ const ICONS = {
   phone: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M12 18h.01",
 };
 type Player = { name: string; avatar: number; you: boolean };
-type Inspected = { card: CatalogCard; creature?: FieldCreature; label?: string; seatId: string };
-type EffectCue = { sourceSeat?: string; targetSeat: string; tone: Badge["tone"]; afterEntry?: boolean };
+type Inspected = { card: CatalogCard; creature?: FieldCreature; label?: string };
+type EffectCue = { targetSeat: string; tone: Badge["tone"]; afterEntry?: boolean };
 type PlayerOutcome = "winner" | "loser" | "draw";
 
 function outcomeForSide(outcome: BattleDetail["outcome"], side: Side): PlayerOutcome | undefined {
@@ -42,7 +41,7 @@ function sidePrefix(side: Side): string {
   return side === "me" ? "my" : "rival";
 }
 
-function eventPrefix(event: BattleEvent, mySide: BattleDetail["mySide"]): string | null {
+function eventPrefix(event: BattleEvent, mySide: BattleDetail["mySide"]): "my" | "rival" | null {
   if (event.side !== "CHALLENGER" && event.side !== "OPPONENT") return null;
   return event.side === mySide ? "my" : "rival";
 }
@@ -79,33 +78,6 @@ function effectCuesForPhase(phase: Phase, mySide: BattleDetail["mySide"]): Effec
     const creature = phase.board[side].creature;
     return creature ? [{ name: creature.name, side, seatId: sidePrefix(side) + "-creature" }] : [];
   });
-  const sources: { name: string; seatId: string }[] = [];
-  const addSource = (name: unknown, seatId: string) => {
-    if (typeof name === "string" && name.length) sources.push({ name, seatId });
-  };
-
-  for (const side of ["me", "opponent"] as const) {
-    const state = phase.board[side];
-    const prefix = sidePrefix(side);
-    addSource(state.terrain, prefix + "-terrain");
-    addSource(state.item, prefix + "-item");
-    addSource(state.revealedHidden, prefix + "-hidden");
-    addSource(state.spell, prefix + "-spell");
-    if (state.creature) addSource(state.creature.name, prefix + "-creature");
-  }
-  for (const event of phase.events) {
-    const prefix = eventPrefix(event, mySide);
-    if (!prefix) continue;
-    const card = event.data?.card;
-    switch (event.type) {
-      case "SPELL_RESOLVED": addSource(card, prefix + "-spell"); break;
-      case "HIDDEN_TRIGGERED": addSource(card, prefix + "-hidden"); break;
-      case "TERRAIN_PLACED": addSource(card, prefix + "-terrain"); break;
-      case "ITEM_PLACED":
-      case "ITEM_CONSUMED": addSource(card, prefix + "-item"); break;
-    }
-  }
-
   const cues: EffectCue[] = [];
   for (const event of phase.events) {
     if (!["EFFECT_TRIGGERED", "HIDDEN_TRIGGERED", "ITEM_CONSUMED", "SPELL_RESOLVED"].includes(event.type ?? "")) continue;
@@ -133,25 +105,9 @@ function effectCuesForPhase(phase: Phase, mySide: BattleDetail["mySide"]): Effec
       ? (/prevents|reduces|less|stays at/i.test(description) ? "up" : "down")
       : statSigns.includes("+") ? "up" : "neutral";
 
-    let sourceSeat: string | undefined;
-    if (event.type === "HIDDEN_TRIGGERED" || event.type === "ITEM_CONSUMED" || event.type === "SPELL_RESOLVED") {
-      const slot = event.type === "HIDDEN_TRIGGERED" ? "hidden" : event.type === "ITEM_CONSUMED" ? "item" : "spell";
-      if (typeof data.card === "string") sourceSeat = prefix + "-" + slot;
-    } else {
-      const parenthetical = [...description.matchAll(/\(([^()]*)\)/g)].at(-1)?.[1] ?? "";
-      const fromClause = description.match(/\bfrom\s+(.+)$/i)?.[1] ?? "";
-      const candidate = sources.filter(source => source.name !== targetName && description.includes(source.name))
-        .sort((a, b) => Number(parenthetical.includes(b.name)) - Number(parenthetical.includes(a.name))
-          || Number(fromClause.includes(b.name)) - Number(fromClause.includes(a.name))
-          || b.name.length - a.name.length)[0];
-      sourceSeat = candidate?.seatId;
-      if (!sourceSeat && damageTarget && eventCard) {
-        sourceSeat = creatures.find(creature => creature.name === eventCard && creature.side === eventSide)?.seatId;
-      }
-    }
-    cues.push({ sourceSeat: sourceSeat === target.seatId ? undefined : sourceSeat, targetSeat: target.seatId, tone });
+    cues.push({ targetSeat: target.seatId, tone });
   }
-  return [...new Map(cues.map(cue => [`${cue.sourceSeat ?? ""}:${cue.targetSeat}:${cue.tone}`, cue])).values()];
+  return cues;
 }
 
 function arrivalSeatForEvent(event: BattleEvent, mySide: BattleDetail["mySide"]): string | null {
@@ -167,10 +123,6 @@ function arrivalSeatForEvent(event: BattleEvent, mySide: BattleDetail["mySide"])
       }
     case "CREATURE_ENTERED": return prefix + "-creature";
     case "HIDDEN_SET": return prefix + "-hidden";
-    case "HIDDEN_TRIGGERED": return prefix + "-hidden";
-    case "SPELL_RESOLVED": return prefix + "-spell";
-    case "TERRAIN_PLACED": return prefix + "-terrain";
-    case "ITEM_PLACED": return prefix + "-item";
     default: return null;
   }
 }
@@ -264,13 +216,13 @@ function PlayerChip({ player, life, previousLife, maximum, badges, phaseIndex, a
   </div>;
 }
 
-function Seat({ id, label, name, card, exitCard, exitKind, creature, hidden, showEmpty, inspect, spell, inspecting = false, effectTone, effectAfterEntry = false, shielded = false, outcome, eliminatedEvent = false, arriving = false, arrivalStep = 0, badges = [], badgeStep = 0, atkFrom, defFrom, woundLevel, afterEntry = false }: {
+function Seat({ id, label, name, card, exitCard, exitKind, creature, hidden, showEmpty, inspect, spell, effectTone, effectAfterEntry = false, shielded = false, outcome, eliminatedEvent = false, arriving, badges = [], badgeStep = 0, atkFrom, defFrom, woundLevel, afterEntry = false }: {
   id: string; label?: string; name?: string | null; card?: CatalogCard; creature?: FieldCreature;
   exitCard?: CatalogCard; exitKind?: "consume" | "replace";
-  hidden?: boolean; showEmpty?: boolean; inspect: (detail: Inspected, source: HTMLButtonElement) => void; spell?: boolean; inspecting?: boolean;
+  hidden?: boolean; showEmpty?: boolean; inspect: (detail: Inspected) => void; spell?: boolean;
   effectTone?: Badge["tone"]; effectAfterEntry?: boolean; shielded?: boolean;
   outcome?: PlayerOutcome; eliminatedEvent?: boolean;
-  arriving?: boolean; arrivalStep?: number;
+  arriving?: ArenaArrival;
   badges?: Badge[]; badgeStep?: number;
   atkFrom?: number; defFrom?: number;
   woundLevel?: "worn" | "critical";
@@ -278,44 +230,48 @@ function Seat({ id, label, name, card, exitCard, exitKind, creature, hidden, sho
 }) {
   const filled = Boolean(name || hidden || card || exitCard);
   const terrain = id.endsWith("terrain");
-  const damaged = badges.some(badge => badge.tone === "down" && badge.target === "creature" && badge.text.includes("DEF"));
-  return <figure className={`arena-seat${terrain ? " arena-terrain" : ""}${spell ? " arena-spell" : ""}`} data-seat={id} data-occupied={filled} data-eliminated={creature?.eliminated || undefined} data-death-event={eliminatedEvent ? "true" : undefined} data-badge={badges.length ? "true" : undefined} data-damaged={damaged || undefined} data-wounded={woundLevel} data-effect-aura={effectTone} data-aura-after-entry={effectAfterEntry ? "true" : undefined} data-shielded={shielded ? "true" : undefined} data-outcome={outcome}>
-    <div className="arena-card-motion" data-card-inspecting={inspecting ? "true" : undefined} data-exiting={!card && exitCard ? "true" : undefined} data-exit-kind={!card && exitCard ? exitKind : undefined} data-revealing={id.endsWith("-hidden") && arriving && card ? "true" : undefined} data-arriving={arriving ? "true" : undefined} data-arrival-step={arriving ? arrivalStep % 2 : undefined} data-flip={arriving && card ? "true" : undefined}>
-      {card ? <button key={spell ? name : undefined} className={cardFrameClass(card, "arena-face")} type="button" onClick={event => inspect({ card, creature, label, seatId: id }, event.currentTarget)} aria-label={card.name + (creature ? ", ATK " + Math.max(0, creature.atk) + ", DEF " + Math.max(0, creature.def) : "") + ": show the card details"}>
-        <CardFace card={card} sizes="220px" priority stats={creature ? { atk: Math.max(0, creature.atk), def: Math.max(0, creature.def), atkFrom, atkKey: badgeStep, atkAfterEntry: afterEntry, defFrom, defKey: badgeStep, defAfterEntry: afterEntry } : undefined} />
-        {woundLevel && <span className="arena-wound-overlay" data-severity={woundLevel} aria-hidden="true" />}
-      </button> : exitCard ? <div className={cardFrameClass(exitCard, "arena-face")} aria-hidden="true"><CardFace card={exitCard} sizes="220px" /></div>
-        : hidden ? <Image className="arena-back" src={BACK} width={460} height={644} alt="Face-down hidden card" unoptimized />
-        : name ? <div className="arena-etched">{name}</div> : showEmpty && label ? <div className="arena-etched">{label}</div> : null}
+  return <figure className={`arena-seat${terrain ? " arena-terrain" : ""}${spell ? " arena-spell" : ""}`} data-seat={id} data-occupied={filled} data-arriving={arriving ? "true" : undefined} data-eliminated={creature?.eliminated || undefined} data-badge={badges.length ? "true" : undefined} data-wounded={woundLevel} data-effect-aura={effectTone} data-aura-after-entry={effectAfterEntry ? "true" : undefined} data-shielded={shielded ? "true" : undefined} data-outcome={outcome} style={arriving ? { "--seat-arrival-start": arriving.start, "--seat-arrival-span": arriving.end - arriving.start } as CSSProperties : undefined}>
+    <div className="arena-seat-plane">
+      <div className="arena-card-motion" inert={creature?.eliminated || undefined} data-exiting={!card && exitCard ? "true" : undefined} data-exit-kind={!card && exitCard ? exitKind : undefined}>
+        <div className="arena-card-volume" data-solid={filled || undefined}>
+          {filled && <><span className="arena-card-back-plane" aria-hidden="true" /><span className="arena-card-edges" aria-hidden="true"><i /><i /><i /><i /></span><span className="arena-card-reflection" aria-hidden="true" /><span className="arena-card-hit" aria-hidden="true" /></>}
+          {card ? <button key={spell ? name : undefined} className={cardFrameClass(card, "arena-face")} type="button" onClick={() => inspect({ card, creature, label })} aria-label={card.name + (creature ? ", ATK " + Math.max(0, creature.atk) + ", DEF " + Math.max(0, creature.def) : "") + ": show the card details"}>
+            <CardFace card={card} sizes="220px" priority stats={creature ? { atk: Math.max(0, creature.atk), def: Math.max(0, creature.def), atkFrom, atkKey: badgeStep, atkAfterEntry: afterEntry, defFrom, defKey: badgeStep, defAfterEntry: afterEntry } : undefined} />
+            {woundLevel && <span className="arena-wound-overlay" data-severity={woundLevel} aria-hidden="true" />}
+          </button> : exitCard ? <div className={cardFrameClass(exitCard, "arena-face")} aria-hidden="true"><CardFace card={exitCard} sizes="220px" /></div>
+            : hidden ? <Image className="arena-back" src={BACK} width={460} height={644} alt="Face-down hidden card" unoptimized />
+            : name ? <div className="arena-etched">{name}</div> : showEmpty && label ? <div className="arena-etched">{label}</div> : null}
+        </div>
+      </div>
+      {card && exitCard && <div className="arena-card-motion arena-card-exit" data-exiting="true" data-exit-kind={exitKind} aria-hidden="true"><div className={cardFrameClass(exitCard, "arena-face")}><CardFace card={exitCard} sizes="220px" /></div></div>}
+      {shielded && <span key={`shield-${badgeStep}`} className="arena-shield-ring" data-after-entry={effectAfterEntry ? "true" : undefined} aria-hidden="true" />}
+      {eliminatedEvent && <span key={`eliminated-${badgeStep}`} className="arena-eliminated">Eliminated</span>}
     </div>
-    {card && exitCard && <div className="arena-card-motion arena-card-exit" data-exiting="true" data-exit-kind={exitKind} aria-hidden="true"><div className={cardFrameClass(exitCard, "arena-face")}><CardFace card={exitCard} sizes="220px" /></div></div>}
-    {shielded && <span key={badgeStep} className="arena-shield-ring" data-after-entry={effectAfterEntry ? "true" : undefined} aria-hidden="true" />}
-    {badges.map((badge, badgeIndex) => <span className={`arena-combat-badge is-${badge.tone}`} data-after-entry={afterEntry ? "true" : undefined} key={`${badgeStep}-${badgeIndex}`} aria-hidden="true">{badge.text}</span>)}
+    {badges.length > 0 && <span key={`stats-${badgeStep}`} className="arena-combat-badges" data-after-entry={afterEntry ? "true" : undefined} aria-hidden="true">
+      {badges.map((badge, badgeIndex) => <span className={`arena-combat-badge is-${badge.tone}`} key={`${badgeStep}-${badgeIndex}`} aria-hidden="true">{badge.text}</span>)}
+    </span>}
     {filled && label && <figcaption>{label}</figcaption>}
-    {eliminatedEvent && <span key={badgeStep} className="arena-eliminated">Eliminated</span>}
   </figure>;
 }
 
-function Deck({ id, drawn, total, outcome }: { id: string; drawn: number; total: number; outcome?: PlayerOutcome }) {
-  const visibleLayers = Math.max(1, DECK_LAYERS - drawn);
-  const empty = total > 0 && drawn >= total;
-  return <figure className="arena-seat arena-deck" data-seat={id} data-occupied="true" data-empty={empty ? "true" : undefined} data-outcome={outcome} style={{ "--deck-scale": String(visibleLayers / DECK_LAYERS) } as CSSProperties}>
-    <Image className="arena-deck-fallback" src={BACK} width={460} height={644} alt="" unoptimized />
-    {empty && <span className="arena-deck-empty" aria-hidden="true" />}
-    <figcaption>Deck</figcaption>
+function Deck({ id, stock, outcome }: { id: string; stock: ArenaDeck; outcome?: PlayerOutcome }) {
+  const empty = stock.total !== null && stock.drawn >= stock.total;
+  return <figure className="arena-seat arena-deck" data-seat={id} data-occupied={!empty} data-empty={empty ? "true" : undefined} data-outcome={outcome}>
+    <div className="arena-seat-plane"><Image className="arena-deck-fallback" src={BACK} width={460} height={644} alt="" unoptimized /></div>
+    <figcaption>{empty ? "Deck empty" : "Deck"}</figcaption>
   </figure>;
 }
 
-function SideSeats({ side, mySide, phase, previousPhase, animateStats, cards, showEmpty, inspect, inspectionSeat, arrivals, arrivalStep, drawn, deckTotal, badgeStep, effectCues, resultOutcome }: {
-  side: Side; mySide: BattleDetail["mySide"]; phase: Phase; cards: CardLookup; showEmpty: boolean; inspect: (detail: Inspected, source: HTMLButtonElement) => void; inspectionSeat?: string;
-  arrivals: string[]; arrivalStep: number; drawn: number; deckTotal: number; badgeStep: number;
+function SideSeats({ side, mySide, phase, previousPhase, animateStats, cards, showEmpty, inspect, arrivals, stock, badgeStep, effectCues, resultOutcome }: {
+  side: Side; mySide: BattleDetail["mySide"]; phase: Phase; cards: CardLookup; showEmpty: boolean; inspect: (detail: Inspected) => void;
+  arrivals: ArenaArrival[]; stock: ArenaDeck; badgeStep: number;
   effectCues: EffectCue[]; resultOutcome?: PlayerOutcome;
   previousPhase?: Phase; animateStats: boolean;
 }) {
   const state = phase.board[side];
   const prefix = side === "me" ? "my" : "rival";
   const find = (name: string | null | undefined) => name ? cards[side].get(name) ?? cards.any.get(name) : undefined;
-  const arriving = (slot: string) => arrivals.includes(prefix + "-" + slot);
+  const arriving = (slot: string) => arrivals.find(arrival => arrival.seatId === prefix + "-" + slot);
   const itemWasConsumed = phase.events.some(event => event.type === "ITEM_CONSUMED" && eventIsForSide(event, side, mySide));
   const consumedItem = itemWasConsumed && previousPhase?.board[side].item !== state.item ? previousPhase?.board[side].item : null;
   const replacedTerrain = phase.events
@@ -330,7 +286,7 @@ function SideSeats({ side, mySide, phase, previousPhase, animateStats, cards, sh
   const creatureName = creature?.name;
   const shielded = creatureName !== undefined && phase.events.some(event => eventIsForSide(event, side, mySide) && shieldEffectTargets(event, creatureName));
   const fullyBlockedAttack = creatureName !== undefined && attackWasFullyBlocked(phase, side, mySide, creatureName);
-  const afterEntry = arrivals.some(id => id.endsWith("-creature")) && badges.length > 0;
+  const afterEntry = arrivals.some(({ seatId }) => seatId.endsWith("-creature")) && badges.length > 0;
   const creatureEffectAfterEntry = effectCue?.afterEntry ?? (afterEntry || (arriving("creature") && shielded));
   const previousCreature = previousPhase?.board[side].creature;
   const previousAtk = previousCreature && creature && previousCreature.name === creature.name ? Math.max(0, previousCreature.atk) : undefined;
@@ -344,12 +300,12 @@ function SideSeats({ side, mySide, phase, previousPhase, animateStats, cards, sh
   const woundLevel = creature && currentDef !== undefined && currentDef < creature.baseDef && currentDef <= lowDefThreshold
     ? currentDef <= 1 ? "critical" as const : "worn" as const : undefined;
   return <>
-    <Seat id={prefix + "-creature"} name={creature?.name} card={find(creature?.name)} creature={creature} inspect={inspect} inspecting={inspectionSeat === prefix + "-creature"} effectTone={effectCue?.tone ?? badges.at(-1)?.tone} effectAfterEntry={creatureEffectAfterEntry} shielded={shielded || fullyBlockedAttack} outcome={resultOutcome} eliminatedEvent={eliminatedEvent} arriving={arriving("creature")} arrivalStep={arrivalStep} badges={badges} badgeStep={badgeStep} atkFrom={atkFrom} defFrom={defFrom} woundLevel={woundLevel} afterEntry={afterEntry && badges.length > 0} />
-    <Seat id={prefix + "-hidden"} label={state.revealedHidden ? "Hidden revealed" : "Hidden"} name={state.revealedHidden} card={find(state.revealedHidden)} hidden={!state.revealedHidden && state.hidden > 0} showEmpty={showEmpty} inspect={inspect} inspecting={inspectionSeat === prefix + "-hidden"} outcome={resultOutcome} arriving={arriving("hidden")} arrivalStep={arrivalStep} />
-    <Seat id={prefix + "-item"} label="Item" name={state.item} card={find(state.item)} exitCard={consumedItem ? find(consumedItem) : undefined} exitKind="consume" showEmpty={showEmpty} inspect={inspect} inspecting={inspectionSeat === prefix + "-item"} outcome={resultOutcome} arriving={arriving("item")} arrivalStep={arrivalStep} />
-    <Seat id={prefix + "-terrain"} label="Terrain" name={state.terrain} card={find(state.terrain)} exitCard={exitingTerrain} exitKind="replace" showEmpty={showEmpty} inspect={inspect} inspecting={inspectionSeat === prefix + "-terrain"} outcome={resultOutcome} arriving={arriving("terrain")} arrivalStep={arrivalStep} />
-    <Deck id={prefix + "-deck"} drawn={drawn} total={deckTotal} outcome={resultOutcome} />
-    <Seat id={prefix + "-spell"} label="Spell" name={state.spell} card={find(state.spell)} inspect={inspect} inspecting={inspectionSeat === prefix + "-spell"} outcome={resultOutcome} spell arriving={arriving("spell")} arrivalStep={arrivalStep} />
+    <Seat id={prefix + "-creature"} name={creature?.name} card={find(creature?.name)} creature={creature} inspect={inspect} effectTone={effectCue?.tone ?? badges.at(-1)?.tone} effectAfterEntry={creatureEffectAfterEntry} shielded={shielded || fullyBlockedAttack} outcome={resultOutcome} eliminatedEvent={eliminatedEvent} arriving={arriving("creature")} badges={badges} badgeStep={badgeStep} atkFrom={atkFrom} defFrom={defFrom} woundLevel={woundLevel} afterEntry={afterEntry && badges.length > 0} />
+    <Seat id={prefix + "-hidden"} label={state.revealedHidden ? "Hidden revealed" : "Hidden"} name={state.revealedHidden} card={find(state.revealedHidden)} hidden={!state.revealedHidden && state.hidden > 0} showEmpty={showEmpty} inspect={inspect} outcome={resultOutcome} arriving={arriving("hidden")} />
+    <Seat id={prefix + "-item"} label="Item" name={state.item} card={find(state.item)} exitCard={consumedItem ? find(consumedItem) : undefined} exitKind="consume" showEmpty={showEmpty} inspect={inspect} outcome={resultOutcome} arriving={arriving("item")} />
+    <Seat id={prefix + "-terrain"} label="Terrain" name={state.terrain} card={find(state.terrain)} exitCard={exitingTerrain} exitKind="replace" showEmpty={showEmpty} inspect={inspect} outcome={resultOutcome} arriving={arriving("terrain")} />
+    <Deck id={prefix + "-deck"} stock={stock} outcome={resultOutcome} />
+    <Seat id={prefix + "-spell"} label="Spell" name={state.spell} card={find(state.spell)} inspect={inspect} outcome={resultOutcome} spell arriving={arriving("spell")} />
   </>;
 }
 
@@ -397,9 +353,6 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
   const [playing, setPlaying] = useState(true);
   const [logOpen, setLogOpen] = useState(false);
   const [inspected, setInspected] = useState<Inspected | null>(null);
-  const [inspectionMotion, setInspectionMotion] = useState<{ seatId: string; x: number; y: number; scale: number; returning?: boolean } | null>(null);
-  const inspectionTimer = useRef<number | null>(null);
-  const inspectionReturnTimer = useRef<number | null>(null);
   const [speed, setSpeed] = useState<1 | 2>(1);
   const [showEmpty, toggleEmpty] = useSlotPreference();
   const [manualIndex, setManualIndex] = useState(-1);
@@ -412,42 +365,12 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
   const meOutcome = atCompletedEnd ? outcomeForSide(battle.outcome, "me") : undefined;
   const opponentOutcome = atCompletedEnd ? outcomeForSide(battle.outcome, "opponent") : undefined;
   const lowLife = [phase.board.me.life, phase.board.opponent.life].some(life => life > 0 && life <= timeline.startingLife / 3);
-  const overlay = !sceneReady || logOpen || inspected !== null || inspectionMotion !== null || portrait || (atEnd && !resultDismissed);
-  const inspectCard = useCallback((detail: Inspected, source: HTMLButtonElement) => {
-    window.clearTimeout(inspectionTimer.current ?? undefined);
-    window.clearTimeout(inspectionReturnTimer.current ?? undefined);
-    const world = source.closest<HTMLElement>(".arena-world");
-    const rect = source.getBoundingClientRect();
-    const worldScale = world ? world.getBoundingClientRect().width / 1600 : 1;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setInspected(detail);
-      return;
-    }
-    const targetWidth = Math.min(300, window.innerWidth * 0.42);
-    setInspectionMotion({
-      seatId: detail.seatId,
-      x: (window.innerWidth / 2 - (rect.left + rect.width / 2)) / Math.max(worldScale, 0.01),
-      y: (window.innerHeight / 2 - (rect.top + rect.height / 2)) / Math.max(worldScale, 0.01),
-      scale: Math.max(1, Math.min(2.8, targetWidth / Math.max(rect.width, 1))),
-    });
-    inspectionTimer.current = window.setTimeout(() => setInspected(detail), 340);
-  }, []);
-  const closeInspection = useCallback(() => {
-    window.clearTimeout(inspectionTimer.current ?? undefined);
-    setInspected(null);
-    setInspectionMotion(current => current ? { ...current, returning: true } : null);
-    window.clearTimeout(inspectionReturnTimer.current ?? undefined);
-    inspectionReturnTimer.current = window.setTimeout(() => setInspectionMotion(null), 300);
-  }, []);
-  useEffect(() => () => {
-    window.clearTimeout(inspectionTimer.current ?? undefined);
-    window.clearTimeout(inspectionReturnTimer.current ?? undefined);
-  }, []);
-  useEffect(() => {
-    if (!playing || atEnd || overlay) return;
-    const timer = window.setTimeout(() => setIndex(value => Math.min(last, value + 1)), PHASE_MS[phase.kind] / speed);
-    return () => window.clearTimeout(timer);
-  }, [playing, atEnd, overlay, index, last, phase.kind, speed]);
+  const overlay = !sceneReady || logOpen || inspected !== null || portrait || (atEnd && !resultDismissed);
+  const closeInspection = useCallback(() => setInspected(null), []);
+  const advancePhase = useCallback(() => {
+    setManualIndex(-1);
+    setIndex(value => Math.min(last, value + 1));
+  }, [last]);
 
   const round = Math.max(0, timeline.roundStarts.findLastIndex(start => start.index <= index));
   const total = timeline.roundStarts.length;
@@ -474,61 +397,97 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
     return () => window.removeEventListener("keydown", keys);
   }, [atEnd, next, overlay, previous]);
 
-  const drawCounts = useMemo(() => {
+  const deckHistory = useMemo(() => {
     const counts = { my: 0, rival: 0 };
-    for (let phaseIndex = 0; phaseIndex <= index; phaseIndex++) {
-      for (const event of timeline.phases[phaseIndex]?.events ?? []) {
+    const draws = timeline.phases.map(entry => {
+      for (const event of entry.events) {
         if (event.type !== "CARD_DRAWN" && event.type !== "CREATURE_ENTERED" && event.type !== "HIDDEN_SET") continue;
-        if (event.side === "CHALLENGER" || event.side === "OPPONENT") {
-          counts[event.side === battle.mySide ? "my" : "rival"] += 1;
+        const prefix = eventPrefix(event, battle.mySide);
+        if (prefix) counts[prefix] += 1;
+      }
+      return { ...counts };
+    });
+    const totals = { my: deckCopyCount(battle.me.deck), rival: deckCopyCount(battle.opponent.deck) };
+    for (const side of ["my", "rival"] as const) {
+      const total = totals[side];
+      if (total !== null && total < counts[side]) totals[side] = null;
+    }
+    return { draws, totals };
+  }, [battle.me.deck, battle.mySide, battle.opponent.deck, timeline.phases]);
+  const animation = useMemo(() => {
+    const animate = sceneReady && index !== manualIndex;
+    const arrivals: ArenaArrival[] = [];
+    const actions: ArenaAction[] = [];
+    const attackers = new Set<string>();
+    const targets = new Set<string>();
+    if (animate) {
+      const ids = [...new Set(phase.events.map(event => arrivalSeatForEvent(event, battle.mySide)))]
+        .filter((id): id is string => id !== null && seatIsOccupied(phase, id));
+      for (const prefix of ["my", "rival"] as const) {
+        const sideSeats = ids.filter(id => id.startsWith(prefix + "-"));
+        const stagger = sideSeats.length > 2 ? .54 : sideSeats.length === 2 ? .42 : 0;
+        sideSeats.forEach((seatId, position) => {
+          const start = position * stagger / Math.max(1, sideSeats.length - 1);
+          arrivals.push({ seatId, start, end: start + 1 - stagger });
+        });
+      }
+      for (const event of phase.events) {
+        const prefix = eventPrefix(event, battle.mySide);
+        if (!prefix) continue;
+        const source = prefix + "-creature";
+        if (event.type === "CREATURE_DIED") actions.push({ type: "destroy", seatId: source });
+        if (event.type === "HIDDEN_TRIGGERED") actions.push({ type: "reveal", seatId: prefix + "-hidden" });
+        if (event.type === "ATTACK_COMPUTED" && event.data?.frozen !== true && Number(event.data?.total) > 0) attackers.add(source);
+        if (event.type === "DAMAGE_DEALT" && Number(event.data?.amount) > 0) {
+          attackers.add(source);
+          targets.add((prefix === "my" ? "rival" : "my") + "-creature");
         }
       }
     }
-    return counts;
-  }, [battle.mySide, index, timeline.phases]);
-  const animation = useMemo(() => {
-    const arrivals = !sceneReady || index === manualIndex ? [] : [...new Set(
-      phase.events.map(event => arrivalSeatForEvent(event, battle.mySide)).filter((id): id is string => id !== null),
-    )].filter(id => seatIsOccupied(phase, id));
+    actions.unshift(...arrivals.map(arrival => ({ type: "draw" as const, ...arrival })));
+    if (attackers.size) actions.push({ type: "attack", attackers: [...attackers], targets: [...targets] });
+    const decks = {
+      my: { total: deckHistory.totals.my, drawn: deckHistory.draws[index]?.my ?? 0 },
+      rival: { total: deckHistory.totals.rival, drawn: deckHistory.draws[index]?.rival ?? 0 },
+    };
     const impactDamage = phase.events.reduce((highest, event) => {
       const amount = event.data?.amount;
       return event.type === "DAMAGE_DEALT" && typeof amount === "number" && Number.isFinite(amount) ? Math.max(highest, amount) : highest;
     }, 0);
     return {
-      clash: sceneReady && index !== manualIndex && phase.clash,
+      actions,
+      phaseDuration: PHASE_MS[phase.kind],
       impact: impactDamage >= 10 ? "crushing" as const : impactDamage >= 5 ? "heavy" as const : "light" as const,
       impactStrength: impactDamage >= 10 ? 1.8 : impactDamage >= 5 ? 1.3 : impactDamage > 0 ? 0.8 : 0.45,
       arrivals,
-      duration: speed === 2 ? 470 : 760,
-      drawn: drawCounts,
+      decks,
     };
-  }, [battle.mySide, drawCounts, index, manualIndex, phase, sceneReady, speed]);
+  }, [battle.mySide, deckHistory, index, manualIndex, phase, sceneReady]);
   const effectCues = useMemo(() => effectCuesForPhase(phase, battle.mySide), [battle.mySide, phase]);
   const activeEffectCues = useMemo(() => effectCues.map(cue => ({
     ...cue,
-    afterEntry: animation.arrivals.includes(cue.targetSeat) || Boolean(cue.sourceSeat && animation.arrivals.includes(cue.sourceSeat)),
+    afterEntry: animation.arrivals.length > 0,
   })), [animation.arrivals, effectCues]);
-  const effectLinks = useMemo(() => activeEffectCues.filter(cue => cue.sourceSeat && cue.sourceSeat !== cue.targetSeat), [activeEffectCues]);
+  const effectDuration = 760 / speed;
   const roundLabel = `Round ${round + 1} of ${total}`;
   const lastMessage = phase.events.findLast(event => event.message)?.message;
-  const history = inspected ? timeline.phases.slice(0, index + 1).flatMap(entry => entry.events.filter(event => event.message?.includes(inspected.card.name)).map(event => ({ round: entry.round, message: event.message }))).slice(-8) : [];
+  const history = inspected ? timeline.phases.slice(0, index + 1).flatMap(entry => entry.events.filter(event => event.message?.includes(inspected.card.name)).map(event => ({ round: entry.round, message: event.message }))).slice(-4) : [];
   const previousPhase = timeline.phases[index - 1];
 
   return <>
     <BattleRotationNotice />
-    <div className="replay-arena" data-starting={!sceneReady} data-battle-phase={phase.kind} data-battle-round={phase.round} data-playing={playing && !overlay} style={{"--arena-phase-ms": PHASE_MS[phase.kind] / speed + "ms", "--arena-arrival-ms": animation.duration + "ms", "--arena-exit-ms": animation.duration + "ms", "--arena-impact-ms": animation.duration / 2 + "ms", "--arena-badge-ms": animation.duration + "ms", "--arena-death-ms": animation.duration + "ms", "--arena-def-ms": animation.duration + "ms", "--arena-player-hit-ms": animation.duration * .68 + "ms", "--arena-effect-delay-ms": animation.duration + 50 + "ms", "--arena-effect-tail-ms": Math.max(0, PHASE_MS[phase.kind] / speed - animation.duration - 50) + "ms"} as CSSProperties}>
+    <div className="replay-arena" data-starting={!sceneReady} data-battle-phase={phase.kind} data-battle-round={phase.round} data-playing={playing && !overlay} style={{"--arena-phase-ms": PHASE_MS[phase.kind] / speed + "ms", "--arena-arrival-ms": effectDuration + "ms", "--arena-exit-ms": effectDuration + "ms", "--arena-impact-ms": 210 / speed + "ms", "--arena-badge-ms": effectDuration + "ms", "--arena-death-ms": effectDuration + "ms", "--arena-player-hit-ms": effectDuration * .68 + "ms", "--arena-effect-delay-ms": effectDuration + 50 + "ms", "--arena-effect-tail-ms": Math.max(0, PHASE_MS[phase.kind] / speed - effectDuration - 50) + "ms"} as CSSProperties}>
       <ArenaHeader mode={(replay ? "Replay · " : "") + modeLabel(battle.mode)} title={<><span className="arena-round-number" key={phase.round}>Round {phase.round}</span><small key={`${phase.round}:${phase.kind}`}>{phase.label}</small></>} />
 
       {!sceneReady && !portrait && <div className="arena-startup"><PortalLoading label="Preparing the table…" fullscreen /></div>}
       <main className="arena-main" aria-label="Battlefield" inert={!sceneReady}>
-        {!portrait && <ArenaViewport animation={animation} onReady={showScene} inspection={inspectionMotion} effectLinks={effectLinks} effectDuration={animation.duration}>
-          <SideSeats side="opponent" mySide={battle.mySide} phase={phase} previousPhase={previousPhase} animateStats={index !== manualIndex} cards={cards} showEmpty={showEmpty} inspect={inspectCard} inspectionSeat={inspectionMotion?.seatId} arrivals={animation.arrivals} arrivalStep={index % 2} drawn={drawCounts.rival} deckTotal={battle.opponent.deck.length} badgeStep={index} effectCues={activeEffectCues} resultOutcome={opponentOutcome} />
-          <SideSeats side="me" mySide={battle.mySide} phase={phase} previousPhase={previousPhase} animateStats={index !== manualIndex} cards={cards} showEmpty={showEmpty} inspect={inspectCard} inspectionSeat={inspectionMotion?.seatId} arrivals={animation.arrivals} arrivalStep={index % 2} drawn={drawCounts.my} deckTotal={battle.me.deck.length} badgeStep={index} effectCues={activeEffectCues} resultOutcome={meOutcome} />
+        {!portrait && <ArenaViewport animation={animation} onReady={showScene} paused={!playing || overlay || atEnd} overlay={overlay} speed={speed} onPhaseEnd={advancePhase}>
+          <SideSeats side="opponent" mySide={battle.mySide} phase={phase} previousPhase={previousPhase} animateStats={index !== manualIndex} cards={cards} showEmpty={showEmpty} inspect={setInspected} arrivals={animation.arrivals} stock={animation.decks.rival} badgeStep={index} effectCues={activeEffectCues} resultOutcome={opponentOutcome} />
+          <SideSeats side="me" mySide={battle.mySide} phase={phase} previousPhase={previousPhase} animateStats={index !== manualIndex} cards={cards} showEmpty={showEmpty} inspect={setInspected} arrivals={animation.arrivals} stock={animation.decks.my} badgeStep={index} effectCues={activeEffectCues} resultOutcome={meOutcome} />
         </ArenaViewport>}
         <div className="arena-life-vignette" data-active={lowLife ? "true" : undefined} aria-hidden="true" />
         <PlayerChip player={players.opponent} life={phase.board.opponent.life} previousLife={previousPhase?.board.opponent.life} maximum={timeline.startingLife} badges={phase.badges.filter(badge => badge.side === "opponent" && badge.target === "player")} phaseIndex={index} animateLife={index !== manualIndex} outcome={opponentOutcome} />
         <PlayerChip player={players.me} life={phase.board.me.life} previousLife={previousPhase?.board.me.life} maximum={timeline.startingLife} badges={phase.badges.filter(badge => badge.side === "me" && badge.target === "player")} phaseIndex={index} animateLife={index !== manualIndex} outcome={meOutcome} />
-        {atEnd && resultDismissed && <div className="arena-result" role="status" data-hud><span>{winnerLabel(battle)}</span><Link href={`/battles/${battle.id}`}>See the result</Link></div>}
       </main>
 
       <footer className="hud-footer" data-hud inert={!sceneReady}>
@@ -537,6 +496,7 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
           <p className="hud-last-event" aria-live="polite" aria-atomic="true">{lastMessage && <span key={index} className="hud-new-event">{lastMessage}</span>}</p>
         </section>
         <section className="hud-replay" aria-label="Replay controls">
+          {atEnd && resultDismissed && <div className="arena-result"><span role="status">{winnerLabel(battle)}</span><Link href={`/battles/${battle.id}`}>See the result</Link></div>}
           <div className="hud-progress-row"><span className="hud-round-full">{roundLabel}</span><span className="hud-round-short" aria-hidden="true">{round + 1}/{total}</span><input className="hud-progress hud-scrub" type="range" min={0} max={Math.max(0, total - 1)} step={1} value={round} onChange={event => jump(timeline.roundStarts[Number(event.target.value)]?.index ?? 0)} aria-label="Go to round" aria-valuetext={roundLabel} /></div>
           <div className="hud-actions">
             <div className="hud-speed" role="group" aria-label="Playback speed">{([1, 2] as const).map(value => <button key={value} className="hud-button" type="button" onClick={() => setSpeed(value)} aria-label={`${value}× playback speed`} aria-pressed={value === speed}>{value}×</button>)}</div>
@@ -556,11 +516,14 @@ export function BattleTable({ battle, timeline, cards, replay, players }: { batt
 
       {logOpen && !portrait && <Log timeline={timeline} index={index} close={() => setLogOpen(false)} jump={jump} />}
       {sceneReady && atEnd && !resultDismissed && !portrait && !logOpen && !inspected && <ResultDialog battle={battle} dismiss={() => setResultDismissed(true)} />}
-      {inspected && !portrait && <CardDetailDialog card={inspected.card} onClose={closeInspection}>
-        {inspected.creature && <p>On the table now: ATK {Math.max(0, inspected.creature.atk)} · DEF {Math.max(0, inspected.creature.def)}</p>}
-        {!inspected.creature && inspected.label && <p>On the table as: {inspected.label}</p>}
-        {history.length > 0 && <div className="arena-card-history"><p className="eyebrow">In this battle so far</p><ol>{history.map((line, i) => <li key={i}>Round {line.round} · {line.message}</li>)}</ol></div>}
-        <p>The battle is paused while you read.</p>
+      {inspected && !portrait && <CardDetailDialog card={inspected.card} onClose={closeInspection} battle={{
+        stats: inspected.creature ? { atk: Math.max(0, inspected.creature.atk), def: Math.max(0, inspected.creature.def) } : undefined,
+        label: inspected.label,
+      }}>
+        {history.length > 0 && <details className="arena-card-history">
+          <summary>Recent activity</summary>
+          <ol>{history.map((line, index) => <li key={index}><span>Round {line.round}</span>{line.message}</li>)}</ol>
+        </details>}
       </CardDetailDialog>}
     </div>
   </>;

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ProfileAvatar } from "@/components/home/profile-avatar";
 import { playerAvatar } from "@/lib/profile-avatar";
-import { ArenaHeader, BattleRotationNotice, BattleTable } from "./battle-table";
+import { ArenaHeader, BattleTable } from "./battle-table";
 import { modeLabel, useBattle } from "./use-battle";
 import styles from "./battle-stage.module.css";
 
@@ -51,43 +51,40 @@ export function BattleStage({ battleId, replay }: { battleId: string; replay: bo
 
   if (!entered) {
     return (
-      <>
-        <BattleRotationNotice />
-        <div className={`replay-arena ${styles.shell} ${styles.intro}`}>
-          <ArenaHeader mode={modeLabel(battle.mode)} title="Arena" />
-          <main className={styles.matchup} aria-labelledby="battle-intro-match">
-            <h2 className="display-type" id="battle-intro-match">{battle.mode === "FRIENDLY" ? "Challenge accepted" : "Ready for battle"}</h2>
-            <div className={styles.duel}>
-              <svg className={styles.rift} viewBox="0 0 640 48" preserveAspectRatio="none" aria-hidden="true">
-                <path className={styles.riftCore} d={duelRift} />
-                <path className={styles.riftBranches} d="M151 22 136 12 119 11 109 5 M179 36 166 43 148 45 M452 13 469 7 487 8 499 3 M509 29 527 39 547 40" />
-                <path className={styles.riftPulse} pathLength="100" d={duelRift} />
+      <div className={`replay-arena ${styles.shell} ${styles.intro}`}>
+        <ArenaHeader mode={modeLabel(battle.mode)} title="Arena" />
+        <main className={styles.matchup} aria-label="Battle matchup">
+          {battle.mode !== "FRIENDLY" && <h2 className="display-type">Ready for battle</h2>}
+          <div className={styles.duel}>
+            <svg className={styles.rift} viewBox="0 0 640 48" preserveAspectRatio="none" aria-hidden="true">
+              <path className={styles.riftCore} d={duelRift} />
+              <path className={styles.riftBranches} d="M151 22 136 12 119 11 109 5 M179 36 166 43 148 45 M452 13 469 7 487 8 499 3 M509 29 527 39 547 40" />
+              <path className={styles.riftPulse} pathLength="100" d={duelRift} />
+            </svg>
+            {[players.opponent, players.me].map(player => (
+              <div className={styles.player} key={player.you ? "me" : "opponent"} data-self={player.you}>
+                <ProfileAvatar index={player.avatar} className={styles.avatar} />
+                <p className="display-type">{player.name}</p>
+                <span>{player.you ? "You" : "Opponent"}</span>
+              </div>
+            ))}
+            <span className={styles.versus}><span>VS</span></span>
+          </div>
+          <div className={styles.actions}>
+            <button className={styles.enter} type="button" onClick={() => setEntered(true)}>
+              <svg className={styles.swords} viewBox="0 0 36 32" width="36" height="32" aria-hidden="true">
+                <g data-sword="left"><path d="M18 2 21 7 20 18 18 20 16 18 15 7Z" /><path d="M12 19h12v2.5h-4.5v5L21 28l-3 2-3-2 1.5-1.5v-5H12Z" /><path data-grind="" d="M18 5v12" /></g>
+                <g data-sword="right"><path d="M18 2 21 7 20 18 18 20 16 18 15 7Z" /><path d="M12 19h12v2.5h-4.5v5L21 28l-3 2-3-2 1.5-1.5v-5H12Z" /><path data-grind="" d="M18 5v12" /></g>
               </svg>
-              {[players.opponent, players.me].map(player => (
-                <div className={styles.player} key={player.you ? "me" : "opponent"} data-self={player.you}>
-                  <ProfileAvatar index={player.avatar} className={styles.avatar} />
-                  <p className="display-type">{player.name}</p>
-                  <span>{player.you ? "You" : "Opponent"}</span>
-                </div>
-              ))}
-              <span className={styles.versus}><span>VS</span></span>
-            </div>
-            <div className={styles.actions}>
-              <button className={styles.enter} type="button" onClick={() => setEntered(true)}>
-                <svg className={styles.swords} viewBox="0 0 32 28" width="32" height="28" aria-hidden="true">
-                  <g data-sword="left"><path d="M9 2 6.5 6v11h5V6L9 2Zm-5 15h10m-5 0v7m-2 0h4" /></g>
-                  <g data-sword="right"><path d="M23 2 20.5 6v11h5V6L23 2Zm-5 15h10m-5 0v7m-2 0h4" /></g>
-                </svg>
-                <span>Enter the battle</span>
-              </button>
-              <Link className={styles.skip} href={`/battles/${battle.id}`}>
-                <span>Skip to the result</span>
-                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
-              </Link>
-            </div>
-          </main>
-        </div>
-      </>
+              <span>Enter the battle</span>
+            </button>
+            <Link className={styles.skip} href={`/battles/${battle.id}`}>
+              <span>Skip to the result</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
+            </Link>
+          </div>
+        </main>
+      </div>
     );
   }
 
