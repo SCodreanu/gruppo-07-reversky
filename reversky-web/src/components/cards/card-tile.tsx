@@ -32,12 +32,12 @@ export function CardFace({
   const countDef = stats?.defFrom !== undefined && stats.defFrom !== def;
   return (
     <>
-      <span className={styles.cardTop}>
-        <span className={styles.rarity}>{card.rarity.name}</span>
+      <span className={`${styles.cardTop} ${compact ? styles.cardTopCompact : ""}`}>
+        <span className={`${styles.rarity} ${compact ? styles.rarityCompact : ""}`}>{card.rarity.name}</span>
       </span>
       <span className={styles.cardMark} aria-hidden="true">✦</span>
-      <strong className={`display-type ${styles.cardName}`}>{card.name}</strong>
-      <span className={styles.cardType}>{typeLabel(card.type)}{subtype ? ` · ${subtype}` : ""}</span>
+      <strong className={`display-type ${styles.cardName} ${compact ? styles.cardNameCompact : ""}`}>{card.name}</strong>
+      <span className={`${styles.cardType} ${compact ? styles.cardTypeCompact : ""}`}>{typeLabel(card.type)}{subtype ? ` · ${subtype}` : ""}</span>
       {!compact && <span className={styles.cardFaction}>{factionLine(card)}</span>}
       {compact ? null : atk !== null && def !== null ? (
         <span className={styles.stats} aria-label={`ATK ${atk}, DEF ${def}`}>

@@ -41,6 +41,8 @@ button.card:hover { transform: translateY(-2px); border-color: var(--tone); }
 
 .cardTop { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
 .rarity { color: var(--tone); font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.cardTopCompact { gap: 3px; }
+.rarityCompact { font-size: 7px; letter-spacing: 0.08em; }
 .badge {
   position: absolute;
   z-index: 2;
@@ -84,7 +86,9 @@ button.card:hover { transform: translateY(-2px); border-color: var(--tone); }
 .statDown { color: #ffb0b3; }
 .cardMark { margin: auto 0 6px; color: var(--tone); font-size: 15px; opacity: 0.85; }
 .cardName { font-size: 19px; line-height: 1.1; overflow-wrap: anywhere; }
+.cardNameCompact { font-size: clamp(10px, 2.5vw, 13px); line-height: 1.05; }
 .cardType { margin-top: 6px; color: var(--bone-muted); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; }
+.cardTypeCompact { margin-top: 3px; font-size: 7px; letter-spacing: 0.04em; }
 .cardFaction { color: var(--ash); font-size: 10px; }
 .stats { display: flex; gap: 8px; margin-top: 10px; }
 .stats > span {
