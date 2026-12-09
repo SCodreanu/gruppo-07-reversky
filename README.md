@@ -1,3 +1,8 @@
+<p align="center">
+  <img src="docs/Materiali/banner-reversky.webp" alt="Reversky Banner" width="100%">
+</p>
+
+
 # Progetto `Reversky`
 
 Gioco di carte collezionabili horror, interamente digitale, del gruppo 07 (Downfall) per il Laboratorio Integrato: portale web, API REST e motore di gioco.
