@@ -56,6 +56,7 @@ Dati inseriti con le migrazioni:
 | mazzi iniziali delle quattro fazioni (`starter_deck_cards`, `starter_deck_claims`), colonna `rule_sets.match_reward` e motivo `BATTLE_PLAYED`; il rule set `1.0` paga 15 a partita, 15 in più per la vittoria e 0 per il pareggio **[DA CONFERMARE]** | `V16__add_starter_decks_and_match_reward.sql`: vedi [mazzi](../mazzi/mazzi.md#mazzo-iniziale) e [crediti](../crediti/crediti.md#bilanciamento-delleconomia-30-novembre) |
 | accesso con Google: `users.password_hash` facoltativa, colonna `google_uid` univoca, vincolo `chk_users_auth_method` (password o Google). `V18` perché `V16` è già usato da due migrazioni su altri branch e `V17` resta a una delle due | `V18__add_google_auth.sql`, task #245 |
 | missioni: motivo `MISSION_REWARD`, colonna `rule_sets.daily_mission_slots` (3), tabelle `missions` (22 missioni di lancio), `user_missions` e `mission_activities`, registro riempito con partite e aperture già fatte | `V19__create_missions.sql`: vedi [missioni](../missioni/missioni.md) |
+| nomi delle missioni in inglese, codici invariati | `V20__rename_missions_english.sql` |
 | utenti `admin`, `alice`, `bob`, collezioni, mazzi e amicizia di prova, **solo in sviluppo** | `db/dev/R__dev_seed.sql`, task API-25 (#95): vedi sotto |
 
 ### Dati iniziali (`V15`)

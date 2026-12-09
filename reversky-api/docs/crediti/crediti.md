@@ -65,7 +65,7 @@ Partito dalla proposta dei DSG "Economia di gioco 2.0" e dalle schede "Missioni 
 
 ### Missioni
 
-Decise il 30 novembre con i valori aggiornati dei DSG e implementate il 9 dicembre: comportamento, periodi e riscatto in [missioni](../missioni/missioni.md). I premi arrivano con il motivo `MISSION_REWARD`.
+Decise il 30 novembre con i valori aggiornati dei DSG e implementate il 9 dicembre: comportamento, periodi e riscatto in [missioni](../missioni/missioni.md). I premi arrivano con il motivo `MISSION_REWARD`. Nel gioco i nomi sono in inglese (`V20`); tra parentesi quelli delle schede DSG.
 
 - Al lancio: 8 giornaliere, di cui 3 proposte al giorno; 6 settimanali; 8 permanenti. Le 10 missioni legate alle carte arrivano dopo.
 - **Niente "una missione attiva alla volta"** (scheda anti-ridondanza v2): le missioni avanzano insieme. Ogni missione paga al massimo una volta per periodo, quindi il totale è già limitato (circa 1.200 crediti a settimana); le missioni contano anche le amichevoli, i crediti per partita no.
@@ -73,34 +73,34 @@ Decise il 30 novembre con i valori aggiornati dei DSG e implementate il 9 dicemb
 
 | Giornaliera | Obiettivo | Crediti |
 |---|---|---|
-| Primo contatto | gioca 1 partita | 25 |
-| Un'altra Crepa | gioca 3 partite | 60 |
-| Il Sopravvissuto | completa 2 partite | 40 |
-| Segni di Resistenza | vinci 1 partita | 50 |
-| Le Porte del Rovescio | gioca 2 partite con mazzi diversi | 50 |
-| Archivio Aperto | visualizza la collezione | 10 |
-| Preparativi | modifica e salva un mazzo | 15 |
-| La Prima Scoperta | apri 1 bustina | 20 |
+| First Contact (Primo contatto) | gioca 1 partita | 25 |
+| Another Rift (Un'altra Crepa) | gioca 3 partite | 60 |
+| The Survivor (Il Sopravvissuto) | completa 2 partite | 40 |
+| Signs of Resistance (Segni di Resistenza) | vinci 1 partita | 50 |
+| Doors of the Reverse (Le Porte del Rovescio) | gioca 2 partite con mazzi diversi | 50 |
+| Open Archive (Archivio Aperto) | visualizza la collezione | 10 |
+| Preparations (Preparativi) | modifica e salva un mazzo | 15 |
+| First Discovery (La Prima Scoperta) | apri 1 bustina | 20 |
 
 | Settimanale | Obiettivo | Crediti |
 |---|---|---|
-| Sopravvissuto del Rovescio | gioca 10 partite | 90 |
-| Dominio delle Crepe | vinci 5 partite | 110 |
-| Quattro Teorie | almeno 1 partita con ciascuna delle 4 fazioni | 90 |
-| Collezionista | apri 5 bustine | 70 |
-| Nuova Strategia | gioca con 3 mazzi diversi | 80 |
-| Il Registro Ricorda | accedi in 4 giorni diversi | 60 |
+| Survivor of the Reverse (Sopravvissuto del Rovescio) | gioca 10 partite | 90 |
+| Dominion of the Rifts (Dominio delle Crepe) | vinci 5 partite | 110 |
+| Four Theories (Quattro Teorie) | almeno 1 partita con ciascuna delle 4 fazioni | 90 |
+| Collector (Collezionista) | apri 5 bustine | 70 |
+| New Strategy (Nuova Strategia) | gioca con 3 mazzi diversi | 80 |
+| The Registry Remembers (Il Registro Ricorda) | accedi in 4 giorni diversi | 60 |
 
 | Permanente | Obiettivo | Premio |
 |---|---|---|
-| Benvenuto nel Rovescio | completa la prima partita | 100 crediti |
-| Il Primo Sangue | vinci la prima partita | 150 crediti |
-| Nessuna Via d'Uscita | completa 10 partite | 250 crediti |
-| Esploratore delle Crepe | completa 25 partite | 500 crediti |
-| Veterano del Rovescio | completa 50 partite | 1 Standard |
-| Custode del Registro | colleziona 25 carte diverse | 300 crediti |
-| Collezionista di Anomalie | colleziona 50 carte diverse | 1 Standard |
-| Pioggia Infinita | completa 100 partite | 2 Standard |
+| Welcome to the Reverse (Benvenuto nel Rovescio) | completa la prima partita | 100 crediti |
+| First Blood (Il Primo Sangue) | vinci la prima partita | 150 crediti |
+| No Way Out (Nessuna Via d'Uscita) | completa 10 partite | 250 crediti |
+| Rift Explorer (Esploratore delle Crepe) | completa 25 partite | 500 crediti |
+| Veteran of the Reverse (Veterano del Rovescio) | completa 50 partite | 1 Standard |
+| Keeper of the Registry (Custode del Registro) | colleziona 25 carte diverse | 300 crediti |
+| Anomaly Collector (Collezionista di Anomalie) | colleziona 50 carte diverse | 1 Standard |
+| Endless Rain (Pioggia Infinita) | completa 100 partite | 2 Standard |
 
 ## Regole
 

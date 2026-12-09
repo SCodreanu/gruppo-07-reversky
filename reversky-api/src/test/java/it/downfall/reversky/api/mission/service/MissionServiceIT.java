@@ -75,6 +75,7 @@ class MissionServiceIT {
 		assertThat(missions.daily()).extracting(MissionResponse::code).doesNotHaveDuplicates();
 		assertThat(missions.weekly()).hasSize(6);
 		assertThat(missions.permanent()).hasSize(8);
+		assertThat(byCode(missions.permanent(), "WELCOME_TO_THE_REVERSE").name()).isEqualTo("Welcome to the Reverse");
 		assertThat(all(missions)).allSatisfy(mission -> {
 			assertThat(mission.progress()).isZero();
 			assertThat(mission.completed()).isFalse();

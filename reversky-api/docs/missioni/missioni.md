@@ -53,7 +53,7 @@ Pulsante **Riscuoti** nel portale (pagina `/missions`, dal menu dell'utente). In
 
 ### Dati
 
-- `missions`: catalogo con `code`, `period`, `metric` (`MissionMetric`), `target`, premio in crediti o in bustine, `sorting_order`, `is_active`. Le 22 missioni di lancio sono in `V19` (nomi in italiano dalle schede DSG, descrizioni in inglese come il resto del portale); le permanenti da bustina danno la *Standard*.
+- `missions`: catalogo con `code`, `period`, `metric` (`MissionMetric`), `target`, premio in crediti o in bustine, `sorting_order`, `is_active`. Le 22 missioni di lancio sono in `V19` e `V20__rename_missions_english.sql` le rinomina in inglese come il resto del portale (i nomi italiani delle schede DSG sono in [crediti](../crediti/crediti.md#missioni)); le permanenti da bustina danno la *Standard*.
 - `user_missions`: una riga per giocatore, missione e periodo, con `completed_at` e `claimed_at`.
 - `mission_activities`: registro delle attività, indice su `user_id, type, occurred_at`.
 - `V19` riempie il registro con le partite con un risultato e le aperture di bustine già fatte, così le permanenti partono dalla storia del giocatore.
