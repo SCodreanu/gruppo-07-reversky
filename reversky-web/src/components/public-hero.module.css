@@ -28,14 +28,12 @@
   width: 52px;
   height: 52px;
   place-items: center;
-  border: 1px solid rgb(233 228 216 / 27%);
-  border-radius: 50%;
-  background: rgb(16 14 13 / 54%);
   color: var(--bone);
   translate: -50% 0;
-  transition: background 160ms ease, border-color 160ms ease;
+  filter: drop-shadow(0 2px 6px #100e0d);
+  transition: color 160ms ease;
 }
-.scroll:hover { border-color: var(--bone); background: var(--surface-raised); }
+.scroll:hover { color: #fff; }
 .scroll svg { width: 26px; height: 26px; animation: cue-down 2.25s ease-in-out infinite; }
 .scroll:is(:hover, :focus-visible) svg { animation-play-state: paused; }
 @keyframes cue-down {

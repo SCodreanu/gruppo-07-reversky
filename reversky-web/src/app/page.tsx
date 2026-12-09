@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { PublicHeader } from "@/components/brand";
 import { PublicHero } from "@/components/public-hero";
+import { ReverskySeal } from "@/components/reversky-seal";
 import { SiteFooter } from "@/components/site-footer";
 import { LandingMascot } from "./landing-mascot";
 import styles from "./page.module.css";
@@ -49,7 +50,7 @@ export default function PublicEntryPage() {
                   <div key={name}><dt>{name}</dt><dd className="display-type">{value}</dd></div>
                 ))}
               </dl>
-              <Link className="text-link" href="/rules">Learn how to play <span aria-hidden="true">→</span></Link>
+              <Link className="text-link" href="/rules">Learn how to play<span aria-hidden="true">→</span></Link>
             </div>
             <div className={styles.fan} aria-hidden="true">
               {["archive", "wound", "invitation"].map((id) => (
@@ -65,15 +66,16 @@ export default function PublicEntryPage() {
             <div className={styles.copy}>
               <h2 id="battle-title" className="display-type">The match plays itself.</h2>
               <p>Once a challenge is accepted, the match resolves automatically. Creatures clash while spells, hidden cards, items, and terrain can change the outcome.</p>
-              <Link className="text-link" href="/rules#match-at-a-glance">See how a match unfolds <span aria-hidden="true">→</span></Link>
+              <Link className="text-link" href="/rules#match-at-a-glance">See how a match unfolds<span aria-hidden="true">→</span></Link>
             </div>
+            <div className={styles.seal}><ReverskySeal /></div>
           </section>
 
           <section className={`${styles.section} ${styles.lore}`} id="lore" aria-labelledby="lore-title">
             <div className={styles.copy}>
               <h2 id="lore-title" className="display-type">The rain began to rise.</h2>
               <p>One ordinary afternoon, rain began to lift from the ground into a cloudless sky. It lasts about eleven minutes. Rifts open, and something crosses over.</p>
-              <Link className="text-link" href="/lore#theories">Explore the four Theories <span aria-hidden="true">→</span></Link>
+              <Link className="text-link" href="/lore#theories">Explore the four Theories<span aria-hidden="true">→</span></Link>
             </div>
             <ul className={styles.theories}>
               {theories.map(({ id, name, description }) => (

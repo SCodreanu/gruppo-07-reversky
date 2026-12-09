@@ -3,7 +3,7 @@
 import type { ModelViewerElement } from "@google/model-viewer";
 import Image from "next/image";
 import { createElement, useCallback, useEffect, useRef, useState } from "react";
-import styles from "./rules.module.css";
+import styles from "./reversky-seal.module.css";
 
 type ModelStatus = "idle" | "loading" | "ready" | "error";
 
@@ -14,7 +14,7 @@ const orbitSteps: Partial<Record<string, readonly [number, number]>> = {
   ArrowDown: [0, 0.2],
 };
 
-export function RulesSeal() {
+export function ReverskySeal() {
   const stage = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<ModelStatus>("idle");
   const started = status === "loading" || status === "ready";
@@ -74,7 +74,7 @@ export function RulesSeal() {
           src: "/images/reversky-seal-red.glb",
           alt: "Red Reversky emblem in 3D",
           "aria-hidden": status !== "ready" || undefined,
-          "aria-describedby": "rules-seal-hint",
+          "aria-describedby": "reversky-seal-hint",
           tabIndex: status === "ready" ? 0 : -1,
           className: styles.sealModel,
           "camera-orbit": "0deg 86deg 117%",
@@ -87,7 +87,7 @@ export function RulesSeal() {
           "touch-action": "pan-y",
         })}
       </div>
-      <figcaption className={styles.sealCaption} id="rules-seal-hint" aria-live="polite">
+      <figcaption className={styles.sealCaption} id="reversky-seal-hint" aria-live="polite">
         {status === "ready" && "Drag or use the arrow keys to rotate"}
         {status === "loading" && "Loading the 3D emblem…"}
         {status === "error" && "3D preview unavailable"}

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { gameFetch } from "@/lib/api/browser";
 import type { DeckRules, FactionSummary } from "@/lib/api/contracts";
-import { RulesSeal } from "./rules-seal";
 import styles from "./rules.module.css";
 
 type ActiveRules = Omit<DeckRules, "rarities"> & {
@@ -73,7 +72,6 @@ export function ActiveRuleSections() {
           </dl>
           <p className={styles.liveRule} role="status">{rules ? `Each player starts with ${rules.startingLifePoints} life points. A match lasts up to ${rules.maxRounds} rounds.` : status}</p>
         </div>
-        <RulesSeal />
       </section>
 
       <section className={`${styles.section} ${styles.deck}`}>
