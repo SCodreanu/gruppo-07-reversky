@@ -35,8 +35,9 @@
 .content h2 { margin: 0 0 17px; font-size: clamp(36px, 4.4vw, 64px); line-height: 1.02; text-wrap: balance; }
 .copy { min-width: 0; }
 .copy > p { max-width: 57ch; margin: 0; color: var(--bone-muted); font-size: var(--body-size); line-height: 1.72; }
-.copy > :global(.text-link) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 16px; }
-.copy > :global(.text-link) span { color: #c8985e; }
+.copy > :global(.text-link) { display: inline-block; margin-top: 16px; padding-block: 12px; line-height: 20px; }
+/* inline-block keeps the link underline away from the arrow */
+.copy > :global(.text-link) span { display: inline-block; margin-left: 8px; color: #c8985e; }
 .game, .lore { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .95fr); align-items: center; gap: clamp(25px, 6vw, 96px); }
 .game h2 { scroll-margin-block-start: 22px; }
 .deckCounts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 24px 0 0; }
@@ -49,10 +50,11 @@
 .fanCard:last-child { transform: translate(66%, 7%) rotate(12deg); }
 .fanCard img { object-fit: contain; }
 
-.battle { position: relative; isolation: isolate; display: grid; align-items: center; min-height: 430px; overflow: hidden; padding: clamp(26px, 7vw, 90px); }
+.battle { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 540px) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; min-height: 430px; overflow: hidden; padding: clamp(26px, 7vw, 90px); }
 .battle::before { position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, #100e0df5 3%, #100e0daa 48%, #100e0d38), linear-gradient(0deg, var(--night), transparent 25%); content: ""; }
 .battleImage { object-fit: cover; object-position: center; }
-.battle .copy { position: relative; z-index: 2; width: min(100%, 540px); }
+.battle .copy, .seal { position: relative; z-index: 2; }
+.seal { min-width: 0; width: min(100%, 460px); justify-self: center; }
 
 .lore { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); border-bottom: 1px solid var(--line); }
 .theories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 23px; padding: 0; margin: 0; list-style: none; }
@@ -72,6 +74,7 @@
   .theories { grid-template-columns: minmax(0, 1fr); }
 }
 @media (width <= 760px) {
+  .battle { grid-template-columns: minmax(0, 1fr); }
   .mascot { width: min(100%, 340px); }
   .mascotArt { width: min(100%, 220px); height: 285px; }
   .speech { min-height: 55px; margin-bottom: 0; }
