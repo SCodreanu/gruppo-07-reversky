@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-seo";
 import Image from "next/image";
 import { ActiveRuleSections } from "./active-rules";
 import Link from "next/link";
 import { PublicInfoPage } from "@/components/public-info-page";
 import styles from "./rules.module.css";
 
-export const metadata: Metadata = {
-  title: "How to play",
-  description: "Learn how Reversky's decks, four Theories, and automatic battles work.",
-};
+export const metadata = publicMetadata("/rules",
+  "How to play",
+  "Learn how Reversky's decks, four Theories, and automatic battles work.",
+);
 
 export default function RulesPage() {
   return (

@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-seo";
 import Link from "next/link";
 import { PublicInfoPage } from "@/components/public-info-page";
 import styles from "@/components/public-info-page.module.css";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description: "How the Reversky academic demo handles account data, Google sign-in and browser storage.",
-};
+export const metadata = publicMetadata("/privacy",
+  "Privacy Policy",
+  "How the Reversky academic demo handles account data, Google sign-in and browser storage.",
+);
 
 export default function PrivacyPage() {
   return (

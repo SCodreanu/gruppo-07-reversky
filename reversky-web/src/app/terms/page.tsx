@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-seo";
 import Link from "next/link";
 import { PublicInfoPage } from "@/components/public-info-page";
 import styles from "@/components/public-info-page.module.css";
 
-export const metadata: Metadata = {
-  title: "Terms of Service",
-  description: "Terms for player accounts, virtual cards, credits and play in the Reversky academic demo.",
-};
+export const metadata = publicMetadata("/terms",
+  "Terms of Service",
+  "Terms for player accounts, virtual cards, credits and play in the Reversky academic demo.",
+);
 
 export default function TermsPage() {
   return (

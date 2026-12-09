@@ -4,8 +4,14 @@ import { PublicHeader } from "@/components/brand";
 import { PublicHero } from "@/components/public-hero";
 import { ReverskySeal } from "@/components/reversky-seal";
 import { SiteFooter } from "@/components/site-footer";
+import { StructuredData } from "@/components/structured-data";
+import { publicMetadata, publicOrigin, publicPageUrl, siteName } from "@/lib/public-seo";
 import { LandingMascot } from "./landing-mascot";
 import styles from "./page.module.css";
+
+export const metadata = publicMetadata("/", "Reversky | The veil is lifting",
+  "Enter the world of Reversky: collect cards, build your deck, and face what waits beyond the veil.",
+);
 
 const theories = [
   { id: "wound", name: "Theory of the Wound", description: "Something beyond the world has scratched it open. The Reverse Rain may be the way it bleeds." },
@@ -23,8 +29,16 @@ const composition = [
 ] as const;
 
 export default function PublicEntryPage() {
+  const origin = publicOrigin();
   return (
     <div className={styles.page}>
+      {origin && <StructuredData data={{
+        "@type": "WebSite",
+        name: siteName,
+        url: publicPageUrl("/", origin),
+        publisher: { "@id": `${publicPageUrl("/about", origin)}#organization` },
+        inLanguage: "en",
+      }} />}
       <PublicHeader active="register" />
       <main>
         <PublicHero titleId="landing-title" firstSectionId="game" side={<LandingMascot />}>

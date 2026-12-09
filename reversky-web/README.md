@@ -69,7 +69,7 @@ Authentication goes through Next.js route handlers under `/api/auth`. Access and
 
 ## Checks
 
-For the public deployment, set `REVERSKY_PUBLIC_ORIGIN` to the canonical site origin before running the production build. With this value unset, local and preview builds send `X-Robots-Tag: noindex` and advertise no sitemap URLs. Add newly approved public pages to `src/lib/public-seo.ts` when their routes are integrated.
+For the public deployment, set `REVERSKY_PUBLIC_ORIGIN` to the canonical site origin before running the production build. Public metadata and sitemap URLs use that origin. With it unset, local and preview builds send `X-Robots-Tag: noindex, nofollow`, omit canonical URLs, and advertise no sitemap URLs. Private and authentication pages always send a noindex directive. Add newly approved public pages to `src/lib/public-seo.ts` when their routes are integrated.
 
 When building the web Docker image for deployment, pass the same value as a build argument: `docker compose build --build-arg REVERSKY_PUBLIC_ORIGIN=https://example.com web`. The default Docker build remains suitable for local and preview use.
 
