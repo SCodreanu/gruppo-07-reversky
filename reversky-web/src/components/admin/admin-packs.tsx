@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -122,7 +123,7 @@ function PackManager() {
       <p>Deactivating a pack removes it from the shop. Players can still open packs they already purchased.</p>
       {notice && <p role="status">{notice}</p>}
       {statusError && <p className={styles.error} role="alert">{statusError}</p>}
-      {!data && <p role="status">Loading packs…</p>}
+      {!data && <PortalLoading label="Loading packs…" />}
       {data && data.errors.length > 0 && (
         <div className={styles.actions}>
           <div className={styles.error} role="alert">{data.errors.map((error) => <p key={error}>{error}</p>)}</div>

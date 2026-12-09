@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { flushSync } from "react-dom";
 import type { GoogleSignInResult } from "@/lib/api/firebase-google";
+import { AuthConsents, inputError, validateAuthInputs } from "./auth-fields";
+import { AuthSpinner } from "./auth-spinner";
 import styles from "./auth-form.module.css";
 import { GoogleButton, GoogleRegistration } from "./google-sign-in";
 
@@ -18,13 +21,13 @@ const copy = {
   login: {
     eyebrow: "Welcome back",
     title: "Sign in",
-    description: "Continue your journey beyond the veil.",
+    description: "Use the email address linked to your account.",
     button: "Sign in",
   },
   register: {
     eyebrow: "Your first step",
     title: "Create an account",
-    description: "Choose a name. The threshold is waiting.",
+    description: "Choose your player name and sign up with your email.",
     button: "Create my account",
   },
   forgot: {
@@ -40,6 +43,49 @@ const copy = {
     button: "Update password",
   },
 } satisfies Record<AuthMode, { eyebrow: string; title: string; description: string; button: string }>;
+
+function PasswordRequirements({ password }: { password: string }) {
+  const requirements = [
+    { label: "8–72 characters", met: password.length >= 8 && password.length <= 72 },
+    { label: "At least 1 letter", met: /[A-Za-z]/.test(password) },
+    { label: "At least 1 number", met: /[0-9]/.test(password) },
+  ];
+  const remaining = requirements.filter(({ met }) => !met).map(({ label }) => label);
+
+  return (
+    <div className={styles.requirements}>
+      <ul id="password-help" className={styles.requirementList}>
+        {requirements.map(({ label, met }) => (
+          <li key={label} data-met={met}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.5" />
+              {met && <path d="m5 8 2 2 4-4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />}
+            </svg>
+            {label}
+          </li>
+        ))}
+      </ul>
+      <span className={styles.srOnly} aria-live="polite" aria-atomic="true">
+        {remaining.length ? `Password requirements remaining: ${remaining.join(", ")}.` : "All password requirements met."}
+      </span>
+    </div>
+  );
+}
+
+function EyeIcon({ visible }: { visible: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {visible ? (
+        <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.6 5.3A10.5 10.5 0 0 1 12 5c5.4 0 9 7 9 7a17 17 0 0 1-2.7 3.4M6.3 6.3A18 18 0 0 0 3 12s3.6 7 9 7a9.5 9.5 0 0 0 5.1-1.9" />
+      ) : (
+        <>
+          <path d="M3 12s3.6-7 9-7 9 7 9 7-3.6 7-9 7-9-7-9-7Z" />
+          <circle cx="12" cy="12" r="2.5" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 function localizeError(error: ApiError, mode: AuthMode): string {
   switch (error.code) {
@@ -72,31 +118,70 @@ function fieldErrors(error: ApiError): Record<string, string> {
   }, {});
 }
 
+function updatePasswordConfirmation(form: HTMLFormElement) {
+  const password = form.elements.namedItem("password");
+  const confirmation = form.elements.namedItem("confirmPassword");
+  if (!(password instanceof HTMLInputElement) || !(confirmation instanceof HTMLInputElement)) return;
+
+  confirmation.setCustomValidity(
+    confirmation.value && confirmation.value !== password.value ? "Passwords do not match." : "",
+  );
+  return confirmation;
+}
+
 export function AuthForm({ mode, token = "", nextUrl = "/home", registered = false }: AuthFormProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [passwordDraft, setPasswordDraft] = useState("");
   const [formError, setFormError] = useState("");
   const [errorCode, setErrorCode] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
+  const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState("");
-  // Set when Google sign-in found no Reversky account: the form becomes the last registration step.
   const [google, setGoogle] = useState<GoogleSignInResult | null>(null);
   const withGoogle = mode === "login" || mode === "register";
   const safeNext = nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : "/home";
   const details = google
     ? { ...copy.register, eyebrow: "One last step", title: "Choose your name", description: "This is the name other players will see." }
     : copy[mode];
+  const showPasswordRequirements = mode === "register" || mode === "reset";
+  const errors = { ...serverErrors, ...clientErrors };
+
+  function updateFieldError(event: FormEvent<HTMLFormElement>) {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+
+    const confirmation = mode === "reset" ? updatePasswordConfirmation(event.currentTarget) : undefined;
+    if (!clientErrors[input.name] && !(confirmation && clientErrors.confirmPassword)) return;
+
+    setClientErrors((current) => {
+      const updated = { ...current };
+      if (current[input.name]) updated[input.name] = inputError(input);
+      if (confirmation && current.confirmPassword) updated.confirmPassword = inputError(confirmation);
+      return updated;
+    });
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPending(true);
+    const form = event.currentTarget;
     setFormError("");
     setErrorCode("");
-    setErrors({});
+    setServerErrors({});
 
-    const data = new FormData(event.currentTarget);
+    if (mode === "reset") updatePasswordConfirmation(form);
+    const { firstInvalid, errors: validationErrors } = validateAuthInputs(form);
+    if (firstInvalid) {
+      flushSync(() => setClientErrors(validationErrors));
+      firstInvalid.focus();
+      return;
+    }
+    setClientErrors({});
+
+    setPending(true);
+    const data = new FormData(form);
     const email = String(data.get("email") ?? "").trim();
     let endpoint = "/api/auth/login";
     let payload: Record<string, unknown> = { email, password: data.get("password") };
@@ -128,7 +213,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
       if (!response.ok) {
         const error = (await response.json().catch(() => ({}))) as ApiError;
         setErrorCode(error.code ?? "");
-        setErrors(fieldErrors(error));
+        setServerErrors(fieldErrors(error));
         setFormError(localizeError(error, mode));
         return;
       }
@@ -159,15 +244,20 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
   }
 
   const invalid = (field: string) => Boolean(errors[field]);
+  const resetLinkInvalid = mode === "reset" && (!token || errorCode === "AUTH_RESET_TOKEN_INVALID");
+  const passwordDescription = [
+    showPasswordRequirements && "password-help",
+    invalid("password") && "password-error",
+  ].filter(Boolean).join(" ") || undefined;
 
   return (
     <div className={styles.formPanel}>
       <p className="eyebrow">{details.eyebrow}</p>
-      <h2 className={`display-type ${styles.title}`}>{details.title}</h2>
+      <h1 className={`display-type ${styles.title}`}>{details.title}</h1>
       <p className={styles.description}>{details.description}</p>
       {mode === "login" && registered && !google && (
         <p className={`notice ${styles.registeredNotice}`} role="status">
-          Account created. If you’re not already signed in, use your new credentials to sign in.
+          Account created. Sign in to continue.
         </p>
       )}
 
@@ -179,17 +269,14 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
           <Link className="button" href="/login">Go to sign in</Link>
           {mode === "forgot" && <span className={styles.helper}>Didn’t receive an email? Check your spam folder too.</span>}
         </div>
-      ) : mode === "reset" && !token ? (
+      ) : resetLinkInvalid ? (
         <div className={styles.successBlock}>
-          <p className="notice notice--error" role="alert">The password reset link is missing or invalid.</p>
+          <p className="notice notice--error" role="alert">{formError || "The password reset link is missing or invalid."}</p>
           <Link className="button" href="/forgot-password">Request a new link</Link>
         </div>
       ) : (
-        <form className={styles.form} onSubmit={submit} noValidate={false}>
+        <form className={styles.form} onSubmit={submit} onChange={updateFieldError} noValidate aria-busy={pending}>
           {formError && <p className="notice notice--error" role="alert">{formError}</p>}
-          {mode === "reset" && errorCode === "AUTH_RESET_TOKEN_INVALID" && (
-            <Link className={`text-link ${styles.newResetLink}`} href="/forgot-password">Request a new link</Link>
-          )}
 
           {mode === "register" && (
             <div className="form-field">
@@ -240,21 +327,14 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
                   id="password"
                   name="password"
                   type={showPassword ? "text" : "password"}
-                  autoComplete={mode === "login" ? "current-password" : mode === "reset" ? "new-password" : "new-password"}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
                   minLength={mode === "login" ? undefined : 8}
                   maxLength={72}
                   pattern={mode === "login" ? undefined : "(?=.*[A-Za-z])(?=.*[0-9]).{8,72}"}
                   required
-                  onChange={mode === "reset" ? (event) => {
-                    const confirmation = document.getElementById("confirmPassword") as HTMLInputElement | null;
-                    if (confirmation?.value) {
-                      confirmation.setCustomValidity(
-                        confirmation.value === event.currentTarget.value ? "" : "Passwords do not match.",
-                      );
-                    }
-                  } : undefined}
+                  onChange={showPasswordRequirements ? (event) => setPasswordDraft(event.currentTarget.value) : undefined}
                   aria-invalid={invalid("password")}
-                  aria-describedby={invalid("password") ? "password-error" : mode === "login" ? undefined : "password-help"}
+                  aria-describedby={passwordDescription}
                 />
                 <button
                   className={styles.passwordToggle}
@@ -263,14 +343,14 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   aria-pressed={showPassword}
                 >
-                  {showPassword ? "Hide" : "Show"}
+                  <EyeIcon visible={showPassword} />
                 </button>
               </div>
-              {invalid("password") ? (
-                <span id="password-error" className="input-error">{errors.password}</span>
-              ) : mode !== "login" ? (
-                <span id="password-help" className={styles.helper}>8 to 72 characters, with at least one letter and one number.</span>
-              ) : null}
+              {showPasswordRequirements && <PasswordRequirements password={passwordDraft} />}
+              {invalid("password") && <span id="password-error" className="input-error">{errors.password}</span>}
+              {mode === "login" && (
+                <div className={styles.forgotLink}><Link className="text-link" href="/forgot-password">Forgot password?</Link></div>
+              )}
             </div>
           )}
 
@@ -287,12 +367,8 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
                   minLength={8}
                   maxLength={72}
                   required
-                  onChange={(event) => {
-                    const password = (document.getElementById("password") as HTMLInputElement | null)?.value;
-                    event.currentTarget.setCustomValidity(
-                      !event.currentTarget.value || event.currentTarget.value === password ? "" : "Passwords do not match.",
-                    );
-                  }}
+                  aria-invalid={invalid("confirmPassword")}
+                  aria-describedby={invalid("confirmPassword") ? "confirm-password-error" : undefined}
                 />
                 <button
                   className={styles.passwordToggle}
@@ -301,43 +377,27 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
                   aria-label={showConfirmPassword ? "Hide password confirmation" : "Show password confirmation"}
                   aria-pressed={showConfirmPassword}
                 >
-                  {showConfirmPassword ? "Hide" : "Show"}
+                  <EyeIcon visible={showConfirmPassword} />
                 </button>
               </div>
+              {invalid("confirmPassword") && <span id="confirm-password-error" className="input-error">{errors.confirmPassword}</span>}
             </div>
           )}
 
-          {mode === "register" && (
-            <div className={styles.consents}>
-              <label className={styles.consent}>
-                <input name="acceptPrivacy" type="checkbox" required />
-                <span>I agree to the <a href="#">Privacy Policy</a>.</span>
-              </label>
-              <label className={styles.consent}>
-                <input name="acceptTerms" type="checkbox" required />
-                <span>I agree to the <a href="#">Terms of Service</a>.</span>
-              </label>
-              {invalid("acceptPrivacy") && <span className="input-error">You must accept the Privacy Policy.</span>}
-              {invalid("acceptTerms") && <span className="input-error">You must accept the Terms of Service.</span>}
-            </div>
-          )}
+          {mode === "register" && <AuthConsents errors={errors} />}
 
-          {mode === "login" && (
-            <div className={styles.forgotLink}><Link className="text-link" href="/forgot-password">Forgot password?</Link></div>
-          )}
-
-          <button className="button" type="submit" disabled={pending}>
+          <button className={`button ${styles.submit} ${styles.editorialSubmit}`} type="submit" disabled={pending}>
             {pending ? "Please wait…" : details.button}
-            {!pending && <span aria-hidden="true">→</span>}
+            {pending ? <AuthSpinner /> : <span className={styles.submitArrow} aria-hidden="true">→</span>}
           </button>
         </form>
       )}
 
       {withGoogle && !google && !success && <GoogleButton nextUrl={safeNext} onNeedsRegistration={setGoogle} />}
 
-      <div className={styles.bottomLink}>
+      {!google && <div className={styles.bottomLink}>
         {mode === "login" ? (
-          <span>Don’t have an account? <Link className="text-link" href="/register">Create account</Link></span>
+          <span>Don’t have an account? <Link className="text-link" href="/register">Create an account</Link></span>
         ) : mode === "register" ? (
           <span>Already have an account? <Link className="text-link" href="/login">Sign in</Link></span>
         ) : mode === "forgot" ? (
@@ -345,7 +405,7 @@ export function AuthForm({ mode, token = "", nextUrl = "/home", registered = fal
         ) : (
           <span>Remember your password? <Link className="text-link" href="/login">Sign in</Link></span>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

@@ -429,6 +429,24 @@ class FriendshipServiceIT {
 	}
 
 	@Test
+	void cancelOutgoingRequest_onlyDeletesPendingRequestsFromTheCaller() {
+		User a = testUsers.create();
+		User b = testUsers.create();
+		testFriends.sendRequest(a, b);
+		assertThatThrownBy(() -> friendshipService.cancelOutgoingRequest(b.getId(), a.getId()))
+			.isInstanceOf(FriendshipRequestNotFoundException.class);
+		friendshipService.cancelOutgoingRequest(a.getId(), b.getId());
+		assertThat(friendshipService.findOutgoingRequests(a.getId())).isEmpty();
+
+		testFriends.sendRequest(a, b);
+		friendshipService.accept(b.getId(), a.getId());
+		assertThatThrownBy(() -> friendshipService.cancelOutgoingRequest(a.getId(), b.getId()))
+			.isInstanceOf(FriendshipRequestNotFoundException.class);
+		assertThat(friendshipService.areFriends(a.getId(), b.getId())).isTrue();
+		assertThat(friendshipService.findOutgoingRequests(a.getId())).isEmpty();
+	}
+
+	@Test
 	@DisplayName("The requester can withdraw a pending request")
 	void remove_pendingByRequester_deletesRow() {
 		// Arrange

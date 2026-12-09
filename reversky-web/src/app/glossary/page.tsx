@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-seo";
 import Link from "next/link";
 import { PublicInfoPage } from "@/components/public-info-page";
 import styles from "@/components/public-info-page.module.css";
 
-export const metadata: Metadata = {
-  title: "Glossary",
-  description: "Look up Reversky card types, combat terms, and the world of the Reverse Rain.",
-};
+export const metadata = publicMetadata("/glossary",
+  "Glossary",
+  "Look up Reversky card types, combat terms, and the world of the Reverse Rain.",
+);
 
 const cardTerms = [
   ["Booster", "A pack you open to add cards to your collection. The number of cards depends on the pack."],

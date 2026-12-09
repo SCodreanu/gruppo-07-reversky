@@ -13,15 +13,42 @@ import {
 
 const FIREBASE_APP_NAME = "reversky-google";
 
-/** Reversky's Firebase project. The project id and auth domain are public; Spring checks tokens against the same id. */
-const DEFAULT_PROJECT_ID = "reversky-595e8";
+const REVERSKY_PROJECT_ID = "reversky-595e8";
+const REVERSKY_AUTH_DOMAIN = "reversky-595e8.firebaseapp.com";
+const REVERSKY_CONFIG_URL = "https://reversky-595e8-web-config.web.app/firebase-web.json";
+const LOCAL_PORTAL_ORIGIN = "http://localhost:3000";
 
-const config = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || `${DEFAULT_PROJECT_ID}.firebaseapp.com`,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || DEFAULT_PROJECT_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-};
+const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+const appId = process.env.NEXT_PUBLIC_FIREBASE_APP_ID;
+const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || REVERSKY_PROJECT_ID;
+const authDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || projectId + ".firebaseapp.com";
+
+let config = apiKey && appId ? { apiKey, appId, projectId, authDomain } : null;
+let pendingConfig: Promise<boolean> | null = null;
+
+/** Load the public Web key for local Docker runs. Explicit environment values take precedence. */
+export async function loadGoogleSignInConfig(): Promise<boolean> {
+  if (config) return true;
+  if (apiKey || appId || projectId !== REVERSKY_PROJECT_ID || authDomain !== REVERSKY_AUTH_DOMAIN ||
+      window.location.origin !== LOCAL_PORTAL_ORIGIN) return false;
+
+  pendingConfig ??= fetch(REVERSKY_CONFIG_URL, {
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(4_000),
+  }).then(async (response) => {
+    if (!response.ok) return false;
+    const hosted = await response.json() as { apiKey?: unknown; appId?: unknown } | null;
+    if (typeof hosted?.apiKey !== "string" || !/^AIza[\w-]{35}$/.test(hosted.apiKey)) return false;
+    if (typeof hosted.appId !== "string" || !/^1:\d+:web:[a-f0-9]+$/.test(hosted.appId)) return false;
+    config = { apiKey: hosted.apiKey, appId: hosted.appId, projectId, authDomain };
+    return true;
+  }).catch(() => false).finally(() => {
+    pendingConfig = null;
+  });
+
+  return pendingConfig;
+}
 
 /** Thrown when the person closes the Google popup: callers stay silent instead of showing an error. */
 export class GoogleSignInCancelledError extends Error {
@@ -48,17 +75,12 @@ const CANCELLED_CODES = new Set([
 let auth: Auth | null = null;
 let signingIn = false;
 
-/** True when the build has the Firebase Web values, so the Google buttons can be shown. */
-export function isGoogleSignInConfigured(): boolean {
-  return Boolean(config.apiKey && config.appId);
-}
-
 // One Firebase app and one Auth instance per page: initializeApp and initializeAuth throw if called twice.
-function googleAuth(): Auth {
+function googleAuth(settings: NonNullable<typeof config>): Auth {
   if (auth) return auth;
   const app = getApps().some((item) => item.name === FIREBASE_APP_NAME)
     ? getApp(FIREBASE_APP_NAME)
-    : initializeApp(config, FIREBASE_APP_NAME);
+    : initializeApp(settings, FIREBASE_APP_NAME);
   auth = initializeAuth(app, {
     persistence: inMemoryPersistence,
     popupRedirectResolver: browserPopupRedirectResolver,
@@ -80,12 +102,12 @@ export type GoogleSignInResult = {
  */
 export async function signInWithGoogle(): Promise<GoogleSignInResult> {
   if (signingIn) throw new Error("Google sign-in is already in progress.");
-  if (!isGoogleSignInConfigured()) {
+  if (!config) {
     throw new Error("Google sign-in is missing its Firebase Web configuration.");
   }
 
+  const firebaseAuth = googleAuth(config);
   signingIn = true;
-  const firebaseAuth = googleAuth();
   try {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Trades" };
 
 export default function TradesPage() {
   return (
-    <PortalPageFrame eyebrow="Your portal / Trades" title="Trades" description="Review open offers or propose an exchange with a friend.">
+    <PortalPageFrame title="Trades" description="Review open offers or propose an exchange with a friend.">
       <TradeHub />
     </PortalPageFrame>
   );

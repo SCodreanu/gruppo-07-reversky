@@ -1,25 +1,19 @@
 "use client";
 
-import Link from "next/link";
+import { PortalLoading } from "@/components/portal-loading";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Brand } from "@/components/brand-mark";
 import { DashboardHeader } from "@/components/home/dashboard-header";
+import { HomeExplorer } from "@/components/home/home-explorer";
 import { PortalMobileNav } from "@/components/home/portal-mobile-nav";
 import type { UserProfile } from "@/lib/api/contracts";
 import { fetchSession, type SessionLoad } from "@/lib/api/session-client";
-import { getOrCreateProfileAvatar } from "@/lib/profile-avatar";
+import { SiteFooter } from "@/components/site-footer";
+import { playerAvatar } from "@/lib/profile-avatar";
 import styles from "./home-dashboard.module.css";
 
 type ProblemResponse = { message?: string; code?: string };
-
-const sections = [
-  { number: "01", title: "Catalog", text: "Discover the cards and stories that cross the veil.", href: "/catalog" },
-  { number: "02", title: "Collection", text: "Collect cards and choose which ones to take with you.", href: "/collection" },
-  { number: "03", title: "Decks", text: "Build a strategy around your favorite cards.", href: "/decks" },
-  { number: "04", title: "Challenges", text: "Meet other players at the Reversky table.", href: "/battles" },
-  { number: "05", title: "Trades", text: "Exchange cards and respond to proposals.", href: "/trades" },
-];
 
 export function HomeDashboard({ welcome = false }: { welcome?: boolean }) {
   const router = useRouter();
@@ -39,7 +33,7 @@ export function HomeDashboard({ welcome = false }: { welcome?: boolean }) {
     }
     if (result.kind === "error") setLoadError(result.message);
     else {
-      setAvatarIndex(getOrCreateProfileAvatar(result.user.id));
+      setAvatarIndex(playerAvatar(result.user.id));
       setUser(result.user);
     }
     setLoading(false);
@@ -94,10 +88,7 @@ export function HomeDashboard({ welcome = false }: { welcome?: boolean }) {
 
   if (loading) {
     return (
-      <main className={styles.loading} aria-live="polite">
-        <span className={styles.loadingMark} aria-hidden="true">✦</span>
-        <p>The veil is lifting…</p>
-      </main>
+      <main><PortalLoading label="The veil is lifting…" fullscreen /></main>
     );
   }
 
@@ -125,19 +116,9 @@ export function HomeDashboard({ welcome = false }: { welcome?: boolean }) {
         onLogout={() => void logout()}
       />
 
-      <main className={styles.main}>
-        <div className={styles.kicker} id="overview">
-          <span className="eyebrow">G01 / Your home</span>
-          <span className={styles.kickerRule} aria-hidden="true" />
-          <span className={styles.kickerNote}>Your personal space</span>
-        </div>
-
+      <main>
         {welcome && (
-          <div className={styles.welcomeNotice} role="status">
-            <span aria-hidden="true">✦</span>
-            <p>Welcome to Reversky, <strong>{user.username}</strong>. Your story starts now.</p>
-            <a href="#sections" aria-label="Go to sections">↓</a>
-          </div>
+          <p className={styles.welcomeNotice} role="status">Welcome to Reversky, <strong>{user.username}</strong>. Your story starts now.</p>
         )}
 
         {!user.emailVerified && (
@@ -154,61 +135,10 @@ export function HomeDashboard({ welcome = false }: { welcome?: boolean }) {
           </section>
         )}
 
-        <section className={styles.hero}>
-          <div className={styles.heroCopy}>
-            <p className="eyebrow">Welcome back, {user.username}</p>
-            <h1 className="display-type">The night has only just begun.</h1>
-            <p>Get ready to collect the stories waiting to be told.</p>
-            <a className="button" href="#sections">Explore Reversky <span aria-hidden="true">↓</span></a>
-          </div>
-          <div className={styles.heroSeal} aria-hidden="true"><span>R</span></div>
-          <div className={styles.heroCaption}>Four Theories · One threshold</div>
-        </section>
-
-        <section className={styles.sections} id="sections" aria-labelledby="sections-title">
-          <div className={styles.sectionHeading}>
-            <div>
-              <p className="eyebrow">Choose your path</p>
-              <h2 id="sections-title" className="display-type">Your world</h2>
-            </div>
-            <span className={styles.headingNote}>Your journey starts here</span>
-          </div>
-          <div className={styles.sectionGrid}>
-            {sections.map((section) => {
-              const content = (
-                <>
-                  <div className={styles.cardTop}>
-                    <span>{section.number}</span>
-                    <span className={styles.cardStar} aria-hidden="true">✦</span>
-                  </div>
-                  <h3 className="display-type">{section.title}</h3>
-                  <p>{section.text}</p>
-                  <span className={styles.cardStatus}>{section.href ? <>Open <span aria-hidden="true">→</span></> : "Coming soon"}</span>
-                </>
-              );
-              return section.href ? (
-                <Link className={`${styles.sectionCard} ${styles.sectionLink}`} href={section.href} key={section.number}>{content}</Link>
-              ) : (
-                <article className={styles.sectionCard} key={section.number}>{content}</article>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className={styles.accountStrip} id="account">
-          <div>
-            <p className="eyebrow">Your profile</p>
-            <h2 className="display-type">{user.username}</h2>
-          </div>
-          <span className={styles.email}>{user.email}</span>
-          <Link className="text-link" href="/">Back to home page</Link>
-        </section>
+        <HomeExplorer />
       </main>
 
-      <footer className={styles.footer}>
-        <Brand compact href="/home" />
-        <span>Where reality meets legend.</span>
-      </footer>
+      <SiteFooter gameUsername={user.username} />
       <PortalMobileNav />
     </div>
   );

@@ -1,12 +1,13 @@
 import Link from "next/link";
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-seo";
 import { PublicInfoPage } from "@/components/public-info-page";
+import { StructuredData } from "@/components/structured-data";
 import styles from "@/components/public-info-page.module.css";
 
-export const metadata: Metadata = {
-  title: "FAQ",
-  description: "Answers about Reversky cards, decks, matches, and the portal.",
-};
+export const metadata = publicMetadata("/faq",
+  "FAQ",
+  "Answers about Reversky cards, decks, matches, and the portal.",
+);
 
 const questions = [
   {
@@ -15,7 +16,8 @@ const questions = [
   },
   {
     title: "Why is my deck invalid?",
-    answer: <>Check each card type against the <Link href="/rules">active deck requirements</Link>. The deck builder shows which requirements your deck still needs to meet.</>,
+    answer: "Check each card type against the active deck requirements. The deck builder shows which requirements your deck still needs to meet.",
+    requirementLink: "active deck requirements",
   },
   {
     title: "Where can I find a match?",
@@ -30,13 +32,24 @@ export default function FaqPage() {
       title="Questions from beyond the veil."
       summary="A few quick answers about collecting, deck building, and how Reversky matches work."
     >
+      <StructuredData data={{
+        "@type": "FAQPage",
+        mainEntity: questions.map(({ title, answer }) => ({
+          "@type": "Question",
+          name: title,
+          acceptedAnswer: { "@type": "Answer", text: answer },
+        })),
+      }} />
       <section className={styles.section} aria-label="Frequently asked questions">
-        {questions.map((item) => (
-          <details className={styles.faqItem} key={item.title}>
-            <summary>{item.title}<span aria-hidden="true">+</span></summary>
-            <p>{item.answer}</p>
-          </details>
-        ))}
+        {questions.map(({ title, answer, requirementLink }) => {
+          const [before, after] = requirementLink ? answer.split(requirementLink) : [answer];
+          return (
+            <details className={styles.faqItem} key={title}>
+              <summary>{title}<span aria-hidden="true">+</span></summary>
+              <p>{before}{requirementLink && <Link href="/rules">{requirementLink}</Link>}{after}</p>
+            </details>
+          );
+        })}
       </section>
     </PublicInfoPage>
   );

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/brand-mark";
+import { PortalIcon } from "@/components/portal-icon";
+import { PublicNavigation } from "@/components/public-navigation";
 import { CreditMark } from "@/components/credit-mark";
 import { gameFetch } from "@/lib/api/browser";
 import type { Inventory, UserProfile } from "@/lib/api/contracts";
@@ -11,19 +13,20 @@ import { ProfileAvatar } from "./profile-avatar";
 import { NotificationLink } from "../notifications/notification-link";
 import styles from "./dashboard-header.module.css";
 
-const mainLinks = [
+const navStart = [
   { href: "/home", label: "Home" },
   { href: "/catalog", label: "Catalog" },
   { href: "/collection", label: "Collection" },
+] as const;
+const navEnd = [
   { href: "/decks", label: "Decks" },
-  { href: "/battles", label: "Play" },
   { href: "/shop", label: "Shop" },
   { href: "/inventory", label: "Inventory" },
 ] as const;
-const publicLinks = [
-  { href: "/rules", label: "The game" },
-  { href: "/lore", label: "The lore" },
-] as const;
+
+function currentLink(pathname: string, href: string) {
+  return pathname === href ? "page" : pathname.startsWith(href + "/") ? "location" : undefined;
+}
 
 export function DashboardHeader({
   user,
@@ -36,7 +39,7 @@ export function DashboardHeader({
   avatarIndex: number;
   logoutPending: boolean;
   onLogout: () => void;
-  variant?: "dashboard" | "public";
+  variant?: "dashboard" | "public" | "auth";
 }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -44,6 +47,11 @@ export function DashboardHeader({
   const [creditsLoading, setCreditsLoading] = useState(true);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const playRef = useRef<HTMLDetailsElement>(null);
+  const publicVariant = variant !== "dashboard";
+  const auth = variant === "auth";
+  const headerClass = auth ? `auth-header ${styles.authVariant}` : publicVariant ? "public-header" : styles.header;
+  const actionsClass = auth ? "auth-header__actions" : publicVariant ? "public-header__actions" : "";
 
   useEffect(() => {
     let active = true;
@@ -90,15 +98,38 @@ export function DashboardHeader({
   }, [menuOpen]);
 
   return (
-    <header className={`${styles.header} ${variant === "public" ? styles.publicVariant : ""}`}>
-      <Brand compact href={variant === "public" ? "/" : "/home"} />
-      <nav className={styles.nav} aria-label={variant === "public" ? "Public navigation" : "Home navigation"}>
-        {(variant === "public" ? publicLinks : mainLinks).map(({ href, label }) => {
-          const current = pathname === href ? "page" : pathname.startsWith(`${href}/`) ? "location" : undefined;
-          return <Link key={href} href={href} aria-current={current}>{label}</Link>;
-        })}
-      </nav>
-      <div className={`${styles.account} ${variant === "public" ? styles.publicAccount : ""}`}>
+    <header className={headerClass}>
+      <Brand wordmark href={publicVariant ? "/" : "/home"} />
+      {publicVariant ? (
+        <PublicNavigation className={auth ? "auth-header__primary" : "public-header__links"} />
+      ) : (
+        <nav className={styles.nav} aria-label="Home navigation">
+          <div className={styles.navGroup}>
+            {navStart.map(({ href, label }) => <Link key={href} href={href} aria-current={currentLink(pathname, href)}>{label}</Link>)}
+          </div>
+          <Link className={styles.play} href="/battles" aria-current={currentLink(pathname, "/battles")}>
+            <PortalIcon name="play" /> <span>Play</span>
+          </Link>
+          <div className={styles.navGroup}>
+            {navEnd.map(({ href, label }) => <Link key={href} href={href} aria-current={currentLink(pathname, href)}>{label}</Link>)}
+          </div>
+        </nav>
+      )}
+      <div className={`${styles.account} ${actionsClass} ${publicVariant ? styles.publicAccount : ""}`}>
+        {auth && (
+          <details className={styles.playDisclosure} ref={playRef} onKeyDown={(event) => {
+            if (event.key === "Escape" && playRef.current?.open) {
+              playRef.current.open = false;
+              playRef.current.querySelector("summary")?.focus();
+            }
+          }}>
+            <summary className={`button ${styles.homeCta}`}>Play now <span aria-hidden="true">⌄</span></summary>
+            <div className={styles.playLinks}>
+              <Link href="/home">Game home</Link>
+              <Link href="/battles">Arena</Link>
+            </div>
+          </details>
+        )}
         {variant === "public" && (
           <Link className={`button ${styles.homeCta}`} href="/home">
             Game home <span aria-hidden="true">→</span>
@@ -126,7 +157,7 @@ export function DashboardHeader({
           >
             <ProfileAvatar index={avatarIndex} className={styles.avatar} />
             <span className={styles.username}>{user.username}</span>
-            <span className={styles.chevron} aria-hidden="true">{menuOpen ? "⌃" : "⌄"}</span>
+            <PortalIcon className={styles.chevron} name="chevron" />
           </button>
           {menuOpen && (
             <div className={styles.menu} id="account-actions">
@@ -139,19 +170,22 @@ export function DashboardHeader({
               </div>
               <div className={styles.menuLinks}>
                 <Link href="/trades" onClick={() => setMenuOpen(false)}>
-                  <span aria-hidden="true">⇄</span> Trades
+                  <PortalIcon name="trades" /> Trades
                 </Link>
                 <Link href="/inventory" onClick={() => setMenuOpen(false)}>
-                  <span aria-hidden="true">◈</span> Sealed packs
+                  <PortalIcon name="pack" /> Sealed packs
+                </Link>
+                <Link href="/friends" onClick={() => setMenuOpen(false)}>
+                  <PortalIcon name="friends" /> Friends
                 </Link>
                 <Link href="/account" onClick={() => setMenuOpen(false)}>
-                  <span aria-hidden="true">◉</span> Manage account
+                  <PortalIcon name="account" /> Manage account
                 </Link>
                 <Link href="/guide" onClick={() => setMenuOpen(false)}>
-                  <span aria-hidden="true">⌘</span> Portal guide
+                  <PortalIcon name="guide" /> Portal guide
                 </Link>
                 <Link href="/rules" onClick={() => setMenuOpen(false)}>
-                  <span aria-hidden="true">✦</span> How to play
+                  <PortalIcon name="help" /> How to play
                 </Link>
               </div>
               <button
@@ -163,7 +197,7 @@ export function DashboardHeader({
                 }}
                 disabled={logoutPending}
               >
-                <span aria-hidden="true">↗</span>{logoutPending ? "Signing out…" : "Log out"}
+                <PortalIcon name="logout" />{logoutPending ? "Signing out…" : "Log out"}
               </button>
             </div>
           )}

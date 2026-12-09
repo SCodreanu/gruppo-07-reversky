@@ -1,15 +1,15 @@
 .summary {
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 16px 18px;
+  padding: 24px;
   background: var(--night-soft);
 }
 .summaryHead { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.summaryHead h2 { margin: 4px 0 0; font-size: 26px; line-height: 1.1; }
+.summaryHead h2 { margin: 4px 0 0; font-size: var(--subheading-size); line-height: 1.25; }
 .percent { color: var(--bronze); font-size: 28px; font-weight: 500; }
 .rarities {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 8px 22px;
   margin: 0;
   padding: 0;

@@ -1,7 +1,9 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { DropdownSelect } from "@/components/dropdown-select";
 import { CardFilters, EMPTY_FILTERS, Pager } from "@/components/cards/card-filters";
 import { typeLabel } from "@/components/cards/card-meta";
 import { usePaged } from "@/components/cards/use-paged";
@@ -87,15 +89,18 @@ function Catalog() {
           setPageNumber(0);
         }} />
       <div className={styles.grid}>
-        <label>Status<select className="text-input" value={active} onChange={e => { setActive(e.target.value); setPageNumber(0); }}>
-          <option value="">All statuses</option><option value="true">Active</option><option value="false">Inactive</option>
-        </select></label>
-        <label>Tag<select className="text-input" value={tag} onChange={e => { setTag(e.target.value); setPageNumber(0); }}>
-          <option value="">All tags</option>{refs?.tags.map(t => <option key={t.id}>{t.name}</option>)}
-        </select></label>
+        <label>Status<DropdownSelect value={active} onChange={value => { setActive(value); setPageNumber(0); }} options={[
+          { value: "", label: "All statuses" },
+          { value: "true", label: "Active" },
+          { value: "false", label: "Inactive" },
+        ]} /></label>
+        <label>Tag<DropdownSelect value={tag} onChange={value => { setTag(value); setPageNumber(0); }} options={[
+          { value: "", label: "All tags" },
+          ...(refs?.tags.map(t => ({ value: t.name, label: t.name })) ?? []),
+        ]} /></label>
       </div>
       {error ? <p role="alert">{error} <button className="button" onClick={reload}>Retry</button></p>
-        : loading ? <p role="status">Loading cards…</p>
+        : loading ? <PortalLoading label="Loading cards…" />
         : page && <>
           {page.content.length === 0 && <p>No cards match these filters.</p>}
           <ul className={styles.list}>{page.content.map(card => (

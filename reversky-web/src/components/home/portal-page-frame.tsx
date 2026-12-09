@@ -1,14 +1,16 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import type { ReactNode } from "react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Brand } from "@/components/brand-mark";
 import { DashboardHeader } from "@/components/home/dashboard-header";
 import { PortalMobileNav } from "@/components/home/portal-mobile-nav";
 import type { UserProfile } from "@/lib/api/contracts";
 import { fetchSession, type SessionLoad } from "@/lib/api/session-client";
-import { getOrCreateProfileAvatar, saveProfileAvatar } from "@/lib/profile-avatar";
+import { SiteFooter } from "@/components/site-footer";
+import { playerAvatar, saveProfileAvatar } from "@/lib/profile-avatar";
 import styles from "./portal-page-frame.module.css";
 
 type PortalProfileContextValue = {
@@ -32,12 +34,16 @@ export function PortalPageFrame({
   title,
   description,
   children,
+  wide,
+  startAtContent,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   /** Without a title the page has no heading block (the content brings its own, as in the result screen). */
   title?: string;
   description?: string;
   children: ReactNode;
+  wide?: boolean;
+  startAtContent?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -47,15 +53,23 @@ export function PortalPageFrame({
   const [loadError, setLoadError] = useState("");
   const [logoutPending, setLogoutPending] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const contentRef = useRef<HTMLElement>(null);
+  const ready = !loading && user !== null;
+
+  useLayoutEffect(() => {
+    if (!startAtContent || !ready) return;
+    contentRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [ready, startAtContent]);
 
   const applySession = useCallback((result: SessionLoad) => {
     if (result.kind === "signed-out") {
-      router.replace(`/login?next=${encodeURIComponent(pathname || "/account")}`);
+      const returnPath = (pathname || "/account") + window.location.search;
+      router.replace(`/login?next=${encodeURIComponent(returnPath)}`);
       return;
     }
     if (result.kind === "error") setLoadError(result.message);
     else {
-      setAvatarIndex(getOrCreateProfileAvatar(result.user.id));
+      setAvatarIndex(playerAvatar(result.user.id));
       setUser(result.user);
     }
     setLoading(false);
@@ -95,7 +109,7 @@ export function PortalPageFrame({
   }
 
   if (loading) {
-    return <main className={styles.state} aria-live="polite"><span className={styles.stateMark}>✦</span><p>Opening your account…</p></main>;
+    return <main><PortalLoading label="Opening your account…" fullscreen /></main>;
   }
 
   if (!user || !contextValue) {
@@ -122,19 +136,15 @@ export function PortalPageFrame({
           logoutPending={logoutPending}
           onLogout={() => void logout()}
         />
-        <main className={styles.main}>
-          <a className={styles.backLink} href="/home">← Back to your home</a>
+        <main className={wide ? `${styles.main} ${styles.wide}` : styles.main} ref={startAtContent ? contentRef : undefined}>
           {title && <header className={styles.heading}>
-            <p className="eyebrow">{eyebrow}</p>
+            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
             <h1 className="display-type">{title}</h1>
-            {description && <p>{description}</p>}
+            {description && <p className={styles.description}>{description}</p>}
           </header>}
           <div className={styles.content}>{children}</div>
         </main>
-        <footer className={styles.footer}>
-          <Brand compact href="/home" />
-          <span>Where reality meets legend.</span>
-        </footer>
+        <SiteFooter gameUsername={user.username} />
         <PortalMobileNav />
       </div>
     </PortalProfileContext.Provider>

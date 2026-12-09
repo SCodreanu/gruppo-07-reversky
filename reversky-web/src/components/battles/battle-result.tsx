@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -70,7 +71,7 @@ function RetryPanel({ battle }: { battle: BattleDetail }) {
 export function BattleResult({ battleId }: { battleId: string }) {
   const load = useBattle(battleId, `/battles/${battleId}`);
 
-  if (load.status === "loading") return <p className={styles.note} aria-live="polite">Loading the result…</p>;
+  if (load.status === "loading") return <PortalLoading label="Loading the result…" />;
   if (load.status === "error") {
     return (
       <div className={styles.column} role="alert">
@@ -91,21 +92,23 @@ export function BattleResult({ battleId }: { battleId: string }) {
   ];
 
   return (
-    <section className={styles.result} aria-labelledby="result-title">
-      <div className={styles.resultCard}>
-        {card && (
-          <div className={cardFrameClass(card)}>
-            <CardFace card={card} sizes="240px" priority />
-          </div>
-        )}
-      </div>
-      <div className={styles.resultBody}>
-        <p>Match over · {modeLabel(battle.mode)} · {timeline.roundStarts.length} rounds</p>
+    <section className={`${styles.result} ${card ? "" : styles.resultWithoutCard}`} aria-labelledby="result-title">
+      <header className={styles.resultHeading}>
+        <p>{modeLabel(battle.mode)} · {timeline.roundStarts.length} {timeline.roundStarts.length === 1 ? "round" : "rounds"}</p>
         <h1 className="display-type" id="result-title">{winnerLabel(battle)}</h1>
-        <h2 className="display-type">{endTitle(battle.endReason)}</h2>
-        <ul className={styles.summary}>
-          {summaryLines(timeline).map((line, index) => <li key={index}>{line}</li>)}
-        </ul>
+      </header>
+      {card && <div className={styles.resultCard}>
+        <div className={cardFrameClass(card)}>
+          <CardFace card={card} sizes="(max-width: 416px) 72vw, (max-width: 720px) 300px, 350px" priority />
+        </div>
+      </div>}
+      <div className={styles.resultBody}>
+        <div className={styles.resultExplanation}>
+          <h2 className="display-type">{endTitle(battle.endReason)}</h2>
+          <ul className={styles.summary}>
+            {summaryLines(timeline).map((line, index) => <li key={index}>{line}</li>)}
+          </ul>
+        </div>
         {battle.mode === "RANKED" && battle.ratingBefore !== null && battle.ratingDelta !== null && (
           <p className={styles.ratingChange}>
             Rating {battle.ratingBefore} → {battle.ratingBefore + battle.ratingDelta}
@@ -118,7 +121,7 @@ export function BattleResult({ battleId }: { battleId: string }) {
               <ProfileAvatar index={player.avatar} className={styles.chipAvatar} />
               <span>
                 <strong>{player.name}</strong>
-                <small>PV {shownLife(player.life)}</small>
+                <small>{shownLife(player.life)} HP</small>
               </span>
             </div>
           ))}

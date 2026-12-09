@@ -1,81 +1,92 @@
 # Reversky Web
 
-The Next.js portal for Reversky, from account registration to collecting cards, building decks, and playing matches. Use the repository's `frontend` branch to run the portal with Spring and the game engine.
+Reversky Web è il frontend Next.js App Router per Reversky. Include il sito pubblico, l'accesso all'account, il portale del giocatore, l'Arena e l'interfaccia di amministrazione. Il frontend utilizza Next.js 16, React 19, TypeScript e CSS Modules.
 
-## Run the full stack with Docker
+La [documentazione del frontend](../docs/frontend/README.md) copre architettura, route, componenti, stile, API, SEO, accessibilità, prestazioni e sviluppo.
 
-Start Docker and run this command from the repository root.
+## Avviare l'intero stack con Docker
+
+Dalla radice del repository, con Docker in esecuzione:
 
 ```bash
 docker compose up --build
 ```
 
-Open the [portal](http://localhost:3000). Spring serves the API on port `8080`, and [Mailpit](http://localhost:8025) captures verification and password reset emails in development. See the [installation guide](../INSTALLAZIONE.md) for Docker setup.
+Apri il [portale](http://localhost:3000). Spring espone le API sulla porta `8080` e [Mailpit](http://localhost:8025) cattura le email di verifica e di reimpostazione della password in fase di sviluppo. Consulta la [guida all'installazione](../INSTALLAZIONE.md) per la configurazione completa.
 
-For local testing with seeded accounts and card illustrations, set `SPRING_PROFILES_ACTIVE=dev` in the root `.env` before starting Compose. The [development data guide](../reversky-api/docs/database/database.md#dati-di-prova-solo-sviluppo) lists the available accounts.
+Per utilizzare gli account di sviluppo e i dati di esempio, imposta `SPRING_PROFILES_ACTIVE=dev` nel file `.env` principale prima di avviare Compose. Il servizio `seed-images` carica le illustrazioni delle carte con questo profilo. Consulta la [guida ai dati di sviluppo](../reversky-api/docs/database/database.md#dati-di-prova-solo-sviluppo) per gli account disponibili.
 
-## Develop the frontend locally
+## Sviluppare il frontend localmente
 
-Use Node.js 24 and npm, matching the [frontend Docker image](Dockerfile). From the repository root, start Spring and its dependencies.
+Usa Node.js 24 e npm, in linea con l'[immagine Docker del frontend](Dockerfile). Dalla radice del repository, avvia Spring e le relative dipendenze:
 
 ```bash
 docker compose up -d --build api
 ```
 
-With the `dev` profile enabled, add `seed-images` to that command to load the card illustrations.
-
-Then start Next.js from `reversky-web`.
+Con il profilo `dev` abilitato, aggiungi `seed-images` a quel comando per caricare le illustrazioni delle carte. Quindi avvia Next.js da `reversky-web`:
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open the URL printed by Next.js. The server uses `http://localhost:8080` for Spring by default. To use a different API origin, copy [`.env.example`](.env.example) to `.env.local` in `reversky-web` and set `REVERSKY_API_URL`.
+Apri l'URL stampato da Next.js. Il server utilizza `http://localhost:8080` per Spring per impostazione predefinita. Per utilizzare un'origine API diversa, copia [`.env.example`](.env.example) in `.env.local` dentro `reversky-web` e imposta `REVERSKY_API_URL`.
 
-If port `3000` is busy, use `npm run dev -- --hostname 127.0.0.1 --port 0` and open the URL printed by Next.js. Use the address and port configured in Spring when testing the links in verification and password reset emails. They point to `http://localhost:3000` by default.
+Se la porta `3000` è occupata, esegui `npm run dev -- --hostname 127.0.0.1 --port 0`. Quando testi le email di verifica e di reimpostazione della password, usa l'indirizzo del frontend configurato in Spring. Il valore predefinito è `http://localhost:3000`.
 
-## Google sign-in
+## Pagine
 
-Google sign-in uses Firebase Authentication in the `reversky-595e8` project. The button appears on the sign-in and registration pages, and the account page shows a **Link Google** card, once the build has the public Web app values from **Firebase project settings → Reversky Web**:
+| Area | Route |
+| --- | --- |
+| Sito pubblico | `/`, `/rules`, `/lore`, `/faq`, `/about`, `/glossary`, `/privacy`, `/terms` |
+| Accesso all'account | `/register`, `/login`, `/verify-email`, `/forgot-password`, `/reset-password` |
+| Portale del giocatore | `/home`, `/guide`, `/account`, `/notifications` |
+| Carte e pacchetti | `/catalog`, `/collection`, `/shop`, `/inventory` |
+| Mazzi | `/decks`, `/decks/new`, `/decks/[id]` |
+| Amici e scambi | `/friends`, `/trades`, `/trades/[id]` |
+| Arena e cronologia partite | `/battles`, `/battles/history`, `/battles/[id]`, `/battles/[id]/play`, `/battles/[id]/replay` |
+| Amministrazione | `/admin/cards`, `/admin/packs` |
 
-- for `npm run dev`, copy them into `NEXT_PUBLIC_FIREBASE_API_KEY` and `NEXT_PUBLIC_FIREBASE_APP_ID` in `.env.local`;
-- for Docker Compose, set `FIREBASE_WEB_API_KEY` and `FIREBASE_WEB_APP_ID` in the root `.env`, then rebuild `web`. Next.js inlines these values at build time.
+Consulta il [riferimento delle route](../docs/frontend/route.md) per lo scopo di ciascuna pagina e gli endpoint API.
 
-The project id and auth domain default to `reversky-595e8`. Spring must check tokens against the same project (`FIREBASE_PROJECT_ID`, see [reversky-api authentication](../reversky-api/docs/autenticazione/autenticazione.md)). Add the deployed web origin to **Authentication → Settings → Authorized domains** in Firebase; `localhost` is allowed by default.
+## API e sessione
 
-Flow:
+Il browser chiama i Route Handler di Next.js sulla stessa origine. `/api/auth` gestisce l'accesso all'account e le operazioni di sessione. I token di accesso e di aggiornamento di Reversky sono salvati in cookie HttpOnly. `/api/game` inoltra le richieste di gioco consentite a Spring, che applica i permessi e coordina la simulazione delle partite con il motore di gioco. `/images/cards` serve le illustrazioni delle carte da Spring tramite l'origine del frontend.
 
-1. `signInWithGoogle()` in `src/lib/api/firebase-google.ts` opens the Google popup, takes the Firebase ID token, and signs out of Firebase straight away. The token stays in memory only.
-2. The browser posts it to `/api/auth/google`. Spring verifies it and returns Reversky tokens, which the route stores in the usual session cookies.
-3. If no account is linked to that Google account (`AUTH_GOOGLE_ACCOUNT_NOT_FOUND`), the form asks for a username and the privacy and terms consents, then posts to `/api/auth/google/register`. Google already verified the email, so no verification email is sent.
-4. If the Google email already belongs to a password account (`AUTH_GOOGLE_EMAIL_TAKEN`), nothing is linked automatically: the person signs in with the password and uses **Link Google** on the account page (`/api/auth/google/link` → `POST /users/me/google`).
+Consulta il [riferimento su API e sessione](../docs/frontend/api.md).
 
-A Google-only account has no password. It can add one with the password reset link.
+## Accesso con Google
 
-## Pages
+All'indirizzo `http://localhost:3000`, il browser può caricare la [configurazione Firebase Web ospitata](https://web.app). Se tale configurazione non è disponibile, i moduli con email e password rimangono utilizzabili.
 
-| Area | Routes |
-|---|---|
-| Public pages | `/`, `/rules`, `/lore`, `/faq` |
-| Account access | `/register`, `/login`, `/verify-email`, `/forgot-password`, `/reset-password` |
-| Player portal | `/home`, `/guide`, `/account`, `/catalog`, `/collection`, `/shop`, `/inventory` |
-| Decks | `/decks`, `/decks/new`, `/decks/[id]` |
-| Play and match history | `/battles`, `/battles/history`, `/battles/[id]`, `/battles/[id]/play`, `/battles/[id]/replay` |
+Per un'origine o un progetto Firebase diverso, utilizza lo stesso ID progetto Firebase nel frontend e in Spring.
 
-Authentication goes through Next.js route handlers under `/api/auth`. Access and refresh tokens are stored in HttpOnly cookies. The `/api/game` route handler forwards supported game requests to Spring, which coordinates match simulation with the game engine.
+- For local development -> Per lo sviluppo locale, imposta `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_APP_ID`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` e `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` in `reversky-web/.env.local`.
+- Per Docker Compose, imposta `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_APP_ID`, `FIREBASE_PROJECT_ID` e `FIREBASE_AUTH_DOMAIN` nel file `.env` principale, quindi ricompila `web`.
 
-## Checks
+Il browser necessita di accesso a Internet e il dominio del portale deve essere elencato sotto **Authentication → Settings → Authorized domains** in Firebase. Consulta la [documentazione sull'autenticazione Spring](../reversky-api/docs/autenticazione/autenticazione.md).
 
-For the public deployment, set `REVERSKY_PUBLIC_ORIGIN` to the canonical site origin before running the production build. With this value unset, local and preview builds send `X-Robots-Tag: noindex` and advertise no sitemap URLs. Add newly approved public pages to `src/lib/public-seo.ts` when their routes are integrated.
+1. `signInWithGoogle()` apre il popup di Google, legge il token ID Firebase ed effettua la disconnessione da Firebase.
+2. Il browser invia il token a `/api/auth/google`. Spring lo verifica e Next.js salva la sessione Reversky risultante nei cookie.
+3. Al primo accesso, il modulo richiede un nome utente e il consenso all'informativa sulla privacy e ai termini, quindi invia i dati a `/api/auth/google/register`.
+4. Se l'email Google appartiene già a un account con password, accedi con quella password e usa **Link Google** nella pagina dell'account.
 
-When building the web Docker image for deployment, pass the same value as a build argument: `docker compose build --build-arg REVERSKY_PUBLIC_ORIGIN=https://example.com web`. The default Docker build remains suitable for local and preview use.
+Un account solo Google può aggiungere una password tramite la procedura di reimpostazione della password.
 
-Run these commands from `reversky-web`.
+## Controlli e build di produzione
+
+Esegui questi comandi da `reversky-web`:
 
 ```bash
 npm run lint
 npm run build
 ```
 
-With the development stack running, sign in with a seeded player and open Catalog, Shop, and Play to check that the portal loads data from Spring.
+With the development stack running -> Con lo stack di sviluppo in esecuzione, accedi con un giocatore di prova e apri Catalogo, Negozio e Gioca per verificare che il portale carichi i dati da Spring.
+
+L'immagine Docker di produzione esegue Next.js in modalità standalone. Per la distribuzione pubblica, imposta `REVERSKY_PUBLIC_ORIGIN` sull'origine HTTP(S) canonica prima di compilare. For Docker -> Per Docker, passalo come argomento di build `REVERSKY_PUBLIC_ORIGIN`.
+
+Con l'origine configurata, le pagine pubbliche la utilizzano per gli URL canonici, i metadati social e la sitemap. Con l'origine non impostata, il sito invia `X-Robots-Tag: noindex, nofollow` e la sitemap è vuota. Le pagine private e di autenticazione contengono sempre una direttiva `noindex`.
+
+Consulta [SEO](../docs/frontend/seo.md) e [sviluppo e build](../docs/frontend/avvio-build.md) per i dettagli di configurazione.

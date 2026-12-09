@@ -1,8 +1,10 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import { useState } from "react";
 import { CardDetailDialog } from "@/components/cards/card-detail-dialog";
 import { CardFilters, EMPTY_FILTERS, Pager, useReferenceData, type CardFilterValues } from "@/components/cards/card-filters";
+import { CardGridControls, type CardGridDensity } from "@/components/cards/card-grid-controls";
 import { CardTile } from "@/components/cards/card-tile";
 import { usePaged } from "@/components/cards/use-paged";
 import { queryString } from "@/lib/api/browser";
@@ -15,6 +17,7 @@ export function CatalogBrowser() {
   const { rarities, factions } = useReferenceData();
   const [filters, setFilters] = useState<CardFilterValues>(EMPTY_FILTERS);
   const [pageIndex, setPageIndex] = useState(0);
+  const [density, setDensity] = useState<CardGridDensity>("compact");
   const [selected, setSelected] = useState<CatalogCard | null>(null);
 
   const query = queryString({
@@ -53,9 +56,13 @@ export function CatalogBrowser() {
         <div className={styles.state}><p>No card matches these filters.</p></div>
       )}
 
+      {!page && loading && <PortalLoading label="Loading the catalog…" />}
       {page && page.content.length > 0 && (
-        <div className={styles.grid} aria-busy={loading}>
-          {page.content.map((card) => <CardTile key={card.id} card={card} onSelect={setSelected} />)}
+        <div className={styles.gridView}>
+          <CardGridControls density={density} onChange={setDensity} />
+          <div className={styles.grid} data-density={density} aria-busy={loading}>
+            {page.content.map((card) => <CardTile key={card.id} card={card} onSelect={setSelected} />)}
+          </div>
         </div>
       )}
 

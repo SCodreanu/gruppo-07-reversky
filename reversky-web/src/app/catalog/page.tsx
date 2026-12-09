@@ -7,7 +7,6 @@ export const metadata: Metadata = { title: "Catalog" };
 export default function CatalogPage() {
   return (
     <PortalPageFrame
-      eyebrow="Your portal / Catalog"
       title="Every card that crossed the veil."
       description="Browse the whole Reversky catalog. Filter by type, rarity or Theory and open a card to read its effect."
     >

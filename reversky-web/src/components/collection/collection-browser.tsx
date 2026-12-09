@@ -1,9 +1,11 @@
 "use client";
 
+import { PortalLoading } from "@/components/portal-loading";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CardDetailDialog } from "@/components/cards/card-detail-dialog";
 import { CardFilters, EMPTY_FILTERS, Pager, useReferenceData, type CardFilterValues } from "@/components/cards/card-filters";
+import { CardGridControls, type CardGridDensity } from "@/components/cards/card-grid-controls";
 import { rarityTone } from "@/components/cards/card-meta";
 import { CardTile } from "@/components/cards/card-tile";
 import { usePaged } from "@/components/cards/use-paged";
@@ -64,6 +66,7 @@ export function CollectionBrowser() {
   const [filters, setFilters] = useState<CardFilterValues>(EMPTY_FILTERS);
   const [sort, setSort] = useState(SORT_OPTIONS[0].value);
   const [pageIndex, setPageIndex] = useState(0);
+  const [density, setDensity] = useState<CardGridDensity>("compact");
   const [selected, setSelected] = useState<CollectionEntry | null>(null);
 
   const query = queryString({
@@ -117,22 +120,26 @@ export function CollectionBrowser() {
         </div>
       )}
 
+      {!page && loading && <PortalLoading label="Loading your collection…" />}
       {page && page.content.length > 0 && (
-        <div className={cardStyles.grid} aria-busy={loading}>
-          {page.content.map((entry) => (
-            <CardTile
-              key={entry.card.id}
-              card={entry.card}
-              badge={`×${entry.quantity}`}
-              onSelect={() => setSelected(entry)}
-              footer={(
-                <>
-                  <span>{entry.usedInDecks ? `In ${entry.usedInDecks} ${entry.usedInDecks === 1 ? "deck" : "decks"}` : "Not in a deck"}</span>
-                  {entry.reservedQuantity > 0 && <span title="Offered in an open trade">{entry.reservedQuantity} reserved</span>}
-                </>
-              )}
-            />
-          ))}
+        <div className={cardStyles.gridView}>
+          <CardGridControls density={density} onChange={setDensity} />
+          <div className={cardStyles.grid} data-density={density} aria-busy={loading}>
+            {page.content.map((entry) => (
+              <CardTile
+                key={entry.card.id}
+                card={entry.card}
+                badge={`×${entry.quantity}`}
+                onSelect={() => setSelected(entry)}
+                footer={(
+                  <>
+                    <span>{entry.usedInDecks ? `In ${entry.usedInDecks} ${entry.usedInDecks === 1 ? "deck" : "decks"}` : "Not in a deck"}</span>
+                    {entry.reservedQuantity > 0 && <span title="Offered in an open trade">{entry.reservedQuantity} reserved</span>}
+                  </>
+                )}
+              />
+            ))}
+          </div>
         </div>
       )}
 
