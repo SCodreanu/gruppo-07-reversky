@@ -38,6 +38,9 @@ const ALLOWED_ROUTES: AllowedRoute[] = [
   { method: "GET", pattern: /^inventory$/ },
   { method: "POST", pattern: /^packs\/\d+\/purchase$/ },
   { method: "POST", pattern: /^inventory\/packs\/\d+\/open$/ },
+  // Missions
+  { method: "GET", pattern: /^missions$/ },
+  { method: "POST", pattern: /^missions\/\d+\/claim$/ },
   // Collection
   { method: "GET", pattern: /^collection$/ },
   { method: "GET", pattern: /^collection\/summary$/ },

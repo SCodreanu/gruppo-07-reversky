@@ -201,6 +201,23 @@ class FriendlyBattleFlowIT {
 	}
 
 	@Test
+	@DisplayName("A completed friendly battle counts for both players' missions: match, deck and faction, win to the winner")
+	void friendlyBattle_completed_recordsMissionActivities() throws Exception {
+		// Arrange
+		testBattles.makeFriends(challenger, opponent);
+		Integer challengerDeck = testBattles.playableDeck(challenger);
+		Integer opponentDeck = testBattles.playableDeck(opponent);
+
+		// Act: vince lo sfidante (setUp)
+		accept(opponent, invite(challengerDeck), opponentDeck).andExpect(status().isOk());
+
+		// Assert
+		assertThat(activities(challenger)).containsExactlyInAnyOrder("BATTLE_COMPLETED", "BATTLE_WON", "DECK_PLAYED",
+			"FACTION_PLAYED");
+		assertThat(activities(opponent)).containsExactlyInAnyOrder("BATTLE_COMPLETED", "DECK_PLAYED", "FACTION_PLAYED");
+	}
+
+	@Test
 	@DisplayName("Two retries at the same time both reach the engine, but the battle is written once and both see it")
 	void retry_overlapping_writesBattleOnce() throws Exception {
 		// Arrange: la prima simulazione fallisce, la partita resta senza risultato
@@ -307,6 +324,11 @@ class FriendlyBattleFlowIT {
 	private int countRows(String table, User user) {
 		return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE user_id = ?", Integer.class,
 			user.getId());
+	}
+
+	// Tipi delle attività delle missioni del giocatore (docs/missioni)
+	private List<String> activities(User user) {
+		return jdbcTemplate.queryForList("SELECT type FROM mission_activities WHERE user_id = ?", String.class, user.getId());
 	}
 
 	private String invite(Integer challengerDeck) throws Exception {

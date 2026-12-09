@@ -140,6 +140,36 @@ export type Inventory = { credits: number; packs: InventoryPack[] };
 
 export type PackPurchaseRequest = { quantity: number };
 
+/* Missions */
+
+export type MissionPeriod = "DAILY" | "WEEKLY" | "PERMANENT";
+
+export type Mission = {
+  /** Id of the player's mission, used to claim it. */
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  period: MissionPeriod;
+  progress: number;
+  target: number;
+  /** Stays true until the end of the period, even if progress goes back down. */
+  completed: boolean;
+  claimed: boolean;
+  rewardCredits: number;
+  rewardPack: { id: number; name: string; quantity: number } | null;
+};
+
+export type Missions = {
+  daily: Mission[];
+  weekly: Mission[];
+  permanent: Mission[];
+  dailyResetsAt: string;
+  weeklyResetsAt: string;
+};
+
+export type MissionClaimResponse = { mission: Mission; credits: number };
+
 export type OpenPackResponse = {
   packId: number;
   remainingPacks: number;

@@ -21,6 +21,8 @@ import it.downfall.reversky.api.collection.dto.CollectionEntryResponse;
 import it.downfall.reversky.api.collection.dto.CollectionFilter;
 import it.downfall.reversky.api.collection.dto.CollectionSummaryResponse;
 import it.downfall.reversky.api.collection.service.CollectionService;
+import it.downfall.reversky.api.mission.entity.MissionActivityType;
+import it.downfall.reversky.api.mission.service.MissionActivityService;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
 import it.downfall.reversky.api.common.dto.PageResponse;
 import it.downfall.reversky.api.common.security.CurrentUserId;
@@ -40,6 +42,7 @@ import lombok.RequiredArgsConstructor;
 public class CollectionController {
 
 	private final CollectionService collectionService;
+	private final MissionActivityService missionActivityService;
 
 	@Operation(summary = "List my collection",
 		description = "Returns every card I own, deactivated cards and variants included, with the copies owned, the "
@@ -70,7 +73,10 @@ public class CollectionController {
 			@RequestParam(required = false) String tag,
 			@Parameter(hidden = true) Pageable pageable) {
 		CollectionFilter filter = new CollectionFilter(type, name, rarityId, factionId, tag);
-		return ResponseEntity.ok(collectionService.findMine(userId, filter, pageable));
+		PageResponse<CollectionEntryResponse> page = collectionService.findMine(userId, filter, pageable);
+		// Missione "Archivio Aperto" (docs/missioni): dopo la lettura, in una transazione sua
+		missionActivityService.record(userId, MissionActivityType.COLLECTION_VIEWED);
+		return ResponseEntity.ok(page);
 	}
 
 	@Operation(summary = "Get my collection progress",

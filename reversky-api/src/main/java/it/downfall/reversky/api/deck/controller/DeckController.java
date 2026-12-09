@@ -27,6 +27,8 @@ import it.downfall.reversky.api.deck.dto.DeckSummaryResponse;
 import it.downfall.reversky.api.deck.dto.DeckValidationRequest;
 import it.downfall.reversky.api.deck.dto.DeckValidationResponse;
 import it.downfall.reversky.api.deck.service.DeckService;
+import it.downfall.reversky.api.mission.entity.MissionActivityType;
+import it.downfall.reversky.api.mission.service.MissionActivityService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -41,6 +43,7 @@ import lombok.RequiredArgsConstructor;
 public class DeckController {
 
 	private final DeckService deckService;
+	private final MissionActivityService missionActivityService;
 
 	@Operation(summary = "List my decks", description = "Returns my decks sorted by name, with the number of cards and "
 		+ "whether each deck is valid today, without the cards.")
@@ -71,7 +74,10 @@ public class DeckController {
 	@ApiResponse(responseCode = "422", description = "Invalid deck (DECK_INVALID): every broken rule is listed in violations")
 	@PostMapping
 	public ResponseEntity<DeckResponse> create(@CurrentUserId Integer userId, @Valid @RequestBody DeckRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(deckService.create(userId, request));
+		DeckResponse deck = deckService.create(userId, request);
+		// Solo i mazzi salvati dal giocatore contano per le missioni, non quello iniziale (docs/missioni)
+		missionActivityService.record(userId, MissionActivityType.DECK_SAVED);
+		return ResponseEntity.status(HttpStatus.CREATED).body(deck);
 	}
 
 	@Operation(summary = "Replace a deck", description = "Replaces the name and all the cards of the deck. "
@@ -86,7 +92,9 @@ public class DeckController {
 	public ResponseEntity<DeckResponse> update(@CurrentUserId Integer userId,
 			@Parameter(description = "Id of my deck", example = "7") @PathVariable Integer id,
 			@Valid @RequestBody DeckRequest request) {
-		return ResponseEntity.ok(deckService.update(userId, id, request));
+		DeckResponse deck = deckService.update(userId, id, request);
+		missionActivityService.record(userId, MissionActivityType.DECK_SAVED);
+		return ResponseEntity.ok(deck);
 	}
 
 	@Operation(summary = "Delete a deck", description = "Deletes the deck and its ranked queue ticket. "

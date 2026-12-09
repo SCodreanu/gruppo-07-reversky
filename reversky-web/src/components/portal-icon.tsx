@@ -27,6 +27,7 @@ const shapes = {
   send: "m3 4 18 8-18 8 4-8-4-8Zm4 8h14",
   incoming: "M12 3v11m-4-4 4 4 4-4M3 14v6h18v-6",
   outgoing: "M12 15V4m-4 4 4-4 4 4M3 14v6h18v-6",
+  missions: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-4 0a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-4 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z",
 };
 
 export type PortalIconName = keyof typeof shapes;

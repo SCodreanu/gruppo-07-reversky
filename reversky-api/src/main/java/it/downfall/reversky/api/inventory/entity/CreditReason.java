@@ -19,6 +19,9 @@ public enum CreditReason {
 	/** Acquisto di pacchetti: importo negativo, oppure 0 per un pacchetto gratuito. */
 	PACK_PURCHASE,
 
+	/** Premio di una missione riscosso (V19, docs/missioni). */
+	MISSION_REWARD,
+
 	/** Correzione dal backoffice, positiva o negativa. */
 	ADMIN_ADJUSTMENT
 }

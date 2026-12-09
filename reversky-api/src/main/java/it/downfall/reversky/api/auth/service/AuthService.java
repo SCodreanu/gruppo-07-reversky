@@ -46,6 +46,7 @@ import it.downfall.reversky.api.common.security.JwtService;
 import it.downfall.reversky.api.common.security.SecurityProperties;
 import it.downfall.reversky.api.common.security.TokenHasher;
 import it.downfall.reversky.api.inventory.service.InventoryService;
+import it.downfall.reversky.api.mission.service.MissionActivityService;
 import it.downfall.reversky.api.starter.service.StarterDeckService;
 import it.downfall.reversky.api.ruleset.exception.NoActiveRuleSetException;
 import it.downfall.reversky.api.user.entity.User;
@@ -68,6 +69,7 @@ public class AuthService {
 	private final UserService userService;
 	private final InventoryService inventoryService;
 	private final StarterDeckService starterDeckService;
+	private final MissionActivityService missionActivityService;
 	private final RefreshTokenRepository refreshTokenRepository;
 	private final PasswordResetTokenRepository passwordResetTokenRepository;
 	private final EmailVerificationTokenRepository emailVerificationTokenRepository;
@@ -356,7 +358,9 @@ public class AuthService {
 	}
 
 	// Crea un refresh token (nel database solo l'hash) e lo restituisce in chiaro insieme all'access token.
+	// Ogni nuova sessione (login, Google, rinnovo) conta come giorno di accesso per le missioni (docs/missioni)
 	private TokenResponse issueTokens(User user, Instant now) {
+		missionActivityService.recordActiveDay(user.getId());
 		String token = tokenHasher.generateToken();
 		refreshTokenRepository.save(new RefreshToken(user, tokenHasher.hash(token), now.plus(securityProperties.refreshTokenTtl())));
 		return TokenResponse.bearer(jwtService.createAccessToken(user), token, jwtService.getAccessTokenExpiresInSeconds());

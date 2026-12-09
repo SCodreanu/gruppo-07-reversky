@@ -141,6 +141,7 @@ class SecurityMatrixIT {
 			user(HttpMethod.GET, "/notifications"), user(HttpMethod.GET, "/notifications/unread-count"),
 			user(HttpMethod.POST, "/notifications/{id}/read"), user(HttpMethod.POST, "/notifications/read-all"),
 			user(HttpMethod.GET, "/notifications/stream"),
+			user(HttpMethod.GET, "/missions"), user(HttpMethod.POST, "/missions/{id}/claim"),
 			// Backoffice
 			admin(HttpMethod.GET, "/admin/users"), admin(HttpMethod.POST, "/admin/users/{id}/disable"),
 			admin(HttpMethod.POST, "/admin/users/{id}/enable"), admin(HttpMethod.PUT, "/admin/users/{id}/role"),

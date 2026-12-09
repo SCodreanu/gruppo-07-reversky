@@ -67,6 +67,7 @@ src/main/java/it/downfall/reversky/api/
 ├── trade/         scambi e controproposte
 ├── battle/        inviti, partite, storico, client verso l'engine
 ├── notification/  notifiche degli utenti e canale SSE
+├── mission/       missioni, attività e riscatto dei premi
 ├── admin/         endpoint di backoffice e audit
 └── common/        errori, sicurezza, configurazione condivisa
 ```
@@ -91,6 +92,7 @@ Prima di toccare una funzionalità, leggi il documento corrispondente:
 | Scambi | [docs/scambi](docs/scambi/scambi.md) |
 | Sfide e storico | [docs/sfide](docs/sfide/sfide.md) |
 | Notifiche e canale SSE | [docs/notifiche](docs/notifiche/notifiche.md) |
+| Missioni giornaliere, settimanali e permanenti | [docs/missioni](docs/missioni/missioni.md) |
 | Backoffice e audit | [docs/backoffice](docs/backoffice/backoffice.md) |
 | Strategia di test | [docs/test](docs/test/test.md) |
 | Stato del lavoro e piano fino alla consegna | [docs/roadmap](docs/roadmap/roadmap.md) |
@@ -193,6 +195,10 @@ Mazzo iniziale e ricompensa di partita (`starter/`, 30 novembre):
 
 - `GET /api/v1/starter-decks` e `POST /api/v1/starter-decks/{factionId}/claim` (`StarterDeckController`, `StarterDeckService`): una volta per account, 30 carte nella collezione e un mazzo `Starter: <fazione>`; dal 9 dicembre la registrazione (password e Google) assegna il mazzo di una fazione a caso con `StarterDeckService.claimRandom`, e `claim` serve solo agli account creati prima; `404 STARTER_DECK_NOT_FOUND`, `409 STARTER_DECK_ALREADY_CLAIMED`. Contenuto in `starter_deck_cards` (`V16`). Dettagli in [docs/mazzi](docs/mazzi/mazzi.md#mazzo-iniziale).
 - Classificate: `rule_sets.match_reward` a entrambi con `BATTLE_PLAYED`, più `win_reward` o `draw_reward` (`BattleService.awardCredits`); un importo 0 non scrive righe.
+
+Missioni (`mission/`, 9 dicembre):
+
+- `GET /api/v1/missions` e `POST /api/v1/missions/{id}/claim` (`MissionController`, `MissionService`): `rule_sets.daily_mission_slots` giornaliere a caso per giocatore ogni giorno (fisse fino a mezzanotte di `reversky.missions.zone`), le settimanali da lunedì e le permanenti; l'avanzamento si conta da `mission_activities`, scritte da partite, bustine, mazzi, collezione e accessi con `MissionActivityService`; una missione completata resta completata nel periodo; il riscatto paga con `InventoryService` (`MISSION_REWARD` o bustine). `404 MISSION_NOT_FOUND`, `409 MISSION_ALREADY_CLAIMED`, `422 MISSION_NOT_COMPLETED` e `MISSION_EXPIRED`. Dettagli in [docs/missioni](docs/missioni/missioni.md).
 
 Catalogo iniziale e dati di prova (API-55, API-25):
 

@@ -63,9 +63,9 @@ Partito dalla proposta dei DSG "Economia di gioco 2.0" e dalle schede "Missioni 
 - **Partite:** solo le classificate pagano (`match_reward` 15 a entrambi, `win_reward` 15 in più a chi vince, `draw_reward` 0). Le amichevoli restano senza crediti: si giocano subito e senza limiti tra due amici.
 - **Collezione completa:** circa 276.000 crediti in Standard e 104.000 in Premium (mediana): la Premium rende circa 2,6 volte di più per credito. Da valutare con i DSG.
 
-### Missioni (da implementare dopo il code freeze)
+### Missioni
 
-Decise il 30 novembre con i valori aggiornati dei DSG; non sono ancora nel codice.
+Decise il 30 novembre con i valori aggiornati dei DSG e implementate il 9 dicembre: comportamento, periodi e riscatto in [missioni](../missioni/missioni.md). I premi arrivano con il motivo `MISSION_REWARD`.
 
 - Al lancio: 8 giornaliere, di cui 3 proposte al giorno; 6 settimanali; 8 permanenti. Le 10 missioni legate alle carte arrivano dopo.
 - **Niente "una missione attiva alla volta"** (scheda anti-ridondanza v2): le missioni avanzano insieme. Ogni missione paga al massimo una volta per periodo, quindi il totale è già limitato (circa 1.200 crediti a settimana); le missioni contano anche le amichevoli, i crediti per partita no.

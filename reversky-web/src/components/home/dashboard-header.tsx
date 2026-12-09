@@ -169,6 +169,9 @@ export function DashboardHeader({
                 </span>
               </div>
               <div className={styles.menuLinks}>
+                <Link href="/missions" onClick={() => setMenuOpen(false)}>
+                  <PortalIcon name="missions" /> Missions
+                </Link>
                 <Link href="/trades" onClick={() => setMenuOpen(false)}>
                   <PortalIcon name="trades" /> Trades
                 </Link>

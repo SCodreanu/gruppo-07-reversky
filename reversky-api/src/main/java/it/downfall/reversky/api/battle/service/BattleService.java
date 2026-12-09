@@ -55,6 +55,7 @@ import it.downfall.reversky.api.deck.service.DeckService;
 import it.downfall.reversky.api.friendship.service.FriendshipService;
 import it.downfall.reversky.api.inventory.entity.CreditReason;
 import it.downfall.reversky.api.inventory.service.InventoryService;
+import it.downfall.reversky.api.mission.service.MissionActivityService;
 import it.downfall.reversky.api.notification.entity.NotificationType;
 import it.downfall.reversky.api.notification.service.NotificationService;
 import it.downfall.reversky.api.ruleset.entity.RuleSet;
@@ -94,6 +95,7 @@ public class BattleService {
 	private final RankingService rankingService;
 	private final InventoryService inventoryService;
 	private final NotificationService notificationService;
+	private final MissionActivityService missionActivityService;
 	private final EngineClient engineClient;
 	private final RandomGenerator random;
 	private final Clock clock;
@@ -337,6 +339,8 @@ public class BattleService {
 			}
 			// API-68: solo qui, quindi una volta sola e mai per una partita rimasta senza risultato
 			notifyBothPlayers(battle, NotificationType.BATTLE_COMPLETED);
+			// Missioni: amichevoli e classificate, una volta sola come la notifica (docs/missioni)
+			missionActivityService.recordBattle(battle);
 			log.info("Battle {} completed: {}", battleId, response.result());
 		}
 		return battle;

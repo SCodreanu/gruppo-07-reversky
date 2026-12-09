@@ -28,6 +28,8 @@ import it.downfall.reversky.api.pack.dto.PackBonusResponse;
 import it.downfall.reversky.api.pack.dto.PackResponse;
 import it.downfall.reversky.api.pack.dto.PackSlotResponse;
 import it.downfall.reversky.api.pack.entity.Pack;
+import it.downfall.reversky.api.mission.entity.MissionActivityType;
+import it.downfall.reversky.api.mission.service.MissionActivityService;
 import it.downfall.reversky.api.pack.entity.PackOpening;
 import it.downfall.reversky.api.pack.exception.PackNotAvailableException;
 import it.downfall.reversky.api.pack.exception.PackNotFoundException;
@@ -52,6 +54,7 @@ public class PackService {
 	private final CatalogCardService catalogCardService;
 	private final InventoryService inventoryService;
 	private final CollectionService collectionService;
+	private final MissionActivityService missionActivityService;
 	private final RandomGenerator random;
 	private final Clock clock;
 
@@ -134,6 +137,7 @@ public class PackService {
 		cardIds.forEach(id -> copies.merge(id, 1, Integer::sum));
 		collectionService.addCards(userId, copies);
 		packOpeningRepository.save(new PackOpening(userId, packId, cardIds, Instant.now(clock)));
+		missionActivityService.record(userId, MissionActivityType.PACK_OPENED);
 
 		log.info("User {} opened pack {}", userId, packId);
 		return new OpenPackResponse(packId, remaining, opened);

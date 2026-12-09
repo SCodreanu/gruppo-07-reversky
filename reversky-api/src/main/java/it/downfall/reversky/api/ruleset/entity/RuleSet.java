@@ -79,6 +79,13 @@ public class RuleSet {
 	@Column(name = "match_reward", nullable = false)
 	private Integer matchReward;
 
+	/**
+	 * Missioni giornaliere assegnate a ogni giocatore ogni giorno (V19, docs/missioni). Per ora si cambia solo con una
+	 * migrazione: il backoffice non lo scrive, e un rule set nuovo riceve il valore predefinito del database (3).
+	 */
+	@Column(name = "daily_mission_slots", insertable = false, updatable = false)
+	private Integer dailyMissionSlots;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
