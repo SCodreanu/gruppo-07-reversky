@@ -115,8 +115,8 @@ public class FriendshipService {
 			throw new FriendshipSelfRequestException();
 		}
 
-		// Relazione esistente, in qualunque direzione
-		Friendship existing = friendshipRepository.findBetween(currentUserId, target.getId()).orElse(null);
+		// Relazione esistente, in qualunque direzione, bloccata finché la transazione non finisce
+		Friendship existing = friendshipRepository.findBetweenForUpdate(currentUserId, target.getId()).orElse(null);
 		if (existing != null) {
 			if (existing.getStatus() == FriendshipStatus.ACCEPTED) {
 				throw new FriendshipAlreadyExistsException();
@@ -171,6 +171,22 @@ public class FriendshipService {
 	}
 
 	/**
+	 * DELETE /friends/requests/{recipientId}: ritira una richiesta inviata, solo se è ancora PENDING.
+	 * <p>
+	 * A differenza di {@code DELETE /friends/{userId}} non tocca mai un'amicizia: se l'altro ha appena
+	 * accettato, il ritiro non elimina niente e risponde 404 (il {@code DELETE} è condizionato sullo stato).
+	 *
+	 * @throws FriendshipRequestNotFoundException se non esiste una mia richiesta PENDING verso quell'utente
+	 */
+	@Transactional
+	public void cancelOutgoingRequest(Integer currentUserId, Integer recipientId) {
+		FriendshipId id = new FriendshipId(currentUserId, recipientId);
+		if (friendshipRepository.deleteWithStatus(id, FriendshipStatus.PENDING) == 0) {
+			throw new FriendshipRequestNotFoundException();
+		}
+	}
+
+	/**
 	 * DELETE /friends/{userId}: rimuove un'amicizia o ritira una richiesta inviata.
 	 * <p>
 	 * Elimina la riga e anche gli inviti di sfida PENDING tra i due, in entrambe le direzioni
@@ -201,10 +217,12 @@ public class FriendshipService {
 	}
 
 	private Friendship loadPendingRequest(Integer requesterId, Integer currentUserId) {
-		Friendship friendship = friendshipRepository.findById(new FriendshipId(requesterId, currentUserId))
+		// Riga bloccata: un ritiro contemporaneo aspetta, oppure ha già eliminato la riga e qui non si trova
+		Friendship friendship = friendshipRepository.findBetweenForUpdate(requesterId, currentUserId)
 			.orElseThrow(() -> new FriendshipRequestNotFoundException());
 
-		if (friendship.getStatus() != FriendshipStatus.PENDING) {
+		if (!friendship.getId().getRequesterId().equals(requesterId)
+				|| friendship.getStatus() != FriendshipStatus.PENDING) {
 			throw new FriendshipRequestNotFoundException();
 		}
 		return friendship;

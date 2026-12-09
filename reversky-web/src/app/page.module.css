@@ -1,0 +1,104 @@
+.page { background: var(--night); }
+.title { margin: 0 0 20px; font-size: clamp(42px, 6.05vw, 90px); line-height: .96; }
+.title span { display: block; }
+.title em { color: #c8985e; font-style: normal; }
+.intro { max-width: 48ch; margin: 0 0 23px; color: var(--bone-muted); font-size: clamp(14px, 1.24vw, 18px); line-height: 1.65; }
+
+.mascot { display: grid; min-width: 0; width: min(100%, 430px); justify-self: center; margin: 0; }
+.speech {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 70px;
+  margin: 0 auto 6px;
+  width: 100%;
+  padding-inline: min(10%, 46px);
+  color: #fff4e8;
+  text-align: center;
+  font-size: clamp(13px, 1.25vw, 17px);
+  line-height: 1.42;
+  text-shadow: 0 2px 6px #100807, 0 0 16px #100807;
+}
+.speech::before { position: absolute; z-index: -1; inset: -16px -12px; background: radial-gradient(ellipse at center, #110b0bee 3%, #130b0c88 47%, transparent 76%); content: ""; }
+.speechText { max-width: 30ch; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mascotPlayback { position: absolute; display: grid; inset: 50% 0 auto auto; width: 40px; height: 44px; translate: 0 -50%; place-items: center; border: 0; background: transparent; color: var(--bone-muted); cursor: var(--cursor-action, pointer); }
+.mascotPlayback:hover { color: var(--bone); }
+.mascotPlayback svg { width: 16px; height: 16px; }
+.mascotArt { position: relative; width: min(100%, 350px); height: clamp(300px, 47svh, 510px); justify-self: center; }
+.mascotImage { object-fit: contain; object-position: center center; opacity: 0; transform: translateY(9px) scale(.98); filter: drop-shadow(0 10px 24px #170e1ba0); transition: opacity 480ms ease, transform 520ms ease; }
+.mascotImage[data-active] { opacity: 1; transform: translateY(0) scale(1); }
+
+.content { width: min(1320px, calc(100% - 2 * var(--page-gutter))); margin-inline: auto; }
+.section { padding-block: clamp(56px, 8vw, 111px); }
+.content h2 { margin: 0 0 17px; font-size: clamp(36px, 4.4vw, 64px); line-height: 1.02; text-wrap: balance; }
+.copy { min-width: 0; }
+.copy > p { max-width: 57ch; margin: 0; color: var(--bone-muted); font-size: var(--body-size); line-height: 1.72; }
+.copy > :global(.text-link) { display: inline-block; margin-top: 16px; padding-block: 12px; line-height: 20px; }
+/* inline-block keeps the link underline away from the arrow */
+.copy > :global(.text-link) span { display: inline-block; margin-left: 8px; color: #c8985e; }
+.game, .lore { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .95fr); align-items: center; gap: clamp(25px, 6vw, 96px); }
+.game h2 { scroll-margin-block-start: 22px; }
+.deckCounts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 24px 0 0; }
+.deckCounts > div { display: flex; flex-direction: column-reverse; gap: 2px; min-width: 0; padding-block-start: 8px; border-top: 1px solid var(--line-strong); }
+.deckCounts dt { color: var(--ash); font-size: 11px; }
+.deckCounts dd { margin: 0; color: var(--bone); font-size: clamp(26px, 3.5vw, 42px); line-height: 1; }
+.fan { display: grid; min-height: 330px; place-items: center; isolation: isolate; background: radial-gradient(ellipse at center, #71413c4a, transparent 70%); }
+.fanCard { position: relative; grid-area: 1 / 1; width: clamp(104px, 14vw, 190px); aspect-ratio: 5 / 7; overflow: hidden; border-radius: 9px; transform: translate(-66%, 7%) rotate(-12deg); box-shadow: 0 14px 28px #0805059c; }
+.fanCard:nth-child(2) { z-index: 1; transform: translateY(-7%); }
+.fanCard:last-child { transform: translate(66%, 7%) rotate(12deg); }
+.fanCard img { object-fit: contain; }
+
+.battle { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 540px) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; min-height: 430px; overflow: hidden; padding: clamp(26px, 7vw, 90px); }
+.battle::before { position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, #100e0df5 3%, #100e0daa 48%, #100e0d38), linear-gradient(0deg, var(--night), transparent 25%); content: ""; }
+.battleImage { object-fit: cover; object-position: center; }
+.battle .copy, .seal { position: relative; z-index: 2; }
+.seal { min-width: 0; width: min(100%, 460px); justify-self: center; }
+
+.lore { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); border-bottom: 1px solid var(--line); }
+.theories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 23px; padding: 0; margin: 0; list-style: none; }
+.theories li { display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding-top: 13px; border-top: 1px solid var(--line); }
+.emblem { width: 39px; height: 48px; object-fit: contain; flex: none; }
+.theories h3 { margin: 0 0 6px; font-size: clamp(20px, 1.85vw, 27px); line-height: 1.16; }
+.theories p { margin: 0; color: var(--bone-muted); font-size: var(--secondary-size); line-height: 1.65; }
+.finalCta { display: grid; justify-items: center; padding-block: clamp(52px, 7vw, 90px); text-align: center; }
+.finalCta h2 { max-width: 20ch; }
+
+@media (width <= 1024px) {
+  .mascotArt { width: min(100%, 255px); }
+  .lore { gap: 36px; }
+  .theories { gap: 16px; }
+}
+@media (width <= 820px) {
+  .theories { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width <= 760px) {
+  .battle { grid-template-columns: minmax(0, 1fr); }
+  .mascot { width: min(100%, 340px); }
+  .mascotArt { width: min(100%, 220px); height: 285px; }
+  .speech { min-height: 55px; margin-bottom: 0; }
+  .game, .lore { grid-template-columns: minmax(0, 1fr); }
+  .fan { min-height: 215px; }
+  .theories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (width <= 600px) {
+  .mascotArt { width: min(100%, 174px); height: 225px; }
+  .title { margin-bottom: 14px; }
+  .intro { margin-bottom: 16px; }
+  .fanCard { width: clamp(83px, 26vw, 126px); }
+  .fan { min-height: 190px; }
+  .battle { min-height: 330px; }
+  .battleImage { object-position: 63% center; }
+  .battle::before { background: linear-gradient(0deg, var(--night), #100e0dc4 38%, #100e0d63); }
+  .theories { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width <= 390px) {
+  .deckCounts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .speech { min-height: 56px; padding-inline: 33px; }
+  .mascotPlayback { width: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascotPlayback { display: none; }
+  .mascotImage { transition: none; }
+}

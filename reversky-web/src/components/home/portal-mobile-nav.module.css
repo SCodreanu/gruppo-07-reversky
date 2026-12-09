@@ -1,0 +1,65 @@
+.nav { display: none; }
+
+@media (max-width: 640px) {
+  .nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: 1.5fr 1.5fr minmax(44px, 1.15fr) repeat(3, minmax(44px, 1fr));
+    padding: 4px 5px calc(4px + env(safe-area-inset-bottom));
+    background: rgb(15 14 13 / 96%);
+    backdrop-filter: blur(12px);
+  }
+
+  .nav a {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    min-height: 44px;
+    gap: 2px;
+    color: var(--bone-muted);
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  .nav a:hover,
+  .nav a[aria-current] { color: var(--bone); }
+
+  .nav a svg { width: 18px; height: 18px; color: var(--bronze); }
+  .nav a[aria-current] span {
+    text-decoration: underline 2px var(--bronze);
+    text-underline-offset: 3px;
+  }
+
+  .nav .play {
+    position: relative;
+    isolation: isolate;
+    color: var(--bone);
+    font: 400 14px/1 var(--font-display);
+    text-shadow: 0 1px 2px var(--night);
+  }
+  .nav .play::before,
+  .nav .play::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    clip-path: polygon(16% 12%, 40% 12%, 50% 0, 60% 12%, 84% 12%, 100% 50%, 84% 88%, 60% 88%, 50% 100%, 40% 88%, 16% 88%, 0 50%);
+    pointer-events: none;
+  }
+  .nav .play::before {
+    inset: -4px 0 -2px;
+    background: linear-gradient(var(--bone-muted), var(--bronze) 36%, var(--rust) 51%, var(--bronze) 76%, var(--bone-muted));
+  }
+  .nav .play::after {
+    inset: -1px 3px 1px;
+    background: linear-gradient(var(--red), var(--rust) 78%);
+  }
+  .nav .play:is(:hover, [aria-current])::after {
+    background: linear-gradient(var(--red) 30%, var(--rust));
+  }
+  .nav .play svg { width: 15px; height: 15px; color: var(--bone); }
+  .nav .play[aria-current] span { text-decoration-color: var(--bone); }
+}

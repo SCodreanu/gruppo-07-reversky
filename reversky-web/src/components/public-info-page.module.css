@@ -1,0 +1,87 @@
+.page { min-height: 100vh; display: flex; flex-direction: column; }
+
+.main {
+  width: min(1360px, calc(100% - 2 * var(--page-gutter)));
+  flex: 1;
+  margin: 0 auto;
+  padding-bottom: 72px;
+}
+
+.hero {
+  min-height: 330px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: clamp(32px, 6vw, 80px);
+  background: var(--night-soft);
+}
+
+.hero::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(15 14 13 / 93%), rgb(15 14 13 / 74%) 50%, rgb(15 14 13 / 30%));
+  content: "";
+}
+
+.hero::after {
+  position: absolute;
+  z-index: 2;
+  inset: 16px;
+  border: 1px solid rgb(166 124 61 / 35%);
+  border-radius: 4px;
+  content: "";
+  pointer-events: none;
+}
+
+.banner { position: absolute; z-index: 0; object-fit: cover; object-position: center 54%; }
+.heroCopy { max-width: 760px; position: relative; z-index: 3; }
+.title { margin: 12px 0; font-size: var(--title-size); line-height: 1.08; text-wrap: balance; }
+.summary { max-width: 65ch; margin: 0; color: var(--bone-muted); font-size: var(--body-size); line-height: 1.65; }
+.backLink { display: inline-block; margin-top: 22px; color: var(--bone); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+.backLink:hover { color: var(--bronze); }
+.content { width: min(900px, 100%); margin: 0 auto; padding-top: 46px; }
+.section { border-bottom: 1px solid var(--line); padding: 28px 0 32px; }
+.section:first-child { padding-top: 0; }
+.section:last-child { border-bottom: 0; }
+.section h2 { margin: 0 0 16px; color: var(--bone); font-size: var(--section-title-size); line-height: 1.1; }
+.section h3 { margin: 0 0 8px; color: var(--bone); font-size: 13px; font-weight: 500; }
+.section p { margin: 0; color: var(--bone-muted); font-size: var(--body-size); line-height: 1.75; }
+.section p + p { margin-top: 12px; }
+.section a { color: var(--bone); text-decoration: underline; text-decoration-color: var(--bronze); text-underline-offset: 3px; }
+.section a:hover { color: var(--bronze); }
+.documentHeader { width: min(900px, 100%); margin: 0 auto; padding: 32px 0 24px; border-bottom: 1px solid var(--line); }
+.typeGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.typeItem { border: 1px solid var(--line); border-radius: 6px; padding: 16px; background: var(--night-soft); }
+.faqItem { border: 1px solid var(--line); border-radius: 6px; margin-bottom: 9px; padding: 15px 17px; background: var(--night-soft); }
+.faqItem:last-child { margin-bottom: 0; }
+.faqItem summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; color: var(--bone); cursor: var(--cursor-action, pointer); font-family: var(--font-display); font-size: 20px; list-style: none; }
+.faqItem summary::-webkit-details-marker { display: none; }
+.faqItem summary span { color: var(--bronze); font-family: var(--font-ui); font-size: 16px; }
+.faqItem[open] summary span { transform: rotate(45deg); }
+.faqItem p { margin-top: 13px !important; }
+
+@media (max-width: 760px) {
+  .main { width: min(calc(100% - 2 * var(--page-gutter)), 680px); padding-bottom: 52px; }
+  .hero { min-height: 300px; padding: 38px; }
+  .content { padding-top: 34px; }
+}
+
+@media (max-width: 520px) {
+  .hero { min-height: 0; padding: 36px 22px; }
+  .hero::after { inset: 10px; }
+  .content { padding: 28px 9px 0; }
+  .typeGrid { grid-template-columns: 1fr; }
+}
+
+.main[data-full-hero] { width: 100%; }
+.main[data-full-hero] .title { margin: 0 0 20px; font-size: clamp(43px, 6.2vw, 94px); text-wrap: initial; line-height: .98; }
+.main[data-full-hero] .summary { max-width: 51ch; font-size: clamp(14px, 1.25vw, 18px); }
+.main[data-full-hero] .backLink { display: inline-flex; min-height: 44px; align-items: center; margin-top: 13px; font-size: 11px; }
+.main[data-full-hero] > .content { width: min(1320px, calc(100% - 2 * var(--page-gutter))); padding: 0; }
+@media (width <= 600px) {
+  .main[data-full-hero] .title { max-width: 13ch; }
+}

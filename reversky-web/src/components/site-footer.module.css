@@ -1,0 +1,100 @@
+.footer {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(180deg, rgb(233 228 216 / 2%), transparent 75%), #0c0b0a;
+}
+
+.inner {
+  width: min(1360px, calc(100% - 2 * var(--page-gutter)));
+  margin: 0 auto;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.6fr) repeat(3, minmax(130px, 0.7fr));
+  gap: 42px;
+  padding: 42px 0 36px;
+}
+
+.identity p {
+  margin: 12px 0 0;
+  color: var(--ash);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-style: italic;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.group h2 {
+  margin: 3px 0 8px;
+  color: var(--bronze);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.group a {
+  color: var(--bone-muted);
+  font-size: var(--label-size);
+  overflow-wrap: anywhere;
+  transition: color 140ms ease;
+}
+
+.group a:hover { color: var(--bone); }
+
+.bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding: 14px 0 18px;
+  color: var(--ash-dim);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 760px) {
+  .inner { width: min(calc(100% - 2 * var(--page-gutter)), 560px); }
+  .top { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 18px; padding: 32px 0 28px; }
+  .identity { grid-column: 1 / -1; }
+}
+
+@media (max-width: 440px) {
+  .inner { width: calc(100% - 32px); }
+  .top { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
+  .identity { grid-column: 1 / -1; }
+  .bottom { flex-direction: column; gap: 4px; font-size: 8px; }
+}
+
+.backHome {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-top: 6px;
+  color: var(--bone-muted);
+  font-size: var(--label-size);
+  text-decoration: underline;
+  text-decoration-color: var(--bronze);
+  text-underline-offset: 4px;
+}
+.backHome:hover { color: var(--bone); }
+.accountName { display: block; margin-top: 3px; color: var(--ash); font-size: var(--label-size); }
+
+@media (min-width: 761px) {
+  .game .top { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, .7fr)); gap: clamp(24px, 4vw, 42px); }
+}
+
+@media (max-width: 640px) {
+  .game { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
+  .game .group { gap: 0; }
+  .game .group a { display: grid; align-content: center; min-height: 44px; }
+  .backHome { min-height: 44px; }
+}

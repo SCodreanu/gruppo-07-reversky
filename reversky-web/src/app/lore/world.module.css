@@ -1,0 +1,346 @@
+.page {
+  --world-header-height: 96px;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+
+.page :global(.public-header) { min-height: var(--world-header-height); padding-block: 8px; }
+
+.main { flex: 1; }
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.atlas {
+  --theory-glow: 201 143 81;
+  --rift-period: 8.6s;
+  --orbit-period: 36s;
+  --card-period: 6.8s;
+  display: grid;
+  min-height: max(540px, calc(100svh - var(--world-header-height)));
+  grid-template-columns: minmax(0, 1.94fr) minmax(290px, 1fr);
+  scroll-margin-top: 20px;
+}
+
+.atlas[data-theory="invitation"] { --theory-glow: 165 102 131; }
+.atlas[data-theory="archive"] { --theory-glow: 112 155 190; }
+.atlas[data-theory="dream"] { --theory-glow: 190 90 76; }
+
+.scene {
+  position: relative;
+  min-width: 0;
+  overflow: clip;
+  isolation: isolate;
+  background: var(--night);
+}
+
+.scene::before {
+  position: absolute;
+  z-index: -1;
+  inset: 30% 3%;
+  background: radial-gradient(ellipse, rgb(137 28 13 / 23%), transparent 68%);
+  rotate: -17deg;
+  animation: none var(--rift-period) ease-in-out infinite;
+  content: "";
+}
+
+.sceneImage {
+  z-index: -1;
+  object-fit: contain;
+  mix-blend-mode: lighten;
+}
+
+.markers { position: absolute; inset: 0; pointer-events: none; }
+
+.marker {
+  --emblem-light: 1.14;
+  position: absolute;
+  top: var(--marker-y);
+  left: var(--marker-x);
+  width: max-content;
+  max-width: 43%;
+  padding: 5px 7px;
+  border: 0;
+  background: transparent;
+  color: var(--bone-muted);
+  font-size: clamp(19px, 2.25vw, 40px);
+  line-height: 1.04;
+  pointer-events: auto;
+  text-align: center;
+  text-shadow: 0 2px 6px #080706;
+  transform: translate(-50%, -50%);
+}
+
+.marker:hover, .marker[aria-selected="true"] { color: var(--bone); }
+.marker:focus-visible { outline-offset: 7px; }
+
+.markerContent {
+  display: grid;
+  justify-items: center;
+  gap: clamp(5px, 1.1vw, 14px);
+}
+
+.markerContent > :last-child { position: relative; }
+
+.marker[aria-selected="true"] .markerContent > :last-child::after {
+  position: absolute;
+  right: 25%;
+  bottom: -7px;
+  left: 25%;
+  height: 1px;
+  background: rgb(var(--theory-glow));
+  content: "";
+}
+
+.markerIcon {
+  position: relative;
+  display: block;
+  width: clamp(74px, min(10vw, 15svh), 168px);
+  height: clamp(100px, min(13.5vw, 19svh), 218px);
+}
+
+.markerIcon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: brightness(var(--emblem-light)) drop-shadow(0 2px 6px rgb(102 22 9 / 35%));
+}
+
+.marker[data-marker="invitation"] { --emblem-light: 1.85; }
+.marker[aria-selected="true"] .markerIcon { filter: drop-shadow(0 0 10px rgb(var(--theory-glow) / 34%)); }
+
+.detail {
+  align-self: center;
+  justify-self: center;
+  width: min(580px, 100%);
+  min-width: 0;
+  padding: clamp(22px, 3.8vh, 50px) var(--page-gutter) clamp(22px, 4.5vh, 62px) clamp(17px, 2.5vw, 44px);
+}
+
+.detail :global(.eyebrow) { color: #c09b63; }
+
+.detail h2 {
+  margin: 5px 0 16px;
+  font-size: clamp(34px, 3.8vw, 60px);
+  line-height: 1.08;
+}
+
+.card { margin: 0; }
+
+.cardStage {
+  position: relative;
+  height: clamp(250px, min(46svh, 31vw), 530px);
+  border-radius: var(--control-radius);
+  background: radial-gradient(ellipse at 50% 52%, rgb(var(--theory-glow) / 14%), transparent 68%);
+  cursor: grab;
+  perspective: 800px;
+  touch-action: pan-y;
+}
+
+.cardStage:active { cursor: grabbing; }
+
+.poster {
+  position: absolute;
+  top: 7%;
+  left: 50%;
+  height: 86%;
+  aspect-ratio: 1061 / 1483;
+  pointer-events: none;
+  translate: -50% 0;
+  transform-style: preserve-3d;
+  animation: none var(--card-period) ease-in-out infinite;
+}
+
+.cardFaces {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(-7deg);
+  transform-style: preserve-3d;
+  transition: transform 620ms cubic-bezier(.25, .75, .3, 1);
+}
+
+.cardStage[data-card-side="reverse"] .cardFaces { transform: rotateY(180deg); }
+
+.cardArtwork, .cardReverse {
+  border-radius: 6%;
+  box-shadow: 0 9px 23px rgb(0 0 0 / 59%);
+  backface-visibility: hidden;
+}
+
+.cardArtwork { object-fit: contain; }
+
+.cardReverse {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgb(var(--theory-glow) / 67%);
+  background: #251e23;
+  box-shadow: inset 0 0 0 4px #211b1e, inset 0 0 0 5px rgb(var(--theory-glow) / 48%), 0 9px 23px #070506;
+  transform: rotateY(180deg);
+}
+
+.cardReverse img { width: 59%; height: 75%; object-fit: contain; }
+.atlas[data-theory="invitation"] .cardReverse img { filter: brightness(1.7); }
+
+.cardStage[data-model-ready] .poster { visibility: hidden; animation-name: none; }
+
+.model {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+
+.cardStage[data-model-ready] .model { visibility: visible; }
+.model::part(default-progress-bar) { display: none; }
+
+.cardCaption {
+  display: grid;
+  gap: 1px;
+  margin-top: 3px;
+  color: var(--bone);
+  font-size: clamp(19px, 2vw, 25px);
+  line-height: 1.37;
+  text-align: center;
+}
+
+.cardHint {
+  color: var(--bone-muted);
+  font-size: var(--label-size);
+}
+
+.description {
+  max-width: 44ch;
+  margin: 24px 0 0;
+  color: var(--bone-muted);
+  font-size: var(--body-size);
+}
+
+.story {
+  display: grid;
+  width: min(1100px, calc(100% - 2 * var(--page-gutter)));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(26px, 5vw, 68px);
+  margin: 0 auto;
+  padding-block: clamp(36px, 5vw, 76px) 60px;
+}
+
+.storyIntro {
+  grid-column: 1 / -1;
+  max-width: 66ch;
+}
+
+.story h2 {
+  margin: 0 0 11px;
+  font-size: var(--section-title-size);
+  line-height: 1.1;
+}
+
+.storyIntro h2 { font-size: clamp(38px, 4.4vw, 67px); }
+.story p { margin: 0; color: var(--bone-muted); }
+.story p + p { margin-top: 12px; }
+
+.cta {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene::before { animation-name: world-rift; }
+  .poster { animation-name: world-card; }
+}
+
+@supports (offset-path: ellipse(35% 28% at 50% 50%)) {
+  .markers { rotate: -9deg; }
+
+  .marker {
+    top: 0;
+    left: 0;
+    offset-path: ellipse(var(--orbit-radius-x, 35%) 28% at 50% 50%);
+    offset-anchor: center;
+    offset-distance: calc(var(--orbit-phase) * 100%);
+    offset-rotate: 0deg;
+    transform: none;
+  }
+
+  .markerContent { rotate: 9deg; }
+
+  .marker,
+  .markerContent {
+    animation: none var(--orbit-period) calc(-1 * var(--orbit-period) * var(--orbit-phase)) linear infinite;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .marker { animation-name: world-orbit; }
+    .markerContent { animation-name: world-orbit-depth; }
+  }
+
+  .markers:has(.marker:focus-visible) :is(.marker, .markerContent) { animation-play-state: paused; }
+
+  @media (hover: hover) {
+    .markers:has(.marker:hover) :is(.marker, .markerContent) { animation-play-state: paused; }
+  }
+}
+
+@keyframes world-rift {
+  0%, 100% { opacity: .54; }
+  52% { opacity: 1; }
+}
+
+@keyframes world-orbit {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
+@keyframes world-orbit-depth {
+  0%, 100% { transform: perspective(570px) rotateY(-12deg); scale: .91; opacity: .92; }
+  25% { transform: perspective(570px) rotateX(5deg); scale: 1.05; opacity: 1; }
+  50% { transform: perspective(570px) rotateY(12deg); scale: .91; opacity: .92; }
+  75% { transform: perspective(570px) rotateX(-8deg); scale: .8; opacity: .76; }
+}
+
+@keyframes world-card {
+  0%, 100% { transform: translateY(3px) rotate(1deg); }
+  50% { transform: translateY(-5px) rotate(-1deg); }
+}
+
+@media (min-width: 851px) and (max-width: 1024px) {
+  .page { --world-header-height: 137px; }
+}
+
+@media (max-width: 850px) {
+  .atlas { min-height: 0; grid-template-columns: minmax(0, 1fr); }
+  .scene { height: clamp(370px, 77vw, 590px); }
+  .detail { width: min(520px, 100%); margin-inline: auto; padding: 30px var(--page-gutter) 40px; }
+  .cardStage { height: clamp(235px, 53vw, 310px); }
+}
+
+@media (max-width: 560px) {
+  .markers { --orbit-radius-x: 31%; }
+  .marker { padding-inline: 4px; font-size: clamp(15px, 5vw, 23px); }
+  .markerIcon { width: clamp(66px, 19vw, 100px); height: clamp(86px, 24vw, 122px); }
+  .detail h2 { font-size: clamp(35px, 9.5vw, 50px); }
+  .story { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (forced-colors: active) {
+  .marker[aria-selected="true"] { outline: 1px solid Highlight; }
+  .cardStage { border: 1px solid ButtonText; }
+}
