@@ -5,7 +5,9 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
+import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -54,6 +56,7 @@ public class StarterDeckService {
 	private final InventoryService inventoryService;
 	private final CollectionService collectionService;
 	private final DeckService deckService;
+	private final RandomGenerator random;
 	private final Clock clock;
 
 	/**
@@ -117,6 +120,24 @@ public class StarterDeckService {
 		starterDeckClaimRepository.saveAndFlush(new StarterDeckClaim(userId, factionId, deck.id(), Instant.now(clock)));
 		log.info("User {} claimed the starter deck of faction {} (deck {})", userId, factionId, deck.id());
 		return new StarterDeckClaimResponse(factionId, deck);
+	}
+
+	/**
+	 * Assegna alla registrazione il mazzo iniziale di una fazione a caso tra quelle che ne hanno uno (deciso il 9
+	 * dicembre, docs/mazzi "Mazzo iniziale"), dentro la transazione della registrazione: se fallisce, l'utente non
+	 * viene creato. La casualità è quella del bean {@link RandomGenerator} del server.
+	 *
+	 * @return il mazzo assegnato; vuoto, senza errori, se nessuna fazione ha un mazzo iniziale
+	 */
+	@Transactional
+	public Optional<StarterDeckClaimResponse> claimRandom(Integer userId) {
+		List<Integer> factionIds = starterDeckCardRepository.findFactionIds();
+		if (factionIds.isEmpty()) {
+			log.warn("No starter deck defined: user {} registered without one", userId);
+			return Optional.empty();
+		}
+		Integer factionId = factionIds.get(random.nextInt(factionIds.size()));
+		return Optional.of(claim(userId, factionId));
 	}
 
 	private Map<Integer, CatalogCard> loadCards(List<StarterDeckCard> rows) {

@@ -136,7 +136,7 @@ L'access token dura 15 minuti, il refresh token 30 giorni e si rinnova con `POST
 | Crediti | saldo con lo storico di ogni movimento; crediti di benvenuto e ricompense delle classificate | [crediti](docs/crediti/crediti.md) |
 | Pacchetti | negozio con bustine *Mini*, *Standard* e *Premium*, acquisto e apertura con slot per rarità e bonus casuali | [pacchetti](docs/pacchetti/pacchetti.md) |
 | Collezione | carte possedute con filtri, copie riservate negli scambi, collezione di un altro giocatore | [collezione](docs/collezione/collezione.md) |
-| Mazzi | creazione e modifica con validazione lato server di tutte le regole; mazzo iniziale gratuito per fazione | [mazzi](docs/mazzi/mazzi.md) |
+| Mazzi | creazione e modifica con validazione lato server di tutte le regole; mazzo iniziale gratuito di una fazione a caso, assegnato alla registrazione | [mazzi](docs/mazzi/mazzi.md) |
 | Amicizie | richieste, accettazione, rifiuto e rimozione | [amicizie](docs/amicizie/amicizie.md) |
 | Scambi | proposta, controproposta, accettazione in una sola transazione, rifiuto; un lato può essere vuoto | [scambi](docs/scambi/scambi.md) |
 | Sfide | amichevoli tra amici e classificate con coda e abbinamento automatico, partite simulate dall'engine, storico con il log, rating Elo | [sfide](docs/sfide/sfide.md) |
@@ -187,7 +187,7 @@ Restano **da confermare** i valori dell'economia, che i DSG legano alle missioni
 | Ricompense delle classificate | 15 a partita a entrambi, 15 in più alla vittoria, 0 al pareggio (le amichevoli non danno crediti) | [crediti](docs/crediti/crediti.md#come-si-ottengono-in-fase-1) |
 | Bustine | Mini 300, Standard 600, Premium 1.200 crediti, con le probabilità della proposta dei DSG | [pacchetti](docs/pacchetti/pacchetti.md#le-bustine-del-negozio) |
 
-Un giocatore nuovo può giocare comunque: riceve gratis un mazzo iniziale della fazione che sceglie ([mazzi](docs/mazzi/mazzi.md#mazzo-iniziale)).
+Un giocatore nuovo può giocare comunque: alla registrazione riceve gratis il mazzo iniziale di una fazione a caso ([mazzi](docs/mazzi/mazzi.md#mazzo-iniziale)).
 Resta aperto anche un punto di contenuto: i testi degli effetti delle carte (`effect_description`) sono ancora in italiano.
 
 ## Test

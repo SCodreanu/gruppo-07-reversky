@@ -518,6 +518,28 @@ class AuthServiceIT {
 	}
 
 	@Test
+	@DisplayName("Registration gives the starter deck of a random faction: 30 cards and a deck named after the faction")
+	void register_newUser_claimsRandomStarterDeck() {
+		// Arrange
+		String suffix = uniqueSuffix();
+		String email = suffix + "@example.com";
+
+		// Act
+		authService.register(new RegisterRequest("user_" + suffix, email, PASSWORD, true, true));
+
+		// Assert
+		Integer userId = userService.findByEmail(email).orElseThrow().getId();
+		String factionName = jdbcTemplate.queryForObject("""
+			SELECT f.name FROM starter_deck_claims s JOIN factions f ON f.id = s.faction_id WHERE s.user_id = ?
+			""", String.class, userId);
+		assertThat(factionName).startsWith("Theory of the ");
+		assertThat(jdbcTemplate.queryForObject("SELECT sum(quantity) FROM collection_cards WHERE user_id = ?",
+			Integer.class, userId)).isEqualTo(30);
+		assertThat(jdbcTemplate.queryForList("SELECT name FROM decks WHERE user_id = ?", String.class, userId))
+			.containsExactly("Starter: " + factionName);
+	}
+
+	@Test
 	@DisplayName("Without an active rule set registration fails and the user is not created")
 	void register_noActiveRuleSet_throwsAndCreatesNoUser() {
 		// Arrange: SQL diretto, il service non ha un'operazione "nessun rule set attivo"

@@ -2,6 +2,7 @@ package it.downfall.reversky.api.starter.repository;
 
 import java.util.List;
 
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
 import it.downfall.reversky.api.starter.entity.StarterDeckCard;
@@ -17,4 +18,8 @@ public interface StarterDeckCardRepository extends Repository<StarterDeckCard, S
 
 	/** Il mazzo iniziale di una fazione, per carta; vuoto se la fazione non ne ha uno. */
 	public List<StarterDeckCard> findAllByIdFactionIdOrderByIdCardIdAsc(Integer factionId);
+
+	/** Le fazioni che hanno un mazzo iniziale, in ordine di id. */
+	@Query("SELECT DISTINCT s.id.factionId FROM StarterDeckCard s ORDER BY s.id.factionId")
+	public List<Integer> findFactionIds();
 }

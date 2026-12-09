@@ -198,6 +198,7 @@ Decise il 10 novembre, prima della revisione degli effetti (dettagli nel [docume
 | Mazzi iniziali di Common e Uncommon della fazione più Terreno, Oggetto e Spell e Hidden deboli uguali per tutti; provati con l'engine uno contro l'altro (47–54%) | giocabili ma più deboli di un mazzo costruito | 30 nov |
 | Ricompensa di **partita** per entrambi i giocatori di una classificata (`rule_sets.match_reward`, riga `BATTLE_PLAYED`): 15 a partita, 15 in più per la vittoria, 0 per il pareggio **[DA CONFERMARE]** | Economia 2.0 dei DSG; circa 670 crediti a settimana per un giocatore regolare | 30 nov |
 | Amichevoli sempre senza crediti per partita | si giocano subito e senza limiti tra due amici | 30 nov |
+| **Mazzo iniziale casuale alla registrazione** (9 dicembre): una delle quattro fazioni a caso, con la password o con Google; `claim` resta per gli account creati prima (vedi [mazzi](../mazzi/mazzi.md#mazzo-iniziale)) | il portale non aveva la pagina per scegliere, quindi un giocatore nuovo restava senza mazzo; i quattro mazzi sono bilanciati tra loro (47–54%) | 9 dic |
 | Missioni con i valori aggiornati dei DSG, **dopo il code freeze**; niente "una missione attiva alla volta"; le permanenti da "1 bustina" danno una Standard (vedi [crediti](../crediti/crediti.md#missioni-da-implementare-dopo-il-code-freeze)) | ogni missione paga una volta per periodo, quindi il totale è già limitato; la regola anti-ridondanza costa molto e peggiora l'esperienza | 30 nov |
 
 ### Catalogo implementato

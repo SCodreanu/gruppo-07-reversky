@@ -109,7 +109,10 @@ class PackFlowIT {
 		assertThat(ledger(userId, "PACK_PURCHASE")).isEqualTo(-cost);
 		assertLedgerMatchesBalance(userId, afterPurchase);
 
-		// 5. Apertura del pacchetto: ogni carta della risposta finisce nella collezione
+		// 5. Apertura del pacchetto: ogni carta della risposta si aggiunge alla collezione, che parte dalle 30 carte del
+		// mazzo iniziale assegnato alla registrazione (docs/mazzi)
+		Map<Integer, Integer> before = collection(token);
+		assertThat(before.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(30);
 		Map<Integer, Integer> drawn = new HashMap<>();
 		for (int remaining : List.of(0)) {
 			String opened = mockMvc.perform(as(token, post("/api/v1/inventory/packs/" + packId + "/open")))
@@ -120,7 +123,9 @@ class PackFlowIT {
 				.andReturn().getResponse().getContentAsString();
 			JsonPath.<List<Integer>>read(opened, "$.cards[*].card.id").forEach(id -> drawn.merge(id, 1, Integer::sum));
 		}
-		assertThat(collection(token)).isEqualTo(drawn);
+		Map<Integer, Integer> expected = new HashMap<>(before);
+		drawn.forEach((id, quantity) -> expected.merge(id, quantity, Integer::sum));
+		assertThat(collection(token)).isEqualTo(expected);
 		assertThat(drawn.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(cardCount);
 		assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM pack_openings WHERE user_id = ? AND pack_id = ?",
 			Integer.class, userId, packId)).isEqualTo(1);
@@ -133,7 +138,7 @@ class PackFlowIT {
 		mockMvc.perform(as(token, post("/api/v1/inventory/packs/" + packId + "/open")))
 			.andExpect(status().isUnprocessableContent())
 			.andExpect(jsonPath("$.code").value("NO_PACK_TO_OPEN"));
-		assertThat(collection(token)).isEqualTo(drawn);
+		assertThat(collection(token)).isEqualTo(expected);
 	}
 
 	// Le carte possedute, lette come le legge il frontend: card.id -> quantità

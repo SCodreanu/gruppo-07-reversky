@@ -94,6 +94,26 @@ class GoogleAuthIT {
 	}
 
 	@Test
+	@DisplayName("Google registration also gives the starter deck of a random faction")
+	void googleRegister_newIdentity_claimsRandomStarterDeck() {
+		// Arrange
+		String suffix = uniqueSuffix();
+		String token = googleToken("uid-" + suffix, suffix + "@gmail.com");
+
+		// Act
+		authService.googleRegister(register(token, "g_" + suffix));
+
+		// Assert
+		Integer userId = userService.findByGoogleUid("uid-" + suffix).orElseThrow().getId();
+		assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM starter_deck_claims WHERE user_id = ?",
+			Integer.class, userId)).isEqualTo(1);
+		assertThat(jdbcTemplate.queryForObject("SELECT sum(quantity) FROM collection_cards WHERE user_id = ?",
+			Integer.class, userId)).isEqualTo(30);
+		assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM decks WHERE user_id = ?", Integer.class, userId))
+			.isEqualTo(1);
+	}
+
+	@Test
 	@DisplayName("Google registration stores the email in lower case")
 	void googleRegister_upperCaseEmail_isNormalized() {
 		String suffix = uniqueSuffix();

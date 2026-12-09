@@ -157,7 +157,11 @@ Un test per **ogni** regola, sia nel caso valido sia al limite:
 
 ## Mazzo iniziale
 
-Deciso il 30 novembre (Q-14): un mazzo valido costa troppe bustine per un giocatore nuovo (vedi [crediti](../crediti/crediti.md#bilanciamento-delleconomia-30-novembre)), quindi ogni utente sceglie **una volta** una fazione e riceve gratis il suo mazzo iniziale.
+Deciso il 30 novembre (Q-14): un mazzo valido costa troppe bustine per un giocatore nuovo (vedi [crediti](../crediti/crediti.md#bilanciamento-delleconomia-30-novembre)), quindi ogni utente riceve gratis **un** mazzo iniziale.
+
+**Dal 9 dicembre il mazzo si assegna alla registrazione**, con la password o con Google, scegliendo a caso una delle quattro fazioni con la stessa probabilità (`StarterDeckService.claimRandom`, casualità dal bean `RandomGenerator` del server). Avviene nella transazione della registrazione: se l'assegnazione fallisce, l'utente non viene creato. Se nessuna fazione avesse un mazzo iniziale, la registrazione va avanti senza (riga di log `WARN`). Il motivo: il portale non aveva una pagina per scegliere, quindi un giocatore nuovo restava senza mazzo. I quattro mazzi sono bilanciati tra loro (sotto), quindi la sorte non svantaggia nessuno.
+
+Gli endpoint restano: `GET` mostra in `claimedFactionId` la fazione assegnata, e `claim` serve solo agli account creati prima del 9 dicembre, che non ne hanno uno (per un account nuovo risponde `409 STARTER_DECK_ALREADY_CLAIMED`).
 
 | Metodo | URL | Risposta |
 |---|---|---|

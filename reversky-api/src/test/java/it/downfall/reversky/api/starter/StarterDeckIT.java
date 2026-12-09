@@ -1,6 +1,7 @@
 package it.downfall.reversky.api.starter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -10,7 +11,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -34,6 +37,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import it.downfall.reversky.api.TestcontainersConfiguration;
 import it.downfall.reversky.api.common.mail.EmailSender;
 import it.downfall.reversky.api.common.security.JwtService;
+import it.downfall.reversky.api.starter.exception.StarterDeckAlreadyClaimedException;
+import it.downfall.reversky.api.starter.service.StarterDeckService;
 import it.downfall.reversky.api.support.TestUsers;
 import it.downfall.reversky.api.user.entity.User;
 
@@ -63,6 +68,9 @@ class StarterDeckIT {
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private StarterDeckService starterDeckService;
 
 	// Non serve al test: con la stessa configurazione degli altri ControllerIT, Spring riusa il contesto già avviato
 	@MockitoBean
@@ -180,6 +188,36 @@ class StarterDeckIT {
 
 		// Assert
 		assertThat(statuses).containsExactlyInAnyOrder(201, 409);
+		assertThat(ownedCopies(player)).isEqualTo(30);
+		assertThat(deckCount(player)).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("The random starter deck reaches all four factions and gives 30 cards and a valid deck every time")
+	void claimRandom_manyPlayers_allFactionsReached() {
+		// Arrange: 40 estrazioni, la probabilità che una fazione non esca mai è circa 4 su 100.000
+		Set<Integer> factions = new HashSet<>();
+
+		// Act + Assert
+		for (int i = 0; i < 40; i++) {
+			User player = testUsers.create();
+			factions.add(starterDeckService.claimRandom(player.getId()).orElseThrow().factionId());
+			assertThat(ownedCopies(player)).isEqualTo(30);
+			assertThat(deckCount(player)).isEqualTo(1);
+		}
+		assertThat(factions).containsExactlyInAnyOrder(1, 2, 3, 4);
+	}
+
+	@Test
+	@DisplayName("A player who already has a starter deck cannot get a random one too")
+	void claimRandom_alreadyClaimed_throws() throws Exception {
+		// Arrange
+		User player = testUsers.create();
+		mockMvc.perform(as(player, post(BASE_PATH + "/" + WOUND + "/claim"))).andExpect(status().isCreated());
+
+		// Act + Assert
+		assertThatThrownBy(() -> starterDeckService.claimRandom(player.getId()))
+			.isInstanceOf(StarterDeckAlreadyClaimedException.class);
 		assertThat(ownedCopies(player)).isEqualTo(30);
 		assertThat(deckCount(player)).isEqualTo(1);
 	}

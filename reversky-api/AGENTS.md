@@ -191,7 +191,7 @@ Pacchetti (`pack/`, API-18, 19, 20, 22, 24, 63):
 
 Mazzo iniziale e ricompensa di partita (`starter/`, 30 novembre):
 
-- `GET /api/v1/starter-decks` e `POST /api/v1/starter-decks/{factionId}/claim` (`StarterDeckController`, `StarterDeckService`): una volta per account, 30 carte nella collezione e un mazzo `Starter: <fazione>`; `404 STARTER_DECK_NOT_FOUND`, `409 STARTER_DECK_ALREADY_CLAIMED`. Contenuto in `starter_deck_cards` (`V16`). Dettagli in [docs/mazzi](docs/mazzi/mazzi.md#mazzo-iniziale).
+- `GET /api/v1/starter-decks` e `POST /api/v1/starter-decks/{factionId}/claim` (`StarterDeckController`, `StarterDeckService`): una volta per account, 30 carte nella collezione e un mazzo `Starter: <fazione>`; dal 9 dicembre la registrazione (password e Google) assegna il mazzo di una fazione a caso con `StarterDeckService.claimRandom`, e `claim` serve solo agli account creati prima; `404 STARTER_DECK_NOT_FOUND`, `409 STARTER_DECK_ALREADY_CLAIMED`. Contenuto in `starter_deck_cards` (`V16`). Dettagli in [docs/mazzi](docs/mazzi/mazzi.md#mazzo-iniziale).
 - Classificate: `rule_sets.match_reward` a entrambi con `BATTLE_PLAYED`, più `win_reward` o `draw_reward` (`BattleService.awardCredits`); un importo 0 non scrive righe.
 
 Catalogo iniziale e dati di prova (API-55, API-25):

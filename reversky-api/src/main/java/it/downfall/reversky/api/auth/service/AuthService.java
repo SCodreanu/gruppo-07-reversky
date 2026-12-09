@@ -46,6 +46,7 @@ import it.downfall.reversky.api.common.security.JwtService;
 import it.downfall.reversky.api.common.security.SecurityProperties;
 import it.downfall.reversky.api.common.security.TokenHasher;
 import it.downfall.reversky.api.inventory.service.InventoryService;
+import it.downfall.reversky.api.starter.service.StarterDeckService;
 import it.downfall.reversky.api.ruleset.exception.NoActiveRuleSetException;
 import it.downfall.reversky.api.user.entity.User;
 import it.downfall.reversky.api.user.exception.UserNotFoundException;
@@ -66,6 +67,7 @@ public class AuthService {
 
 	private final UserService userService;
 	private final InventoryService inventoryService;
+	private final StarterDeckService starterDeckService;
 	private final RefreshTokenRepository refreshTokenRepository;
 	private final PasswordResetTokenRepository passwordResetTokenRepository;
 	private final EmailVerificationTokenRepository emailVerificationTokenRepository;
@@ -81,8 +83,8 @@ public class AuthService {
 	/**
 	 * Registra un nuovo utente con ruolo USER.
 	 * <p>
-	 * Nella stessa transazione crea l'utente, il suo inventario con i crediti di benvenuto (docs/crediti) e il token
-	 * di verifica, poi invia l'email di verifica.
+	 * Nella stessa transazione crea l'utente, il suo inventario con i crediti di benvenuto (docs/crediti), il mazzo
+	 * iniziale di una fazione a caso (docs/mazzi) e il token di verifica, poi invia l'email di verifica.
 	 *
 	 * @throws UsernameAlreadyUsedException se lo username è già usato
 	 * @throws EmailAlreadyUsedException    se l'email è già usata
@@ -110,6 +112,7 @@ public class AuthService {
 		}
 
 		inventoryService.createInventory(user.getId());
+		starterDeckService.claimRandom(user.getId());
 
 		sendEmailVerification(user, now);
 		log.info("User {} registered", user.getId());
@@ -195,8 +198,8 @@ public class AuthService {
 	/**
 	 * Registrazione con Google (POST /api/v1/auth/google/register).
 	 * <p>
-	 * Come {@link #register} crea utente e inventario con i crediti di benvenuto, ma senza password e senza
-	 * email di verifica (Google ha già verificato l'email), e apre subito la sessione.
+	 * Come {@link #register} crea utente, inventario con i crediti di benvenuto e mazzo iniziale casuale, ma senza
+	 * password e senza email di verifica (Google ha già verificato l'email), e apre subito la sessione.
 	 *
 	 * @return access token e refresh token
 	 * @throws InvalidGoogleTokenException         se il token non è valido
@@ -228,6 +231,7 @@ public class AuthService {
 			throw duplicateUser(e, request.username(), new GoogleEmailAlreadyUsedException());
 		}
 		inventoryService.createInventory(user.getId());
+		starterDeckService.claimRandom(user.getId());
 
 		log.info("User {} registered with Google", user.getId());
 		return issueTokens(user, now);
