@@ -58,14 +58,14 @@ Consulta il [riferimento su API e sessione](../docs/frontend/api.md).
 
 ## Accesso con Google
 
-All'indirizzo `http://localhost:3000`, il browser può caricare la [configurazione Firebase Web ospitata](https://web.app). Se tale configurazione non è disponibile, i moduli con email e password rimangono utilizzabili.
+Senza variabili Firebase, il server Next legge la [configurazione Firebase Web ospitata](https://web.app) e la serve al browser su `/api/firebase-config`, insieme ai domini autorizzati del progetto. Il pulsante Google compare su qualsiasi porta di `localhost` e su ogni dominio elencato in Firebase; altrove (per esempio `127.0.0.1`) resta nascosto. Se la configurazione non è disponibile, i moduli con email e password rimangono utilizzabili.
 
 Per un'origine o un progetto Firebase diverso, utilizza lo stesso ID progetto Firebase nel frontend e in Spring.
 
 - For local development -> Per lo sviluppo locale, imposta `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_APP_ID`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` e `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` in `reversky-web/.env.local`.
 - Per Docker Compose, imposta `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_APP_ID`, `FIREBASE_PROJECT_ID` e `FIREBASE_AUTH_DOMAIN` nel file `.env` principale, quindi ricompila `web`.
 
-Il browser necessita di accesso a Internet e il dominio del portale deve essere elencato sotto **Authentication → Settings → Authorized domains** in Firebase. Consulta la [documentazione sull'autenticazione Spring](../reversky-api/docs/autenticazione/autenticazione.md).
+Il server e il browser necessitano di accesso a Internet. Per usare il pulsante su un altro dominio (un indirizzo IP, un dominio pubblico), aggiungilo sotto **Authentication → Settings → Authorized domains** in Firebase: il portale lo rileva da solo entro dieci minuti. Consulta la [documentazione sull'autenticazione Spring](../reversky-api/docs/autenticazione/autenticazione.md).
 
 1. `signInWithGoogle()` apre il popup di Google, legge il token ID Firebase ed effettua la disconnessione da Firebase.
 2. Il browser invia il token a `/api/auth/google`. Spring lo verifica e Next.js salva la sessione Reversky risultante nei cookie.

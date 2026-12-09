@@ -98,7 +98,7 @@ Dettagli in [reversky-api/README.md](reversky-api/README.md#dati-di-prova-profil
 
 ### Accesso con Google
 
-Su `http://localhost:3000` il portale carica da solo la configurazione Firebase; se non è disponibile, l'accesso con email e password funziona comunque. Per usare valori diversi si impostano `FIREBASE_WEB_API_KEY` e `FIREBASE_WEB_APP_ID` nel `.env` e si ricompila `web`. Dettagli in [reversky-web/README.md](reversky-web/README.md#accesso-con-google).
+Il portale carica da solo la configurazione Firebase (su qualsiasi porta di `localhost` e sui domini autorizzati in Firebase); se non è disponibile, l'accesso con email e password funziona comunque. Per usare valori diversi si impostano `FIREBASE_WEB_API_KEY` e `FIREBASE_WEB_APP_ID` nel `.env` e si ricompila `web`. Dettagli in [reversky-web/README.md](reversky-web/README.md#accesso-con-google).
 
 ### Script per Windows
 

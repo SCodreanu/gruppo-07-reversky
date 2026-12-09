@@ -32,4 +32,4 @@ Da `reversky-web/`, `npm run lint` avvia ESLint e `npm run build` compila il fro
 | `REVERSKY_DEV_PREVIEW_HOST` | Host aggiunto ad `allowedDevOrigins` nel server di sviluppo. |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` | Configurazione Firebase del frontend, incorporata nel bundle in build. |
 
-L’[esempio di configurazione](../../reversky-web/.env.example) elenca i valori locali. Il [README del frontend](../../reversky-web/README.md#google-sign-in) descrive il fallback Firebase previsto per `http://localhost:3000` e le variabili corrispondenti di Compose.
+L’[esempio di configurazione](../../reversky-web/.env.example) elenca i valori locali. Il [README del frontend](../../reversky-web/README.md#google-sign-in) descrive il fallback Firebase servito da `/api/firebase-config` e le variabili corrispondenti di Compose.

@@ -13,39 +13,52 @@ import {
 
 const FIREBASE_APP_NAME = "reversky-google";
 
-const REVERSKY_PROJECT_ID = "reversky-595e8";
-const REVERSKY_AUTH_DOMAIN = "reversky-595e8.firebaseapp.com";
-const REVERSKY_CONFIG_URL = "https://reversky-595e8-web-config.web.app/firebase-web.json";
-const LOCAL_PORTAL_ORIGIN = "http://localhost:3000";
-
 const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 const appId = process.env.NEXT_PUBLIC_FIREBASE_APP_ID;
-const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || REVERSKY_PROJECT_ID;
+const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "reversky-595e8";
 const authDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || projectId + ".firebaseapp.com";
 
-let config = apiKey && appId ? { apiKey, appId, projectId, authDomain } : null;
+type FirebaseWebConfig = { apiKey: string; appId: string; projectId: string; authDomain: string };
+
+let config: FirebaseWebConfig | null = apiKey && appId ? { apiKey, appId, projectId, authDomain } : null;
 let pendingConfig: Promise<boolean> | null = null;
 
-/** Load the public Web key for local Docker runs. Explicit environment values take precedence. */
+/**
+ * True when Firebase accepts a Google popup opened from this page: the same matching the Firebase SDK does
+ * (the domain itself or any subdomain of it; an IP address only exactly).
+ */
+function isAuthorizedHost(domains: string[]): boolean {
+  const { protocol, hostname } = window.location;
+  if (protocol !== "http:" && protocol !== "https:") return false;
+  return domains.some((domain) => {
+    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(domain)) return hostname === domain;
+    const host = hostname.toLowerCase();
+    const expected = domain.toLowerCase();
+    return host === expected || host.endsWith("." + expected);
+  });
+}
+
+/**
+ * Loads the Firebase Web configuration from the portal (`/api/firebase-config`), which reads it on the
+ * server for any origin. Resolves false, and the email forms stay the only option, when it is missing or
+ * when this page's domain is not among the project's authorized domains in Firebase.
+ */
 export async function loadGoogleSignInConfig(): Promise<boolean> {
   if (config) return true;
-  if (apiKey || appId || projectId !== REVERSKY_PROJECT_ID || authDomain !== REVERSKY_AUTH_DOMAIN ||
-      window.location.origin !== LOCAL_PORTAL_ORIGIN) return false;
 
-  pendingConfig ??= fetch(REVERSKY_CONFIG_URL, {
-    credentials: "omit",
-    redirect: "error",
-    signal: AbortSignal.timeout(4_000),
-  }).then(async (response) => {
-    if (!response.ok) return false;
-    const hosted = await response.json() as { apiKey?: unknown; appId?: unknown } | null;
-    if (typeof hosted?.apiKey !== "string" || !/^AIza[\w-]{35}$/.test(hosted.apiKey)) return false;
-    if (typeof hosted.appId !== "string" || !/^1:\d+:web:[a-f0-9]+$/.test(hosted.appId)) return false;
-    config = { apiKey: hosted.apiKey, appId: hosted.appId, projectId, authDomain };
-    return true;
-  }).catch(() => false).finally(() => {
-    pendingConfig = null;
-  });
+  pendingConfig ??= fetch("/api/firebase-config")
+    .then(async (response) => {
+      if (!response.ok) return false;
+      const loaded = await response.json() as Partial<FirebaseWebConfig> & { authorizedDomains?: string[] | null };
+      if (!loaded.apiKey || !loaded.appId || !loaded.projectId || !loaded.authDomain) return false;
+      if (Array.isArray(loaded.authorizedDomains) && !isAuthorizedHost(loaded.authorizedDomains)) return false;
+      config = { apiKey: loaded.apiKey, appId: loaded.appId, projectId: loaded.projectId, authDomain: loaded.authDomain };
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => {
+      pendingConfig = null;
+    });
 
   return pendingConfig;
 }
