@@ -117,6 +117,7 @@ class SecurityMatrixIT {
 			// Utente
 			user(HttpMethod.GET, "/users/me"), user(HttpMethod.POST, "/users/me/google"),
 			user(HttpMethod.GET, "/inventory"),
+			user(HttpMethod.GET, "/starter-decks"), user(HttpMethod.POST, "/starter-decks/{factionId}/claim"),
 			user(HttpMethod.POST, "/packs/{id}/purchase"), user(HttpMethod.POST, "/inventory/packs/{packId}/open"),
 			user(HttpMethod.GET, "/collection"), user(HttpMethod.GET, "/collection/summary"),
 			user(HttpMethod.GET, "/users/{id}/collection"),
@@ -125,7 +126,8 @@ class SecurityMatrixIT {
 			user(HttpMethod.PUT, "/decks/{id}"), user(HttpMethod.DELETE, "/decks/{id}"),
 			user(HttpMethod.GET, "/friends"), user(HttpMethod.GET, "/friends/requests"),
 			user(HttpMethod.POST, "/friends/requests"), user(HttpMethod.POST, "/friends/requests/{requesterId}/accept"),
-			user(HttpMethod.POST, "/friends/requests/{requesterId}/reject"), user(HttpMethod.DELETE, "/friends/{userId}"),
+			user(HttpMethod.POST, "/friends/requests/{requesterId}/reject"), user(HttpMethod.DELETE, "/friends/requests/{recipientId}"),
+			user(HttpMethod.DELETE, "/friends/{userId}"),
 			user(HttpMethod.GET, "/trades"), user(HttpMethod.POST, "/trades"), user(HttpMethod.GET, "/trades/{id}"),
 			user(HttpMethod.POST, "/trades/{id}/counter"), user(HttpMethod.POST, "/trades/{id}/accept"),
 			user(HttpMethod.POST, "/trades/{id}/reject"),
@@ -159,7 +161,8 @@ class SecurityMatrixIT {
 			admin(HttpMethod.GET, "/admin/tags"), admin(HttpMethod.POST, "/admin/tags"),
 			admin(HttpMethod.PUT, "/admin/tags/{id}"),
 			admin(HttpMethod.GET, "/admin/rule-sets"), admin(HttpMethod.POST, "/admin/rule-sets"),
-			admin(HttpMethod.PUT, "/admin/rule-sets/{id}"), admin(HttpMethod.POST, "/admin/rule-sets/{id}/activate"));
+			admin(HttpMethod.PUT, "/admin/rule-sets/{id}"), admin(HttpMethod.POST, "/admin/rule-sets/{id}/activate"),
+			admin(HttpMethod.GET, "/admin/audit-logs"), admin(HttpMethod.GET, "/admin/stats"));
 	}
 
 	@ParameterizedTest(name = "{0}")

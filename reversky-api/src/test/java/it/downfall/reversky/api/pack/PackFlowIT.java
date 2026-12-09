@@ -32,7 +32,7 @@ import it.downfall.reversky.api.support.TestUsers;
 
 /**
  * Flusso completo dei pacchetti via HTTP con il database vero (API-56, #126): registrazione, login, crediti di
- * benvenuto, acquisto e apertura della Mini di {@code V16}, collezione. I singoli endpoint e i loro errori sono già
+ * benvenuto, acquisto e apertura della Mini di {@code V15}, collezione. I singoli endpoint e i loro errori sono già
  * in {@code PackPurchaseControllerIT}, {@code PackOpeningControllerIT} e {@code InventoryServiceIT}; qui si controlla
  * che crediti e carte tornino a ogni passo, come li vedrà il frontend. Gli errori a metà operazione sono in
  * {@link PackFlowRollbackIT}.
@@ -45,7 +45,7 @@ import it.downfall.reversky.api.support.TestUsers;
 @AutoConfigureMockMvc
 class PackFlowIT {
 
-	// La bustina più economica di V16: i crediti di benvenuto la pagano
+	// La bustina più economica di V15: i crediti di benvenuto la pagano
 	private static final String PACK = "Mini";
 
 	@Autowired

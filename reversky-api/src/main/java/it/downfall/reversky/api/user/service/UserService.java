@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -91,6 +92,13 @@ public class UserService {
 			.collect(Collectors.toMap(User::getId, User::getUsername));
 	}
 
+	/** Utenti con gli id indicati, per id; gli id che non esistono non compaiono nella mappa. */
+	@Transactional(readOnly = true)
+	public Map<Integer, User> getAllById(Collection<Integer> ids) {
+		return userRepository.findAllById(ids).stream()
+			.collect(Collectors.toMap(User::getId, Function.identity()));
+	}
+
 	/**
 	 * Restituisce un utente dal suo username (usato dalle amicizie).
 	 *
@@ -116,7 +124,7 @@ public class UserService {
 		Role userRole = roleRepository.findByName(Role.USER)
 			.orElseThrow(() -> new IllegalStateException("Role USER not found: check migration V2"));
 
-		return userRepository.save(new User(userRole, username, normalizeEmail(email), passwordHash, acceptedAt));
+		return userRepository.saveAndFlush(new User(userRole, username, normalizeEmail(email), passwordHash, acceptedAt));
 	}
 
 	/**
@@ -139,7 +147,7 @@ public class UserService {
 		User user = new User(userRole, username, normalizeEmail(email), null, acceptedAt);
 		user.linkGoogle(googleUid);
 		user.markEmailVerified(acceptedAt);
-		return userRepository.save(user);
+		return userRepository.saveAndFlush(user);
 	}
 
 	/**

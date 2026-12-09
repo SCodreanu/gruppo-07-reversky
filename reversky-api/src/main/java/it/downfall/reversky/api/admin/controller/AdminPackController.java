@@ -13,10 +13,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import it.downfall.reversky.api.pack.dto.AdminPackResponse;
 import it.downfall.reversky.api.pack.dto.PackRequest;
 import it.downfall.reversky.api.pack.service.PackAdminService;
@@ -25,8 +27,6 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Gestione dei pacchetti dal backoffice (docs/backoffice, "Pacchetti").
- * <p>
- * Solo ADMIN: lo garantisce SecurityConfig con la regola su /api/v1/admin/**.
  */
 @Tag(name = "Admin: packs", description = "Backoffice management of the packs")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
@@ -56,8 +56,8 @@ public class AdminPackController {
 	@ApiResponse(responseCode = "409", description = "Name already used by another pack")
 	@ApiResponse(responseCode = "422", description = "Unknown rarity, or a bonus not rarer than every base slot")
 	@PostMapping
-	public ResponseEntity<AdminPackResponse> create(@Valid @RequestBody PackRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(packAdminService.create(request));
+	public ResponseEntity<AdminPackResponse> create(@CurrentUserId Integer adminId, @Valid @RequestBody PackRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(packAdminService.create(adminId, request));
 	}
 
 	@Operation(summary = "Update a pack", description = "Replaces every field, slots and bonuses included. An active pack "
@@ -71,8 +71,10 @@ public class AdminPackController {
 	@ApiResponse(responseCode = "422", description = "Unknown rarity, bonus not rarer than every slot, or an active pack "
 		+ "that could no longer be filled")
 	@PutMapping("/{id}")
-	public ResponseEntity<AdminPackResponse> update(@PathVariable Integer id, @Valid @RequestBody PackRequest request) {
-		return ResponseEntity.ok(packAdminService.update(id, request));
+	public ResponseEntity<AdminPackResponse> update(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the pack", example = "1") @PathVariable Integer id,
+			@Valid @RequestBody PackRequest request) {
+		return ResponseEntity.ok(packAdminService.update(adminId, id, request));
 	}
 
 	@Operation(summary = "Activate a pack", description = "Puts the pack on sale, if every base slot can find a card.")
@@ -82,8 +84,9 @@ public class AdminPackController {
 	@ApiResponse(responseCode = "404", description = "Pack not found")
 	@ApiResponse(responseCode = "422", description = "A base slot could not find any card, not even with the fallback")
 	@PostMapping("/{id}/activate")
-	public ResponseEntity<AdminPackResponse> activate(@PathVariable Integer id) {
-		return ResponseEntity.ok(packAdminService.activate(id));
+	public ResponseEntity<AdminPackResponse> activate(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the pack", example = "1") @PathVariable Integer id) {
+		return ResponseEntity.ok(packAdminService.activate(adminId, id));
 	}
 
 	@Operation(summary = "Deactivate a pack", description = "Removes the pack from the shop. Packs already bought can "
@@ -93,7 +96,8 @@ public class AdminPackController {
 	@ApiResponse(responseCode = "403", description = "Not an admin")
 	@ApiResponse(responseCode = "404", description = "Pack not found")
 	@PostMapping("/{id}/deactivate")
-	public ResponseEntity<AdminPackResponse> deactivate(@PathVariable Integer id) {
-		return ResponseEntity.ok(packAdminService.deactivate(id));
+	public ResponseEntity<AdminPackResponse> deactivate(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the pack", example = "1") @PathVariable Integer id) {
+		return ResponseEntity.ok(packAdminService.deactivate(adminId, id));
 	}
 }

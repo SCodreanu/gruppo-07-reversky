@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,13 +22,12 @@ import it.downfall.reversky.api.catalog.dto.RarityResponse;
 import it.downfall.reversky.api.catalog.dto.RarityUpdateRequest;
 import it.downfall.reversky.api.catalog.service.RarityService;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /**
  * Gestione delle rarità dal backoffice (docs/backoffice, "Dati di riferimento").
- * <p>
- * Solo ADMIN: lo garantisce SecurityConfig con la regola su /api/v1/admin/**.
  */
 @Tag(name = "Admin: rarities", description = "Backoffice management of the rarities")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
@@ -54,8 +54,8 @@ public class AdminRarityController {
 	@ApiResponse(responseCode = "403", description = "Not an admin")
 	@ApiResponse(responseCode = "409", description = "Name or sorting order already used by another rarity")
 	@PostMapping
-	public ResponseEntity<RarityResponse> create(@Valid @RequestBody RarityCreateRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(rarityService.create(request));
+	public ResponseEntity<RarityResponse> create(@CurrentUserId Integer adminId, @Valid @RequestBody RarityCreateRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(rarityService.create(adminId, request));
 	}
 
 	@Operation(summary = "Update a rarity", description = "Replaces name and limits. The sorting order is not part of the request and never changes.")
@@ -66,7 +66,9 @@ public class AdminRarityController {
 	@ApiResponse(responseCode = "404", description = "Rarity not found")
 	@ApiResponse(responseCode = "409", description = "Name already used by another rarity")
 	@PutMapping("/{id}")
-	public ResponseEntity<RarityResponse> update(@PathVariable Integer id, @Valid @RequestBody RarityUpdateRequest request) {
-		return ResponseEntity.ok(rarityService.update(id, request));
+	public ResponseEntity<RarityResponse> update(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the rarity", example = "1") @PathVariable Integer id,
+			@Valid @RequestBody RarityUpdateRequest request) {
+		return ResponseEntity.ok(rarityService.update(adminId, id, request));
 	}
 }

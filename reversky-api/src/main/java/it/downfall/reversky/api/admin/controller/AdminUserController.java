@@ -2,8 +2,6 @@ package it.downfall.reversky.api.admin.controller;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,6 +20,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
 import it.downfall.reversky.api.common.dto.PageResponse;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import it.downfall.reversky.api.inventory.dto.CreditAdjustmentRequest;
 import it.downfall.reversky.api.inventory.dto.InventoryResponse;
 import it.downfall.reversky.api.inventory.service.InventoryService;
@@ -33,9 +32,6 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Gestione degli utenti dal backoffice (docs/backoffice, "Utenti").
- * <p>
- * Solo ADMIN: lo garantisce SecurityConfig con la regola su /api/v1/admin/**. L'admin che fa la richiesta si ricava
- * sempre dal token.
  */
 @Tag(name = "Admin: users", description = "Backoffice management of the users")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
@@ -47,7 +43,6 @@ public class AdminUserController {
 	private final UserAdminService userAdminService;
 	private final InventoryService inventoryService;
 
-	// Pageable nascosto in Swagger come in AdminCardController: l'ordine è fisso (id), si documentano solo page e size
 	@Operation(summary = "List the users", description = "Returns the users sorted by id, with role, status and credits.")
 	@Parameter(name = "page", in = ParameterIn.QUERY, description = "Page number, from 0", schema = @Schema(type = "integer", defaultValue = "0"))
 	@Parameter(name = "size", in = ParameterIn.QUERY, description = "Users per page, at most 100", schema = @Schema(type = "integer", defaultValue = "20"))
@@ -71,8 +66,9 @@ public class AdminUserController {
 	@ApiResponse(responseCode = "404", description = "User not found")
 	@ApiResponse(responseCode = "422", description = "An admin cannot disable their own account")
 	@PostMapping("/{id}/disable")
-	public ResponseEntity<AdminUserResponse> disable(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
-		return ResponseEntity.ok(userAdminService.disable(adminId(jwt), id));
+	public ResponseEntity<AdminUserResponse> disable(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the user", example = "42") @PathVariable Integer id) {
+		return ResponseEntity.ok(userAdminService.disable(adminId, id));
 	}
 
 	@Operation(summary = "Enable a user", description = "Enables the account again. Enabling an enabled account changes nothing.")
@@ -81,8 +77,9 @@ public class AdminUserController {
 	@ApiResponse(responseCode = "403", description = "Not an admin")
 	@ApiResponse(responseCode = "404", description = "User not found")
 	@PostMapping("/{id}/enable")
-	public ResponseEntity<AdminUserResponse> enable(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
-		return ResponseEntity.ok(userAdminService.enable(adminId(jwt), id));
+	public ResponseEntity<AdminUserResponse> enable(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the user", example = "42") @PathVariable Integer id) {
+		return ResponseEntity.ok(userAdminService.enable(adminId, id));
 	}
 
 	@Operation(summary = "Change the role of a user", description = "Sets the role to USER or ADMIN. It applies from the "
@@ -94,13 +91,15 @@ public class AdminUserController {
 	@ApiResponse(responseCode = "404", description = "User not found")
 	@ApiResponse(responseCode = "422", description = "An admin cannot remove the ADMIN role from their own account")
 	@PutMapping("/{id}/role")
-	public ResponseEntity<AdminUserResponse> changeRole(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id,
+	public ResponseEntity<AdminUserResponse> changeRole(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the user", example = "42") @PathVariable Integer id,
 			@Valid @RequestBody RoleChangeRequest request) {
-		return ResponseEntity.ok(userAdminService.changeRole(adminId(jwt), id, request.role()));
+		return ResponseEntity.ok(userAdminService.changeRole(adminId, id, request.role()));
 	}
 
 	@Operation(summary = "Adjust the credits of a user", description = "Adds (positive amount) or removes (negative amount) "
-		+ "credits with a mandatory reason. The balance never goes below zero.")
+		+ "credits with a mandatory reason. The balance never goes below zero. "
+		+ "The reason is stored in audit_logs.new_values.reason.")
 	@ApiResponse(responseCode = "200", description = "Credits adjusted, new balance returned")
 	@ApiResponse(responseCode = "400", description = "Missing or invalid fields, or amount equal to zero")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
@@ -108,12 +107,9 @@ public class AdminUserController {
 	@ApiResponse(responseCode = "404", description = "User not found")
 	@ApiResponse(responseCode = "422", description = "The balance would go below zero")
 	@PostMapping("/{id}/credits")
-	public ResponseEntity<InventoryResponse> adjustCredits(@PathVariable Integer id,
+	public ResponseEntity<InventoryResponse> adjustCredits(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the user", example = "42") @PathVariable Integer id,
 			@Valid @RequestBody CreditAdjustmentRequest request) {
-		return ResponseEntity.ok(inventoryService.adjustCredits(id, request.amount(), request.reason()));
-	}
-
-	private static Integer adminId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
+		return ResponseEntity.ok(inventoryService.adjustCredits(adminId, id, request.amount(), request.reason()));
 	}
 }

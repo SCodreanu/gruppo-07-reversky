@@ -23,8 +23,8 @@ Il bilanciamento lo fanno gli SWD (Tommaso con Claude), con le simulazioni dell'
 
 | # | Domanda | Proposta | Blocca | Riferimento |
 |---|---|---|---|---|
-| Q-02 | **Copie per rarità** (`deck_limit`) | Common 3, Uncommon 2, Rare 2, Mythic 1, Legendary 1, Mutant 1 | #85, #98, API-64 | [mazzi](../mazzi/mazzi.md) |
-| Q-03 | **Massimo per rarità nel mazzo** (`max_per_deck`) | Legendary 2, Mythic 2, Mutant 1, Rare 5 (Terreno e Oggetto occupano un posto ciascuno delle Rare) | #85, #98, API-64 | [mazzi](../mazzi/mazzi.md) |
+| Q-02 | **Copie per rarità** (`deck_limit`) | **Deciso il 30 novembre** (API-64): Common 3, Uncommon 2, Rare 2, Mythic 1, Legendary 1, Mutant 1 | #85, #98, API-64 | [mazzi](../mazzi/mazzi.md) |
+| Q-03 | **Massimo per rarità nel mazzo** (`max_per_deck`) | **Deciso il 30 novembre** (API-64): Legendary 2, Mythic 2, Mutant 1, Rare 5 (Terreno e Oggetto occupano un posto ciascuno delle Rare) | #85, #98, API-64 | [mazzi](../mazzi/mazzi.md) |
 
 ### Ai Digital Strategist (modello economico)
 
@@ -33,7 +33,7 @@ Il bilanciamento lo fanno gli SWD (Tommaso con Claude), con le simulazioni dell'
 | Q-11 | **Crediti di benvenuto** (`signup_bonus`) | 500 | #85, #87 | [crediti](../crediti/crediti.md) |
 | Q-12 | **Ricompense** delle classificate: vittoria e pareggio | 30 e 10 (le amichevoli non danno crediti) | #85, #115 | [crediti](../crediti/crediti.md) |
 | Q-13 | **Costo del pacchetto base** e sua composizione (slot e bonus) | costo: **si decide più avanti** (11 novembre); serve un valore per la migrazione del catalogo. Composizione: il catalogo propone 7 carte, 3 Common, 2 Uncommon, 1 Rare garantita e 1 slot flessibile (Rare 82,5%, Mythic 10%, Legendary 5%, Mutant 2,5%). Con il modello attuale sono 2 slot Rare e i bonus Mythic 1000, Legendary 500, Mutant 250: stesse probabilità per singolo bonus, ma qui possono riuscirne due nello stesso pacchetto (circa 0,85%), nel catalogo al massimo uno | #125 | [pacchetti](../pacchetti/pacchetti.md) |
-| Q-14 | **Nuovi giocatori**: come ottengono un mazzo valido? Un mazzo da 30 carte richiede almeno 5 pacchetti da 7, e le classificate (unica fonte di crediti dopo la registrazione) richiedono un mazzo valido. Un `signup_bonus` troppo basso blocca il giocatore | `signup_bonus` sufficiente per un mazzo, oppure un pacchetto omaggio a quantità limitata (`cost = 0`), che però non garantisce una composizione valida | #85, #87 | [crediti](../crediti/crediti.md), [mazzi](../mazzi/mazzi.md) |
+| Q-14 | **Deciso il 30 novembre: mazzo iniziale gratuito per fazione** (vedi [mazzi](../mazzi/mazzi.md#mazzo-iniziale)). **Nuovi giocatori**: come ottengono un mazzo valido? Un mazzo da 30 carte richiede almeno 5 pacchetti da 7, e le classificate (unica fonte di crediti dopo la registrazione) richiedono un mazzo valido. Un `signup_bonus` troppo basso blocca il giocatore | `signup_bonus` sufficiente per un mazzo, oppure un pacchetto omaggio a quantità limitata (`cost = 0`), che però non garantisce una composizione valida | #85, #87 | [crediti](../crediti/crediti.md), [mazzi](../mazzi/mazzi.md) |
 | Q-15 | Serve un **credito da evento** (proposta al cliente)? | se sì, nuovo valore `EVENT_REWARD` in `credit_reason`, con una migrazione nuova | #86 | [crediti](../crediti/crediti.md) |
 
 ### Al frontend (WMD)
@@ -173,8 +173,32 @@ Decise il 10 novembre, prima della revisione degli effetti (dettagli nel [docume
 | Una sola migrazione `V9` per rarità, fazioni e rule set | un cambiamento logico | 20 nov |
 | Le sei rarità del catalogo con `sorting_order` 1–6 e le proposte di Q-02 e Q-03 (**[DA CONFERMARE]**); Special (D-23) arriva con la prima carta speciale | Special non ha ancora carte né limiti decisi | 20 nov |
 | Fazioni con il nome completo (`Theory of the Wound`, `Theory of the Invitation`, `Theory of the Archive`, `Theory of the Dream`), id 1–4 in quest'ordine come negli esempi dell'engine; `emblem_path` segnaposto `factions/<nome>.svg`, `description` vuota finché i DSG non danno il testo | gli id coincidono con l'engine; senza id espliciti la sequenza resta allineata e il primo `POST /admin/factions` riceve il 5 | 20 nov |
-| **Nessuna riga** in `faction_bonuses`: le partite si giocano senza bonus finché i DSG non decidono D-04 dopo il report di bilanciamento (ENG-28); si inseriscono con `PUT /admin/faction-bonuses` | il bonus +2/−1 ATK porta lo scontro di vantaggio al 99,8–100% | 20 nov |
+| **Nessuna riga** in `faction_bonuses`: le partite si giocano senza bonus finché i DSG non decidono D-04 dopo il report di bilanciamento (ENG-28); si inseriscono con `PUT /admin/faction-bonuses`. *Superata il 30 novembre: vedi Dati iniziali* | il bonus +2/−1 ATK porta lo scontro di vantaggio al 99,8–100% | 20 nov |
 | Rule set `1.0` attivo con le proposte: 30 punti vita (D-01, deciso il 22 novembre), 75 round (D-02, deciso), mazzo 30 = 20 / 6 / 2 / 1 / 1, Hidden `SURVIVAL` 2 e `DAMAGE` 1, `signup_bonus` 500 (Q-11), vittoria 30 e pareggio 10 (Q-12); `created_by_id` nullo. I valori aperti restano **[DA CONFERMARE]** | si cambiano dal backoffice | 20 nov |
+
+### Dati iniziali (`V15__insert_initial_data.sql`, API-64, #134)
+
+| Decisione | Perché | Quando |
+|---|---|---|
+| Un solo file di dati iniziali sostituisce `V9`, `V10`, `V11`, `V12`, `V15` e `V16`; i database locali si ricreano una volta, come per la baseline. Eccezione alla regola 6 di AGENTS.md, decisa insieme | le bustine, i nomi e le illustrazioni cambiavano quasi tutti i seed; prima del primo rilascio non c'è un database da preservare | 30 nov |
+| Q-02 e Q-03 decisi con i valori proposti | tutte le simulazioni di bilanciamento li hanno usati | 30 nov |
+| Bonus di fazione D-04: +1 ATK in ogni round a chi batte la fazione avversaria, +1 DEF una volta per scontro a chi è battuto; nessuna riga per Wound–Invitation e Archive–Dream; niente malus −1 | approvato dai DSG; scontri di vantaggio 57,1–61,8% nel report a 30 punti vita (`reversky-engine/docs/bilanciamento/report-30pv.md`) | 30 nov |
+| Nomi inglesi delle carte (D-44) dal catalogo dei DSG e dalle illustrazioni definitive; le SCP con numero e titolo; *The Rootbound Doppelganger* diventa *Rootwraith* con statistiche ed effetto invariati | illustrazioni definitive del 30 novembre | 30 nov |
+| *The Index Maw* e *The Masked Bloom* restano, senza illustrazione | il bilanciamento approvato le comprende; l'immagine arriva dai DSG | 30 nov |
+| Illustrazioni del seed in WebP da 600 px dentro il jar (`seed-images`), servite quando il file non è nella cartella dei caricamenti | gli originali (2,3–3,9 MB) superano il limite di 2 MB dei caricamenti; il seed funziona senza copiare file | 30 nov |
+| Carte speciali (D-23) fuori dal seed | servono la rarità `Special` e due effetti nuovi nell'engine | 30 nov |
+| Crediti di benvenuto e ricompense restano 500 / 30 / 10 **[DA CONFERMARE]** | l'Economia 2.0 dei DSG li lega alle missioni, da bilanciare prima | 30 nov |
+| Revisione dei DSG: nomi accorciati (niente numero SCP, niente "The" in molte carte), Bottomless Feast Spell `DAMAGE` ed Endless Water Spell `BURN`; *The Index Maw* e *The Masked Bloom* disattivate, con le versioni evento *The Last Gift* e *The Thirteenth Bell* come varianti. Sostituisce le righe sulle carte speciali e su *The Index Maw* qui sopra: niente rarità `Special` né effetti nuovi | per i DSG le carte evento sono copie delle stesse carte con un'altra illustrazione, quindi bastano le varianti; con le Spell 4/4/4 e 22 creature per fazione il catalogo è simmetrico | 2 dic |
+
+### Economia, mazzo iniziale e missioni (30 novembre)
+
+| Decisione | Perché | Quando |
+|---|---|---|
+| **Mazzo iniziale** gratuito, uno per account, scelto per fazione dopo il login (`POST /starter-decks/{factionId}/claim`): 30 carte nella collezione e un mazzo pronto (Q-14) | un mazzo valido costa in mediana circa 8.400 crediti di bustine; senza il mazzo iniziale un giocatore nuovo non può giocare | 30 nov |
+| Mazzi iniziali di Common e Uncommon della fazione più Terreno, Oggetto e Spell e Hidden deboli uguali per tutti; provati con l'engine uno contro l'altro (47–54%) | giocabili ma più deboli di un mazzo costruito | 30 nov |
+| Ricompensa di **partita** per entrambi i giocatori di una classificata (`rule_sets.match_reward`, riga `BATTLE_PLAYED`): 15 a partita, 15 in più per la vittoria, 0 per il pareggio **[DA CONFERMARE]** | Economia 2.0 dei DSG; circa 670 crediti a settimana per un giocatore regolare | 30 nov |
+| Amichevoli sempre senza crediti per partita | si giocano subito e senza limiti tra due amici | 30 nov |
+| Missioni con i valori aggiornati dei DSG, **dopo il code freeze**; niente "una missione attiva alla volta"; le permanenti da "1 bustina" danno una Standard (vedi [crediti](../crediti/crediti.md#missioni-da-implementare-dopo-il-code-freeze)) | ogni missione paga una volta per periodo, quindi il totale è già limitato; la regola anti-ridondanza costa molto e peggiora l'esperienza | 30 nov |
 
 ### Catalogo implementato
 

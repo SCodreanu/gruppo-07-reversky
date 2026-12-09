@@ -402,6 +402,46 @@ class FriendshipControllerIT {
 		assertThat(testFriends.countRowsBetween(a, b)).isEqualTo(1);
 	}
 
+	// --- DELETE /friends/requests/{recipientId} ---
+
+	@Test
+	@DisplayName("Without a token cancelling a request returns 401")
+	void cancelOutgoingRequest_withoutToken_returns401() throws Exception {
+		// Act + Assert
+		mockMvc.perform(delete(BASE_PATH + "/requests/1"))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("AUTH_REQUIRED"));
+	}
+
+	@Test
+	@DisplayName("The requester cancels a pending request: 204 and the request disappears")
+	void cancelOutgoingRequest_pending_returns204() throws Exception {
+		// Arrange
+		User a = testUsers.create();
+		User b = testUsers.create();
+		testFriends.sendRequest(a, b);
+
+		// Act + Assert
+		mockMvc.perform(asUser(a, delete(BASE_PATH + "/requests/" + b.getId())))
+			.andExpect(status().isNoContent());
+		assertThat(testFriends.countRowsBetween(a, b)).isZero();
+	}
+
+	@Test
+	@DisplayName("Cancelling a request that was accepted returns 404 and the friendship stays")
+	void cancelOutgoingRequest_accepted_returns404() throws Exception {
+		// Arrange
+		User a = testUsers.create();
+		User b = testUsers.create();
+		testFriends.makeFriends(a, b);
+
+		// Act + Assert
+		mockMvc.perform(asUser(a, delete(BASE_PATH + "/requests/" + b.getId())))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("FRIENDSHIP_REQUEST_NOT_FOUND"));
+		assertThat(testFriends.countRowsBetween(a, b)).isEqualTo(1);
+	}
+
 	// --- DELETE /friends/{userId} ---
 
 	@Test

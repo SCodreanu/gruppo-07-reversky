@@ -21,7 +21,7 @@ import it.downfall.reversky.api.deck.dto.DeckViolation;
 /**
  * {@link DeckValidator} da solo, senza database (docs/mazzi, "Test minimi"): ogni regola nel caso valido e al limite.
  * <p>
- * Regole come il rule set {@code 1.0} e rarità come il seed {@code V9}: mazzo da 30 con 20 creature, 6 Spell,
+ * Regole come il rule set {@code 1.0} e rarità come i dati iniziali {@code V15}: mazzo da 30 con 20 creature, 6 Spell,
  * 2 Hidden, 1 Oggetto e 1 Terreno; al massimo 2 Hidden SURVIVAL e 1 DAMAGE; Common 3 copie, Rare 2 copie e 5 per
  * mazzo, Legendary 1 copia e 2 per mazzo.
  */

@@ -32,6 +32,10 @@ public interface FriendshipRepository extends JpaRepository<Friendship, Friendsh
 		""")
 	Optional<Friendship> findBetween(@Param("a") Integer a, @Param("b") Integer b);
 
+	/**
+	 * Come {@link #findBetween}, ma blocca la riga ({@code SELECT ... FOR UPDATE}) fino alla fine della
+	 * transazione: accettare, rifiutare o ritirare la stessa richiesta nello stesso momento si mettono in fila.
+	 */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("""
 		SELECT f FROM Friendship f
@@ -40,20 +44,20 @@ public interface FriendshipRepository extends JpaRepository<Friendship, Friendsh
 		""")
 	Optional<Friendship> findBetweenForUpdate(@Param("a") Integer a, @Param("b") Integer b);
 
+	/**
+	 * Elimina la riga solo se è ancora nello stato indicato; restituisce le righe eliminate (0 o 1).
+	 * Serve al ritiro di una richiesta: se nel frattempo è stata accettata, l'amicizia resta.
+	 */
 	@Modifying
 	@Query("DELETE FROM Friendship f WHERE f.id = :id AND f.status = :status")
 	int deleteWithStatus(@Param("id") FriendshipId id, @Param("status") FriendshipStatus status);
 
-	/** Amici (ACCEPTED) di un utente, in qualsiasi direzione. */
-	// TODO(@acistar0): la query non ha ORDER BY, quindi GET /friends può restituire gli amici in un
-	// ordine diverso a ogni chiamata. Aggiungere un ordine fisso: il più semplice è
-	// "ORDER BY f.createdAt DESC, f.id.requesterId, f.id.recipientId" (come le richieste qui sotto,
-	// con gli id come spareggio). Se si preferisce l'ordine per username, ordinare nel service dopo
-	// aver caricato gli utenti (vedi il TODO in FriendshipService.findFriends).
+	/** Amici (ACCEPTED) di un utente, in qualsiasi direzione, dal più recente. */
 	@Query("""
 		SELECT f FROM Friendship f
 		WHERE f.status = :status
 		  AND (f.id.requesterId = :userId OR f.id.recipientId = :userId)
+		ORDER BY f.createdAt DESC, f.id.requesterId, f.id.recipientId
 		""")
 	List<Friendship> findForUserWithStatus(
 		@Param("status") FriendshipStatus status,

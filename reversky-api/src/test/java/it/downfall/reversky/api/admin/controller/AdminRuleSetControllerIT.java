@@ -193,14 +193,14 @@ class AdminRuleSetControllerIT {
 			.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
 			.andExpect(jsonPath("$.errors[*].field", hasItems("version", "startingLifePoints", "maxRounds", "deckSize",
 				"deckCreatures", "deckSpells", "deckHidden", "deckItems", "deckTerrains", "maxHiddenSurvival",
-				"maxHiddenDamage", "signupBonus", "winReward", "drawReward")));
+				"maxHiddenDamage", "signupBonus", "winReward", "drawReward", "matchReward")));
 	}
 
 	@Test
 	@DisplayName("Values below the minimums return 400 with every wrong field")
 	void create_valuesBelowMinimum_returns400() throws Exception {
 		// Arrange
-		RuleSetRequest request = new RuleSetRequest(" ", 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1);
+		RuleSetRequest request = new RuleSetRequest(" ", 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1);
 
 		// Act + Assert
 		postRuleSet(toJson(request))
@@ -208,7 +208,7 @@ class AdminRuleSetControllerIT {
 			.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
 			.andExpect(jsonPath("$.errors[*].field", hasItems("version", "startingLifePoints", "maxRounds", "deckSize",
 				"deckCreatures", "deckSpells", "deckHidden", "deckItems", "deckTerrains", "maxHiddenSurvival",
-				"maxHiddenDamage", "signupBonus", "winReward", "drawReward")));
+				"maxHiddenDamage", "signupBonus", "winReward", "drawReward", "matchReward")));
 	}
 
 	@Test
@@ -239,7 +239,7 @@ class AdminRuleSetControllerIT {
 	void update_adminRole_returnsUpdatedRuleSet() throws Exception {
 		// Arrange
 		RuleSetResponse created = testRuleSets.create();
-		RuleSetRequest request = new RuleSetRequest(uniqueVersion(), 25, 60, 32, 20, 7, 2, 2, 1, 2, 1, 400, 40, 15);
+		RuleSetRequest request = new RuleSetRequest(uniqueVersion(), 25, 60, 32, 20, 7, 2, 2, 1, 2, 1, 400, 40, 15, 20);
 
 		// Act + Assert
 		putRuleSet(created.id(), toJson(request))
@@ -292,7 +292,7 @@ class AdminRuleSetControllerIT {
 		// Arrange
 		RuleSetResponse first = testRuleSets.create();
 		RuleSetResponse second = testRuleSets.create();
-		ruleSetService.activate(first.id());
+		ruleSetService.activate(testUsers.adminId(), first.id());
 
 		// Act + Assert
 		mockMvc.perform(asAdmin(post(BASE_PATH + "/" + second.id() + "/activate")))

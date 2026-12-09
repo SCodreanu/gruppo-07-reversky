@@ -7,7 +7,7 @@
 - Lo schema è gestito **solo da Flyway**. Hibernate non crea né modifica tabelle (`ddl-auto=validate`).
 - In locale il database parte con Docker grazie a `compose.yaml` e `spring-boot-docker-compose`.
 - Nei test si usa un PostgreSQL vero tramite **Testcontainers** (vedi [test](../test/test.md)).
-- Per la consegna serve l'**export del database** (`pg_dump`), da includere nello ZIP finale.
+- Per la consegna c'è l'**export del database** (`pg_dump`) in [`db-export/reversky.sql`](../../db-export/reversky.sql), da includere nello ZIP finale: vedi [Export per la consegna](#export-per-la-consegna-api-61).
 
 ```properties
 spring.jpa.hibernate.ddl-auto=validate
@@ -50,41 +50,39 @@ Dati inseriti con le migrazioni:
 | Dati | Dove |
 |---|---|
 | ruoli `USER` e `ADMIN` | `V2`, insieme alla tabella, perché il codice ne usa i nomi |
-| rule set `1.0` attivo, rarità e fazioni (nessun bonus di fazione finché non si decide D-04) | `V9__insert_reference_data.sql`, task API-15 (#85); valori in [decisioni](../decisioni/decisioni.md) |
-| inventario e riga `SIGNUP` per gli utenti registrati prima di API-17 (su un database vuoto non inserisce niente) | `V10__create_missing_inventories.sql`, task API-17 (#87) |
-| catalogo iniziale: 92 Creature, 12 Spell, 8 Hidden, 4 Terreni e 4 Oggetti da `reversky-engine/docs/bilanciamento/catalogo-finale.csv` (ENG-42) | `V11__insert_initial_catalog.sql`, task API-55 (#125) |
-| pacchetto base attivo: *Base Pack*, 100 crediti **[DA CONFERMARE]**, 3 Common, 2 Uncommon, 2 Rare, bonus Mythic 10%, Legendary 5%, Mutant 2,5% | `V12__insert_base_pack.sql`, task API-63 (#133) |
 | tabella `effects` con i 92 effetti del registro dell'engine e chiave esterna `fk_catalog_cards_effect`: prima struttura nuova dopo la baseline, decisa il 21 novembre | `V13__create_effects.sql`, task API-36 (#106): vedi [Effetti](#effetti-sottotipi-e-tag) |
 | vincolo `chk_catalog_cards_secondary_faction_creature_only`: solo le creature hanno una seconda fazione, come chiede l'engine (deciso il 22 novembre) | `V14__add_secondary_faction_check.sql`, task API-71 (#146) |
-| tag delle quattro fazioni `WOUND`, `INVITATION`, `ARCHIVE`, `DREAM`, collegati per nome alla loro fazione | `V15__insert_faction_tags.sql`, task API-13 (#83) |
-| le tre bustine della proposta DSG "Economia di gioco 2.0" **[DA CONFERMARE]**: il Base Pack diventa *Standard* (600 crediti), più *Mini* (300 crediti, 1 Common, 1 Uncommon, 1 Rare, bonus 7%, 2,5%, 0,5%) e *Premium* (1.200 crediti, 5 Common, 4 Uncommon, 6 Rare, bonus 52,54%, 27,10%, 8,73%) | `V16__insert_mini_standard_premium_packs.sql`: vedi [pacchetti](../pacchetti/pacchetti.md#le-bustine-del-negozio) |
+| rarità (limiti di Q-02 e Q-03), fazioni con gli emblemi, bonus di fazione di D-04, rule set `1.0` attivo, tag delle fazioni, catalogo di 120 carte con nomi inglesi e illustrazioni, bustine *Mini*, *Standard* e *Premium* **[DA CONFERMARE]** prezzi e probabilità | `V15__insert_initial_data.sql`, task API-64 (#134): vedi [Dati iniziali](#dati-iniziali-v15) |
+| mazzi iniziali delle quattro fazioni (`starter_deck_cards`, `starter_deck_claims`), colonna `rule_sets.match_reward` e motivo `BATTLE_PLAYED`; il rule set `1.0` paga 15 a partita, 15 in più per la vittoria e 0 per il pareggio **[DA CONFERMARE]** | `V16__add_starter_decks_and_match_reward.sql`: vedi [mazzi](../mazzi/mazzi.md#mazzo-iniziale) e [crediti](../crediti/crediti.md#bilanciamento-delleconomia-30-novembre) |
 | accesso con Google: `users.password_hash` facoltativa, colonna `google_uid` univoca, vincolo `chk_users_auth_method` (password o Google). `V18` perché `V16` è già usato da due migrazioni su altri branch e `V17` resta a una delle due | `V18__add_google_auth.sql`, task #245 |
 | utenti `admin`, `alice`, `bob`, collezioni, mazzi e amicizia di prova, **solo in sviluppo** | `db/dev/R__dev_seed.sql`, task API-25 (#95): vedi sotto |
 
-### Catalogo iniziale (`V11`)
+### Dati iniziali (`V15`)
 
-Generato una volta dal CSV del bilanciamento (commit `2c6ec71` di `backend_engine`) con uno script usa e getta, non nel repository: le correzioni si fanno dal backoffice o con una migrazione nuova.
+Deciso il 30 novembre (API-64, #134): un solo file di dati iniziali sostituisce i seed scritti per task (`V9` dati di riferimento, `V10` inventari mancanti, `V11` catalogo, `V12` pacchetto base, `V15` tag delle fazioni e `V16` bustine del branch del frontend). Come per la baseline, **chi ha già un database locale ne cancella il volume** (`docker compose down -v`): i checksum non coincidono più. Il file è stato generato una volta con uno script usa e getta, non nel repository; da qui le correzioni si fanno dal backoffice o con una migrazione nuova.
 
-- Rarità per `sorting_order` e fazioni per nome, come le inserisce `V9`. Spell e Hidden non hanno rarità nel CSV: sono **Rare** (deciso il 21 novembre) e non contano nel `max_per_deck` (vedi [mazzi](../mazzi/mazzi.md#bilanciamento-richiesto-dal-brief)).
-- Nomi ed `effect_description` come nel CSV, in italiano: la traduzione arriva nell'ultima settimana. Ogni `effect_code` esiste nell'engine, anche quelli delle creature.
-- **[DA CONFERMARE]** `image_path` segnaposto `cards/<nome-della-carta>.webp` finché non ci sono le illustrazioni, che si caricano con `POST /admin/cards/{id}/image` (API-14, vedi [backoffice](../backoffice/backoffice.md#illustrazioni-comportamento-già-implementato-api-14-84)). `copy_limit` e `flavor_text` vuoti, nessun tag proprio (API-12).
-- I due Mutant (Invitation/Dream e Wound/Archive) hanno la seconda fazione.
+- Rarità per `sorting_order` e fazioni per nome in tutto il file, mai id scritti a mano. Le fazioni ricevono gli id 1–4 nell'ordine degli esempi dell'engine.
+- Limiti del mazzo di Q-02 e Q-03 decisi il 30 novembre; bonus di fazione di D-04 (+1 ATK contro la fazione che si batte, +1 DEF contro quella che ti batte, nessuna riga per le coppie neutre).
+- Rule set `1.0`: 30 punti vita, 75 round, mazzo 30 = 20 / 6 / 2 / 1 / 1. **[DA CONFERMARE]** crediti di benvenuto e ricompense, che si decidono con il bilanciamento delle missioni.
+- Catalogo da `reversky-engine/docs/bilanciamento/catalogo-finale.csv` (ENG-42): statistiche ed effetti invariati, **nomi inglesi** (D-44) dal catalogo dei DSG e dalle illustrazioni definitive; accorciati con la revisione dei DSG del 2 dicembre (niente numero SCP, niente "The" in molte carte: `Eye Pods`, *The Preacher*, *Doppelganger*; gli `image_path` restano quelli dei file); *The Rootbound Doppelganger* si chiama *Rootwraith*. Dal 2 dicembre le Spell sono 4 `DAMAGE`, 4 `SHIELD` e 4 `BURN`: *Bottomless Feast* è `DAMAGE` ed *Endless Water* è `BURN`, con gli effetti nuovi dell'engine. Spell e Hidden sono **Rare** e non contano nel `max_per_deck` (vedi [mazzi](../mazzi/mazzi.md#bilanciamento-richiesto-dal-brief)). **[DA CONFERMARE]** `effect_description` ancora in italiano.
+- **Illustrazioni:** le immagini del drive, ridotte a WebP di 600 px, stanno in `src/main/resources/seed-images` (`cards/<nome>.webp`, `factions/<fazione>.webp`) e si servono su `/images/**` quando il file non è nella cartella dei caricamenti (vedi [backoffice](../backoffice/backoffice.md#illustrazioni-comportamento-già-implementato-api-14-84)). *The Index Maw* e *The Masked Bloom*, disattivate, non hanno la loro: il percorso risponde `404`. Le illustrazioni evento di *The Last Gift* e *The Thirteenth Bell* sono arrivate il 6 dicembre.
+- Le bustine sono quelle della proposta DSG "Economia di gioco 2.0": vedi [pacchetti](../pacchetti/pacchetti.md#le-bustine-del-negozio).
+- **Carte evento** (revisione dei DSG del 2 dicembre): *The Index Maw* e *The Masked Bloom* escono dalle Uncommon del catalogo e restano **disattivate** (non si pescano, non contano nella collezione, non entrano nei mazzi); *The Last Gift* (Natale) e *The Thirteenth Bell* (Capodanno) sono le loro **varianti** (`variant_of_id`), cioè la stessa carta con un'altra illustrazione e gli stessi campi di gioco ([backoffice](../backoffice/backoffice.md), regola 8). Le varianti sono attive ma una bustina senza tag dà solo originali: si distribuiscono con una bustina evento con il loro tag. Le originali attive sono 118, con 22 creature per fazione. Le illustrazioni evento (`cards/the-last-gift.webp`, `cards/the-thirteenth-bell.webp`) sono in `seed-images` dal 6 dicembre. Con loro è stato tolto da `V15` il commento **[DA CONFERMARE]** sulle illustrazioni mancanti: il checksum cambia, quindi chi ha già un database locale ne cancella il volume (`docker compose down -v`). Prende il posto della rarità `Special` di D-23, che non serve più.
 
 ### Dati di prova (solo sviluppo)
 
-`db/dev/R__dev_seed.sql` è una migrazione **ripetibile**: Flyway la esegue dopo quelle versionate e di nuovo solo quando il file cambia. Nel profilo dev assegna tutte le carte attive e crea tre mazzi starter per ogni account esistente; inserisce solo carte e mazzi mancanti, senza sovrascrivere i contenuti già presenti. La cartella `db/dev` è nelle `spring.flyway.locations` solo con il profilo `dev` (`application-dev.properties`).
+`db/dev/R__dev_seed.sql` è una migrazione **ripetibile**: Flyway la esegue dopo quelle versionate e di nuovo solo quando il file cambia, e ogni istruzione inserisce soltanto ciò che manca (nessun duplicato, niente sovrascritto). La cartella `db/dev` è nelle `spring.flyway.locations` solo con il profilo `dev` (`application-dev.properties`).
 
 - **Attivazione:** `./gradlew bootRun` usa il profilo `dev` da solo (`build.gradle`); con `SPRING_PROFILES_ACTIVE` impostato vale quello. Il `compose.yaml` della cartella principale passa `SPRING_PROFILES_ACTIVE` all'API (default `default`): `docker compose up --build` carica i dati di prova solo con `SPRING_PROFILES_ACTIVE=dev` nell'ambiente o nel file `.env` (vedi `.env.example` e [sfide](../sfide/sfide.md#prova-sullo-stack-completo)). `java -jar` senza profilo e i test (tranne `DevSeedIT`, che ha il suo database) non li caricano.
 - **Utenti**, tutti con email verificata e password di sviluppo `Reversky2026` (mai usarla altrove):
 
 | Username | Email | Ruolo | Dati |
 |---|---|---|---|
-| `admin` | `admin@reversky.dev` | `ADMIN` | crediti di benvenuto, tutte le carte attive fino al limite di copie, mazzi validi *Admin Invitation*, *Admin Wound*, *Admin Archive* |
-| `alice` | `alice@reversky.dev` | `USER` | come admin, ma con 10.000 crediti (ricarica `ADMIN_ADJUSTMENT` una volta sola, per provare le tre bustine) e i mazzi validi *Alice Invitation*, *Alice Wound*, *Alice Archive* |
-| `bob` | `bob@reversky.dev` | `USER` | come alice, con i mazzi validi *Bob Invitation*, *Bob Wound*, *Bob Archive* |
+| `admin` | `admin@reversky.dev` | `ADMIN` | solo l'inventario |
+| `alice` | `alice@reversky.dev` | `USER` | 10.000 crediti (benvenuto più una ricarica `ADMIN_ADJUSTMENT`, una volta sola) per provare le tre bustine, tutte le carte originali attive fino al limite di copie, mazzo valido *Alice Invitation* |
+| `bob` | `bob@reversky.dev` | `USER` | come alice, con il mazzo *Bob Wound* |
 
 - `alice` e `bob` sono amici (`ACCEPTED`), così possono sfidarsi in amichevole.
-- Gli altri account creati nello stesso database di sviluppo ricevono anch'essi tutte le carte attive e i tre mazzi starter quando viene eseguita la migrazione ripetibile.
 - Per ripartire da zero basta cancellare il volume del database locale.
 
 ### Regole
@@ -95,6 +93,60 @@ Generato una volta dal CSV del bilanciamento (commit `2c6ec71` di `backend_engin
 4. I dati (riferimento, catalogo, pacchetto base, utenti di prova) vanno in migrazioni dedicate dopo la baseline, mai insieme alla creazione delle tabelle. Unica eccezione: i ruoli in `V2`.
 5. Un nuovo valore di un enum (`ALTER TYPE ... ADD VALUE`) aggiunto dopo la baseline va in una migrazione **da solo**: PostgreSQL non permette di usarlo (in un `CHECK` o in un `INSERT`) nella stessa transazione che lo aggiunge, e Flyway esegue ogni migrazione in una transazione.
 6. Nei `CHECK` su colonne nullable si scrive `IS NOT NULL` in modo esplicito: PostgreSQL accetta un controllo che vale `NULL`.
+
+## Export per la consegna (API-61)
+
+L'export richiesto dal brief per l'archivio ZIP è [`db-export/reversky.sql`](../../db-export/reversky.sql): un `pg_dump` in SQL di PostgreSQL 18, creato il 6 dicembre al code freeze.
+
+**Contenuto:**
+- lo schema di tutte le migrazioni (`V1`–`V18`) con la tabella `flyway_schema_history`;
+- i dati iniziali di `V15` e `V16`: rarità, fazioni, bonus di fazione, rule set `1.0`, catalogo, bustine, mazzi iniziali;
+- i dati di prova del profilo `dev`: `admin`, `alice` e `bob` con la password di sviluppo `Reversky2026`, le collezioni, i due mazzi e l'amicizia (vedi [Dati di prova](#dati-di-prova-solo-sviluppo)).
+
+**Cosa non c'è:**
+- nessun dato reale: gli unici utenti sono i tre di prova, con indirizzi `@reversky.dev`;
+- nessun token, partita, scambio, notifica o riga di audit.
+
+Le illustrazioni del catalogo non sono nel database: stanno nel jar (`seed-images`). Al momento dell'export nessuna illustrazione era stata caricata dal backoffice, quindi non serve altro. Se se ne caricano, la cartella delle immagini va nell'archivio insieme al file ([backoffice](../backoffice/backoffice.md)).
+
+**La riga di `R__dev_seed` è tolta da `flyway_schema_history`.** Con quella riga l'API partirebbe solo con il profilo `dev`: senza il profilo, Flyway non trova la migrazione e si ferma (`Detected applied migration not resolved locally`). Senza la riga l'API parte con qualsiasi profilo. Con `dev` Flyway riesegue la migrazione dei dati di prova, che non aggiunge niente perché inserisce solo ciò che manca.
+
+Il file resta con fine riga LF anche su Windows (`.gitattributes`): con CRLF `COPY` leggerebbe il ritorno a capo come parte dei dati.
+
+### Ripristino
+
+Su un database **vuoto**, con il `psql` del container (serve un `psql` 18: il file inizia con `\restrict`):
+
+```bash
+docker compose down -v                      # cancella il database locale
+docker compose up -d db
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U reversky -d reversky < reversky-api/db-export/reversky.sql
+docker compose up --build                   # Flyway: "Schema is up to date"
+```
+
+Da PowerShell la terza riga si scrive così:
+
+```powershell
+Get-Content reversky-api/db-export/reversky.sql -Raw | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U reversky -d reversky
+```
+
+**Prova del 6 dicembre:**
+- il ripristino su un PostgreSQL 18 vuoto non dà errori;
+- l'API si avvia sul database ripristinato sia senza profilo ("Schema is up to date") sia con `dev` (riesegue `R__dev_seed` e restano 3 utenti);
+- `GET /cards` e il login di `alice` rispondono `200`.
+
+### Rigenerarlo
+
+1. Avvia un PostgreSQL 18 vuoto.
+2. Avvia l'API su quel database con il profilo `dev`, senza il `compose.yaml` del modulo (`SPRING_DOCKER_COMPOSE_ENABLED=false`, `SPRING_DATASOURCE_URL=...`), e fermala appena compare `Started ReverskyApiApplication`, senza fare login.
+3. Togli la riga dei dati di prova dalla cronologia di Flyway:
+   ```sql
+   DELETE FROM flyway_schema_history WHERE version IS NULL AND description = 'dev seed';
+   ```
+4. Esporta:
+   ```bash
+   pg_dump -U reversky -d reversky --no-owner --no-privileges --encoding=UTF8 -f reversky.sql
+   ```
 
 ## Convenzioni (quelle usate dallo schema)
 
@@ -242,4 +294,4 @@ public class Battle {
 
 - Password solo come hash **BCrypt** (`password_hash`).
 - Token (refresh, reset, verifica) solo come **hash SHA-256**: il valore in chiaro viene inviato all'utente e mai salvato.
-- Nell'export per la consegna usare utenti di test, non dati reali.
+- L'export per la consegna contiene solo i tre utenti di prova e nessun token ([Export per la consegna](#export-per-la-consegna-api-61)).

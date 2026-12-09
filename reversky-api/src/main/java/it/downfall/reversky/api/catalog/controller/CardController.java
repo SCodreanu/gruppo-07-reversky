@@ -49,7 +49,8 @@ public class CardController {
 	@ApiResponse(responseCode = "200", description = "Card returned")
 	@ApiResponse(responseCode = "404", description = "Card not found")
 	@GetMapping("/{id}")
-	public ResponseEntity<CatalogCardResponse> findById(@PathVariable Integer id) {
+	public ResponseEntity<CatalogCardResponse> findById(
+			@Parameter(description = "Id of the card", example = "12") @PathVariable Integer id) {
 		return ResponseEntity.ok(catalogCardService.findById(id));
 	}
 }

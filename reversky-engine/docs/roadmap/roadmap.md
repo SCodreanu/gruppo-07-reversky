@@ -41,8 +41,9 @@ Le meccaniche `P1` (Spell, Hidden, Terreni) sono state **approvate dal cliente**
 
 - **Fatto e unito in `backend_engine`:** tutto fino allo Sprint 6, cioè `ENG-01`…`ENG-28` e `ENG-33`…`ENG-41` (tutti i 92 effetti del catalogo registrati), `ENG-42` (ribilanciamento, #189), `ENG-43` (l'engine espone solo `POST /api/v1/simulations`, #199) e `ENG-24` (test di contratto con l'API, #206 per l'engine e #209 per l'API). Le issue corrispondenti sono chiuse.
 - **Fatto il 22 novembre:** `ENG-29` (casi limite, bug, Javadoc): corretto un bug sulla fine della partita (un giocatore a 0 punti vita pescava ancora, [regole-base](../regole-base/regole-base.md#fine-della-partita)), con un test rosso prima della correzione; aggiunti i test dei casi limite ([test](../test/test.md#casi-limite-eng-29)); Javadoc su tutto il core pubblico (`gradlew javadoc` senza avvisi nel core).
-- **Da fare:** `ENG-30` (rule set `1.0` definitivo) appena i DSG decidono D-04 (bonus di fazione; D-01 è deciso dal 22 novembre: 30 punti vita); `ENG-31` e `ENG-32` (README, materiale e partita dimostrativa) nella settimana della consegna.
-- **In attesa dei DSG, da non anticipare:** D-25 (nuovi disegni degli effetti, sospesi fino alla fine dal 22 novembre), D-26 e D-27 (budget di Terreni, Hidden e Oggetti), i nomi inglesi delle carte nell'ultima settimana.
+- **30 novembre:** i DSG hanno approvato D-04 (+1 ATK contro +1 DEF) e con lui si chiudono D-24, D-25, D-26 e D-27 ([decisioni](../decisioni-aperte/decisioni-aperte.md)). `ENG-30` è fatto: il rule set `1.0` con i valori decisi è nei dati iniziali dell'API (API-64), i documenti sono aggiornati, l'esempio `14` (anche il primo di Swagger) usa il bonus approvato e il report di bilanciamento ha la sola configurazione decisa, con i nomi inglesi (fatto anche il `balanceTest` rimandato da `ENG-29`).
+- **Da fare:** `ENG-31` e `ENG-32` (README, materiale e partita dimostrativa) nella settimana della consegna.
+- **Nomi inglesi delle carte:** arrivati il 30 novembre con le illustrazioni definitive, sono nei dati iniziali dell'API; il catalogo finale dell'engine li riceve insieme al nuovo report di bilanciamento.
 - Il piano dell'API fino alla consegna è nella [roadmap dell'API](../../../reversky-api/docs/roadmap/roadmap.md).
 
 ## Sprint 3 — 2–8 novembre: preparazione
@@ -140,7 +141,7 @@ Primo report di bilanciamento con l'engine vero (20 novembre, `ENG-28`): [report
 ## Come si lavora
 
 - Una issue su GitHub Projects per ogni riga, con l'ID `ENG-xx` nel titolo e la colonna *Dim.* come etichetta (`S` ≤ mezza giornata, `M` 1–2 giorni, `L` 3+ giorni). La stessa board di DSG e WMD: ogni attività ha un responsabile e uno stato.
-- Branch `feature/<n-issue>-descrizione`, PR revisionata **dall'altro sviluppatore** del motore, `Closes #N`.
+- Branch `feature/<n-issue>-descrizione` da `backend` (dal 6 dicembre l'unico branch di engine e API), PR verso `backend` revisionata **dall'altro sviluppatore** del motore, `Closes #N`.
 - **Fatto** = test scritti prima del codice e verdi, `gradlew build` verde, Javadoc, documento in `docs/` aggiornato (checklist in [CodingRequirements](../../CodingRequirements.md#13-checklist-prima-della-pull-request)).
 - Ogni lunedì in classe: 5 minuti di demo di quello che è stato chiuso e controllo di questa tabella.
 - Una decisione che manca **non ferma il lavoro**: si implementa la proposta di [decisioni aperte](../decisioni-aperte/decisioni-aperte.md) con il commento `// [DA CONFERMARE] D-xx`.

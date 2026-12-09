@@ -7,6 +7,7 @@
 - Logout, rinnovo del token, reset della password, verifica dell'email.
 - Accesso e registrazione con **Google** tramite Firebase Authentication, e collegamento di Google a un account esistente.
 - Due ruoli: `USER` e `ADMIN`.
+- Limite di richieste su login, registrazione e invio di email (vedi "Limite di richieste").
 
 Tabelle: `roles`, `users`, `refresh_tokens`, `password_reset_tokens`, `email_verification_tokens`, `inventories`.
 
@@ -46,7 +47,7 @@ Nella **stessa transazione**:
 2. crea il suo `inventories` con i crediti di benvenuto e la riga `SIGNUP` in `credit_transactions` (vedi [crediti](../crediti/crediti.md)): il valore viene dal rule set attivo, e senza un rule set attivo la registrazione fallisce (`404 NO_ACTIVE_RULE_SET`) e l'utente non viene creato;
 3. crea un token di verifica email e invia la mail.
 
-Risposta `201 Created` senza corpo. Campi non validi → `400` con l'elenco dei campi in `errors`. Username o email già usati → `409 Conflict`.
+Risposta `201 Created` senza corpo. Campi non validi → `400` con l'elenco dei campi in `errors`. Username o email già usati → `409 Conflict`, anche con due registrazioni contemporanee: i vincoli `uq_users_username` e `uq_users_email` diventano lo stesso `409` (API-73).
 
 ## Login
 
@@ -116,7 +117,7 @@ L'account si riconosce dall'**uid Firebase** (`users.google_uid`, univoco), non 
 - `username`, `acceptPrivacy`, `acceptTerms`: stesse regole della registrazione; l'email è quella di Google, normalizzata.
 - Nella stessa transazione crea l'utente **senza password**, con `google_uid` collegato ed **email già verificata** (Google l'ha verificata), e il suo inventario con i crediti di benvenuto. Non invia l'email di verifica.
 - Risposta `201 Created` con access token e refresh token: l'utente è già dentro.
-- Google già collegato a un account → `409 AUTH_GOOGLE_ACCOUNT_TAKEN`; username usato → `409 AUTH_USERNAME_TAKEN`; email usata → `409 AUTH_GOOGLE_EMAIL_TAKEN`.
+- Google già collegato a un account → `409 AUTH_GOOGLE_ACCOUNT_TAKEN`; username usato → `409 AUTH_USERNAME_TAKEN`; email usata → `409 AUTH_GOOGLE_EMAIL_TAKEN`. Gli stessi `409` anche con due registrazioni contemporanee (vincoli `uq_users_google_uid`, `uq_users_username`, `uq_users_email`, API-73).
 
 ### Collegare Google a un account esistente
 
@@ -200,15 +201,19 @@ Il token di verifica scade dopo 24 ore.
 
 ## Chi sono io
 
-Nei controller l'utente corrente si ricava dal token, mai dalla richiesta:
+Nei controller l'utente corrente si ricava dal token, mai dalla richiesta, con l'annotazione `@CurrentUserId` (API-74, #247):
 
 ```java
 @GetMapping("/me")
-public ResponseEntity<UserResponse> me(@AuthenticationPrincipal Jwt jwt) {
-	Integer userId = Integer.valueOf(jwt.getSubject());
+public ResponseEntity<UserResponse> me(@CurrentUserId Integer userId) {
 	return ResponseEntity.ok(userService.getProfile(userId));
 }
 ```
+
+- `common/security/CurrentUserIdResolver` (registrato in `common/config/WebConfig`) legge il `sub` del `Jwt` nel `SecurityContext`: è l'unico punto che fa `Integer.valueOf(jwt.getSubject())`. Nei controller del backoffice lo stesso parametro si chiama `adminId`.
+- Senza un `Jwt` (endpoint pubblico chiamato senza token) lancia `AuthenticationCredentialsNotFoundException`, che `GlobalExceptionHandler` trasforma in `401 AUTH_REQUIRED`, mai in un `NullPointerException`.
+- `@CurrentUserId` porta `@Parameter(hidden = true)`: in Swagger non compare come campo da compilare.
+- Due endpoint ricevono ancora `@AuthenticationPrincipal Jwt jwt`, di proposito: `GET /notifications/stream` usa anche la scadenza del token (`jwt.getExpiresAt()`), `GET /packs` è pubblico con il token facoltativo (`jwt` nullo senza token) e `@CurrentUserId` darebbe `401`.
 
 `GET /api/v1/users/me` restituisce:
 
@@ -227,6 +232,26 @@ public ResponseEntity<UserResponse> me(@AuthenticationPrincipal Jwt jwt) {
 - `credits` è il saldo dell'inventario, letto da `InventoryService` (vedi [crediti](../crediti/crediti.md)).
 - Il service converte l'entità nel DTO dentro la propria transazione: il ruolo è `LAZY` e `spring.jpa.open-in-view=false`, quindi fuori dalla transazione non si può leggere.
 - Token valido di un utente eliminato nel frattempo → `404` (`USER_NOT_FOUND`).
+
+## Limite di richieste
+
+API-75 (#248), deciso il 30 novembre. Gli endpoint che si possono usare per indovinare una password, creare account in serie o far partire email hanno un limite di richieste per IP e, dove serve, per email o utente. Oltre il limite rispondono `429` (`TOO_MANY_REQUESTS`) con l'intestazione `Retry-After`, i secondi da aspettare prima che torni una richiesta.
+
+| Endpoint | Per IP | Per email / utente |
+|---|---|---|
+| `POST /auth/login` | 10 al minuto | 5 al minuto per email |
+| `POST /auth/google`, `POST /auth/google/register` | lo stesso limite del login | lo stesso limite del login, con l'email del token Google |
+| `POST /auth/register` | 5 all'ora | |
+| `POST /auth/password/forgot` | 10 all'ora | 3 all'ora per email, **senza `429`** |
+| `POST /auth/email/resend` | 10 all'ora | 3 all'ora per utente |
+
+- **Login:** password e Google consumano gli stessi gettoni, per IP e per email: chi ha sbagliato la password troppe volte non entra nemmeno con Google. Il limite per email vale anche per le email che non esistono, così la risposta non rivela quali sono registrate, e oltre il limite si rifiuta anche la password giusta.
+- **Recupero password:** oltre il limite per email la risposta resta `204`, ma l'email non parte: così l'endpoint non rivela che quell'indirizzo è preso di mira. Oltre il limite per IP invece è `429`.
+- **Richieste non valide:** un `400` di validazione non consuma gettoni, perché il controllo arriva dopo `@Valid`.
+- **Email:** le chiavi per email non distinguono maiuscole e spazi intorno (`Mario@x.it` e `mario@x.it` sono la stessa).
+- **Implementazione:** `common/ratelimit/RateLimiter` con Bucket4j in memoria. I bucket (uno per regola e chiave) stanno in una cache Caffeine di al massimo 100.000 voci, che toglie un bucket non usato da più della finestra più lunga, quando sarebbe comunque di nuovo pieno. I gettoni tornano un po' alla volta (con `10/1m`, uno ogni 6 secondi). I limiti si azzerano al riavvio e valgono per la singola istanza dell'API.
+- **Configurazione:** `reversky.rate-limit.*` in `application.properties` (`RateLimitProperties`), nel formato `<richieste>/<finestra>`, es. `reversky.rate-limit.login-per-ip=10/1m`. Un valore malformato o non positivo ferma l'avvio. Nei test i limiti sono altissimi (`src/test/resources/config/application.properties`), tranne in `RateLimitIT`.
+- **IP del client:** solo `request.getRemoteAddr()`, mai `X-Forwarded-For` letto a mano, perché il client lo può falsificare. **Al deploy dietro un proxy** va attivato `server.forward-headers-strategy=native`: senza, tutti gli utenti hanno l'IP del proxy e condividono gli stessi gettoni.
 
 ## Codici di errore
 
@@ -251,6 +276,7 @@ Il formato è quello di [api-rest](../api-rest/api-rest.md); il campo `code` val
 | `AUTH_GOOGLE_EMAIL_TAKEN` | `409` | l'email di Google è di un account senza Google: entrare con la password e collegarlo |
 | `AUTH_GOOGLE_ACCOUNT_TAKEN` | `409` | l'account Google è già collegato a un utente |
 | `USER_GOOGLE_ALREADY_LINKED` | `409` | l'utente ha già un account Google collegato |
+| `TOO_MANY_REQUESTS` | `429` | limite di richieste superato, con `Retry-After` (vedi "Limite di richieste") |
 
 ## Endpoint pubblici e protetti
 

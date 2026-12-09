@@ -55,6 +55,7 @@ Enum TradeStatus {
 
 Enum CreditReason {
   SIGNUP
+  BATTLE_PLAYED
   BATTLE_WIN
   BATTLE_DRAW
   PACK_PURCHASE
@@ -190,10 +191,11 @@ Table rule_sets {
   max_hidden_survival int [not null]
   max_hidden_damage int [not null]
 
-  // Crediti: vittoria e pareggio solo per le partite RANKED, le FRIENDLY non danno crediti
+  // Crediti: partita, vittoria e pareggio solo per le partite RANKED, le FRIENDLY non danno crediti
   signup_bonus int [not null]
   win_reward int [not null]
   draw_reward int [not null]
+  match_reward int [not null, default: 0, note: 'a entrambi i giocatori di ogni RANKED completata (V16)']
 
   created_at timestamptz [not null, default: `CURRENT_TIMESTAMP`]
   created_by_id int [ref: > users.id]
@@ -366,6 +368,27 @@ Table faction_tags {
 ////////////////////////////////////////////////////////////
 // MAZZI
 ////////////////////////////////////////////////////////////
+
+Table starter_deck_cards {
+  faction_id int [not null, ref: > factions.id]
+  card_id int [not null, ref: > catalog_cards.id]
+  quantity int [not null, note: 'almeno 1']
+
+  Indexes {
+    (faction_id, card_id) [pk]
+  }
+
+  Note: 'Mazzo iniziale di ogni fazione (V16, docs/mazzi)'
+}
+
+Table starter_deck_claims {
+  user_id int [pk, ref: > users.id]
+  faction_id int [not null, ref: > factions.id]
+  deck_id int [ref: > decks.id, note: 'ON DELETE SET NULL']
+  claimed_at timestamptz [not null]
+
+  Note: 'Un mazzo iniziale per utente (V16, docs/mazzi)'
+}
 
 Table decks {
   id int [pk, increment]

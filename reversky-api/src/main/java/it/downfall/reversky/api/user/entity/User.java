@@ -1,6 +1,8 @@
 package it.downfall.reversky.api.user.entity;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import org.hibernate.annotations.CreationTimestamp;
 
@@ -120,5 +122,18 @@ public class User {
 	/** Cambia il ruolo dal backoffice; vale dal prossimo access token. */
 	public void changeRole(Role role) {
 		this.role = role;
+	}
+
+	/**
+	 * Fotografia per {@code audit_logs} (API-52): solo {@code role} e {@code enabled}. Niente username, email o hash,
+	 * perché le righe di audit non si possono cancellare e non devono contenere dati personali.
+	 * <p>
+	 * Va chiamato dentro la transazione del service: {@code role} è LAZY.
+	 */
+	public Map<String, Object> toAuditValues() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("role", role.getName());
+		values.put("enabled", enabled);
+		return values;
 	}
 }

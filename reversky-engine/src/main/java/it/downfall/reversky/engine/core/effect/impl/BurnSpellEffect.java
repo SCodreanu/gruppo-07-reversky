@@ -2,6 +2,7 @@ package it.downfall.reversky.engine.core.effect.impl;
 
 import java.util.Optional;
 
+import it.downfall.reversky.engine.core.effect.CreatureEffect;
 import it.downfall.reversky.engine.core.effect.EffectContext;
 import it.downfall.reversky.engine.core.effect.SpellEffect;
 import it.downfall.reversky.engine.core.log.MatchLog;
@@ -55,13 +56,34 @@ public abstract class BurnSpellEffect implements SpellEffect {
 		if (revealed.isPresent()) {
 			int attack = isCreature ? creatureAttack : otherAttack;
 			int defense = isCreature ? creatureDefense : otherDefense;
-			if (attack != 0 || defense != 0) {
+			CreatureEffect attached = isCreature ? creatureAttachment(ctx.card().name()) : null;
+			if (attack != 0 || defense != 0 || attached != null) {
 				PendingModifier bonus = new PendingModifier(ctx.card().name(), ModifierSource.SPELL,
-						ctx.owner().side(), attack, defense, 0);
+						ctx.owner().side(), attack, defense, 0, attached);
 				ctx.owner().addPendingModifier(bonus);
-				effect = MatchLog.describe(bonus);
+				effect = MatchLog.describe(bonus) + (attached == null ? "" : attachmentDescription());
 			}
 		}
 		ctx.log().spellResolved(ctx.owner().side(), ctx.card(), effect, null);
+	}
+
+	/**
+	 * Effetto da collegare alla creatura rivelata, oltre al bonus fisso (es. Endless Water). Si chiede solo se la
+	 * carta rivelata è una creatura; una nuova istanza per ogni Spell risolta.
+	 *
+	 * @param card nome della Spell, per il log
+	 * @return l'effetto collegato, o {@code null} se la Burn dà solo il bonus fisso
+	 */
+	protected CreatureEffect creatureAttachment(String card) {
+		return null;
+	}
+
+	/**
+	 * Testo del log che segue il bonus quando c'è un effetto collegato, con la virgola davanti.
+	 *
+	 * @return il testo; vuoto se la Burn non collega effetti
+	 */
+	protected String attachmentDescription() {
+		return "";
 	}
 }

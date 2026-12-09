@@ -18,6 +18,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import it.downfall.reversky.api.inventory.dto.InventoryResponse;
 import it.downfall.reversky.api.pack.dto.PackPurchaseRequest;
 import it.downfall.reversky.api.pack.dto.PackResponse;
@@ -42,6 +43,7 @@ public class PackController {
 	@ApiResponse(responseCode = "200", description = "Packs returned")
 	@GetMapping
 	public ResponseEntity<List<PackResponse>> findForShop(@Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
+		// Endpoint pubblico ma con dettagli extra se loggato: non possiamo usare @CurrentUserId perché lancerebbe 401 se non c'è il token
 		Integer userId = jwt == null ? null : Integer.valueOf(jwt.getSubject());
 		return ResponseEntity.ok(packService.findForShop(userId));
 	}
@@ -55,8 +57,9 @@ public class PackController {
 	@ApiResponse(responseCode = "404", description = "Pack not found")
 	@ApiResponse(responseCode = "422", description = "Pack not on sale, purchase limit reached or insufficient credits")
 	@PostMapping("/{id}/purchase")
-	public ResponseEntity<InventoryResponse> purchase(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id,
+	public ResponseEntity<InventoryResponse> purchase(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the pack to buy", example = "1") @PathVariable Integer id,
 			@Valid @RequestBody PackPurchaseRequest request) {
-		return ResponseEntity.ok(packService.purchase(Integer.valueOf(jwt.getSubject()), id, request.quantity()));
+		return ResponseEntity.ok(packService.purchase(userId, id, request.quantity()));
 	}
 }

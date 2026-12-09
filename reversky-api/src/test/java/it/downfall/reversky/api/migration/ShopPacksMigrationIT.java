@@ -27,8 +27,8 @@ import it.downfall.reversky.api.support.TestUsers;
 import it.downfall.reversky.api.user.entity.User;
 
 /**
- * Bustine del negozio dopo {@code V16} (proposta DSG "Economia di gioco 2.0"): Mini, Standard (il Base Pack di
- * {@code V12}) e Premium in vendita su un database vuoto; un utente nuovo compra e apre una Mini.
+ * Bustine del negozio dei dati iniziali {@code V15} (proposta DSG "Economia di gioco 2.0", API-64 #134): Mini,
+ * Standard e Premium in vendita su un database vuoto; un utente nuovo compra e apre una Mini.
  */
 @Import({TestcontainersConfiguration.class, TestUsers.class})
 @SpringBootTest
@@ -58,7 +58,7 @@ class ShopPacksMigrationIT {
 	}
 
 	@Test
-	@DisplayName("Standard, the former Base Pack, is on sale: 600 credits, 3 Common, 2 Uncommon, 2 Rare, bonuses 10%, 5%, 2.5%")
+	@DisplayName("Standard is on sale: 600 credits, 3 Common, 2 Uncommon, 2 Rare, bonuses 10%, 5%, 2.5%")
 	void standard_isOnSale() throws Exception {
 		assertPack("Standard", 600, 7, new Integer[] {3, 2, 2}, new Integer[] {1000, 500, 250});
 		assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM packs WHERE name = 'Base Pack'", Integer.class))

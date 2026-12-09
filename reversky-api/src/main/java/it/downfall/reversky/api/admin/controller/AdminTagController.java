@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,6 +21,7 @@ import it.downfall.reversky.api.catalog.dto.TagRequest;
 import it.downfall.reversky.api.catalog.dto.TagResponse;
 import it.downfall.reversky.api.catalog.service.TagService;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -52,8 +54,8 @@ public class AdminTagController {
 	@ApiResponse(responseCode = "403", description = "Not an admin")
 	@ApiResponse(responseCode = "409", description = "Name already used by another tag (TAG_NAME_TAKEN)")
 	@PostMapping
-	public ResponseEntity<TagResponse> create(@Valid @RequestBody TagRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(tagService.create(request));
+	public ResponseEntity<TagResponse> create(@CurrentUserId Integer adminId, @Valid @RequestBody TagRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(tagService.create(adminId, request));
 	}
 
 	@Operation(summary = "Rename a tag", description = "Cards, factions and packs with the tag keep it. The name must "
@@ -65,7 +67,9 @@ public class AdminTagController {
 	@ApiResponse(responseCode = "404", description = "Tag not found")
 	@ApiResponse(responseCode = "409", description = "Name already used by another tag (TAG_NAME_TAKEN)")
 	@PutMapping("/{id}")
-	public ResponseEntity<TagResponse> update(@PathVariable Integer id, @Valid @RequestBody TagRequest request) {
-		return ResponseEntity.ok(tagService.update(id, request));
+	public ResponseEntity<TagResponse> update(@CurrentUserId Integer adminId,
+			@Parameter(description = "Id of the tag", example = "1") @PathVariable Integer id,
+			@Valid @RequestBody TagRequest request) {
+		return ResponseEntity.ok(tagService.update(adminId, id, request));
 	}
 }
