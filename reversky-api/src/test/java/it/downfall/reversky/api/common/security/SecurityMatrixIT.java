@@ -117,6 +117,7 @@ class SecurityMatrixIT {
 			// Utente
 			user(HttpMethod.GET, "/users/me"), user(HttpMethod.POST, "/users/me/google"),
 			user(HttpMethod.GET, "/inventory"),
+			user(HttpMethod.GET, "/starter-decks"), user(HttpMethod.POST, "/starter-decks/{factionId}/claim"),
 			user(HttpMethod.POST, "/packs/{id}/purchase"), user(HttpMethod.POST, "/inventory/packs/{packId}/open"),
 			user(HttpMethod.GET, "/collection"), user(HttpMethod.GET, "/collection/summary"),
 			user(HttpMethod.GET, "/users/{id}/collection"),
@@ -159,7 +160,8 @@ class SecurityMatrixIT {
 			admin(HttpMethod.GET, "/admin/tags"), admin(HttpMethod.POST, "/admin/tags"),
 			admin(HttpMethod.PUT, "/admin/tags/{id}"),
 			admin(HttpMethod.GET, "/admin/rule-sets"), admin(HttpMethod.POST, "/admin/rule-sets"),
-			admin(HttpMethod.PUT, "/admin/rule-sets/{id}"), admin(HttpMethod.POST, "/admin/rule-sets/{id}/activate"));
+			admin(HttpMethod.PUT, "/admin/rule-sets/{id}"), admin(HttpMethod.POST, "/admin/rule-sets/{id}/activate"),
+			admin(HttpMethod.GET, "/admin/audit-logs"), admin(HttpMethod.GET, "/admin/stats"));
 	}
 
 	@ParameterizedTest(name = "{0}")

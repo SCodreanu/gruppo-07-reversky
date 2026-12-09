@@ -53,11 +53,13 @@ public class SimulationController {
 			mediaType = MediaType.APPLICATION_JSON_VALUE,
 			schema = @Schema(implementation = SimulationRequest.class),
 			examples = {
-					@ExampleObject(name = "basic", summary = "One creature each, ends in round 1",
+					@ExampleObject(name = "approved", summary = "Game faction bonus (+1 ATK vs +1 DEF), ends in round 2",
+							value = OpenApiExamples.APPROVED_BONUS),
+					@ExampleObject(name = "basic", summary = "One creature each, ends in round 1 (illustrative +2/-1 bonus)",
 							value = OpenApiExamples.BASIC_MATCH),
-					@ExampleObject(name = "full", summary = "Full match with 10 cards each, seed 42",
+					@ExampleObject(name = "full", summary = "Full match with 10 cards each, seed 42 (illustrative +2/-1 bonus)",
 							value = OpenApiExamples.FULL_MATCH),
-					@ExampleObject(name = "special", summary = "Spell, Hidden, Terrain and Item, ends in round 3",
+					@ExampleObject(name = "special", summary = "Spell, Hidden, Terrain and Item, ends in round 3 (illustrative +2/-1 bonus)",
 							value = OpenApiExamples.SPECIAL_CARDS) }))
 	@ApiResponse(responseCode = "200", description = "Match simulated", content = @Content(
 			mediaType = MediaType.APPLICATION_JSON_VALUE,

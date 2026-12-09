@@ -41,7 +41,7 @@ import it.downfall.reversky.api.user.entity.User;
 /**
  * Tag delle fazioni dal backoffice (API-13, docs/backoffice): {@code PUT /admin/factions/{id}/tags} e i tag nelle
  * risposte di {@code /admin/factions}, non in quelle pubbliche. Ogni test usa fazioni e tag suoi, così non tocca le
- * quattro fazioni di V9 e i loro tag di V15 (controllati in FactionTagsMigrationIT).
+ * quattro fazioni e i loro tag dei dati iniziali V15 (controllati in FactionTagsMigrationIT).
  */
 @Import({TestcontainersConfiguration.class, TestUsers.class})
 @SpringBootTest
@@ -80,7 +80,7 @@ class AdminFactionTagsIT {
 	void setUp() {
 		admin = testUsers.createAdmin();
 		suffix = TestUsers.uniqueSuffix().toUpperCase(Locale.ROOT);
-		factionId = factionService.create(new FactionRequest("Faction " + suffix, "factions/test.svg", null)).id();
+		factionId = factionService.create(testUsers.adminId(), new FactionRequest("Faction " + suffix, "factions/test.svg", null)).id();
 	}
 
 	@Test
@@ -199,7 +199,7 @@ class AdminFactionTagsIT {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.tags[*].id").value(contains(id)));
 		assertThat(savedTagIds(factionId)).containsExactly(id);
-		assertThat(factionService.create(new FactionRequest("New " + suffix, "factions/test.svg", null)).tags())
+		assertThat(factionService.create(testUsers.adminId(), new FactionRequest("New " + suffix, "factions/test.svg", null)).tags())
 			.isEmpty();
 	}
 
@@ -208,7 +208,7 @@ class AdminFactionTagsIT {
 	}
 
 	private int tag(String name) {
-		return tagService.create(new TagRequest(name)).id();
+		return tagService.create(testUsers.adminId(), new TagRequest(name)).id();
 	}
 
 	private List<Integer> savedTagIds(int id) {

@@ -74,50 +74,45 @@ class DevSeedIT {
 	}
 
 	@Test
-	@DisplayName("all dev accounts start with three valid 30-card decks")
-	void seedUsers_haveCreditsAndThreeValidDecks() {
+	@DisplayName("alice and bob start with 10.000 credits (signup bonus + one top-up) and one valid 30-card deck each")
+	void seedPlayers_haveCreditsAndValidDeck() {
 		// Arrange
 		int signupBonus = ruleSetService.getActiveRuleSet().getSignupBonus();
 
-		for (String email : List.of("admin@reversky.dev", "alice@reversky.dev", "bob@reversky.dev")) {
+		for (String email : List.of("alice@reversky.dev", "bob@reversky.dev")) {
 			User user = userService.findByEmail(email).orElseThrow();
 
 			// Act
 			List<DeckSummaryResponse> decks = deckService.findMine(user.getId());
 
-			// Assert
-			// alice e bob hanno 10.000 crediti per provare le tre bustine (benvenuto + una riga ADMIN_ADJUSTMENT)
-			boolean player = !email.startsWith("admin");
-			assertThat(inventoryService.getCredits(user.getId())).as(email).isEqualTo(player ? 10_000 : signupBonus);
+			// Assert: 10.000 crediti per provare le tre bustine, e il saldo è la somma delle righe SIGNUP e ADMIN_ADJUSTMENT
+			assertThat(inventoryService.getCredits(user.getId())).as(email).isEqualTo(10_000);
 			assertThat(jdbcTemplate.queryForObject(
 				"SELECT COALESCE(SUM(amount), 0) FROM credit_transactions WHERE user_id = ? AND reason = 'ADMIN_ADJUSTMENT'",
-				Integer.class, user.getId())).as(email).isEqualTo(player ? 10_000 - signupBonus : 0);
-			assertThat(decks).as(email).hasSize(3).allSatisfy(deck -> {
-				assertThat(deck.cardCount()).as(email + " " + deck.name()).isEqualTo(30);
-				assertThat(deck.valid()).as(email + " " + deck.name()).isTrue();
-			});
+				Integer.class, user.getId())).as(email).isEqualTo(10_000 - signupBonus);
+			assertThat(decks).as(email).hasSize(1);
+			assertThat(decks.get(0).cardCount()).as(email).isEqualTo(30);
+			assertThat(decks.get(0).valid()).as(email).isTrue();
 		}
 	}
 
 	@Test
-	@DisplayName("all dev accounts own every active card and alice and bob are friends")
-	void seedUsers_haveFullCollectionAndFriendship() {
+	@DisplayName("alice and bob are friends and own every active original card")
+	void seedPlayers_areFriendsWithFullCollection() {
 		// Act
 		Integer friendships = jdbcTemplate.queryForObject("""
 			SELECT count(*) FROM friendships f
 			JOIN users a ON a.id = f.requester_id JOIN users b ON b.id = f.recipient_id
 			WHERE f.status = 'ACCEPTED' AND a.email = 'alice@reversky.dev' AND b.email = 'bob@reversky.dev'""", Integer.class);
-		Integer activeCards = jdbcTemplate.queryForObject(
-			"SELECT count(*) FROM catalog_cards WHERE is_active", Integer.class);
+		Integer originals = jdbcTemplate.queryForObject(
+			"SELECT count(*) FROM catalog_cards WHERE is_active AND variant_of_id IS NULL", Integer.class);
+		Integer aliceCards = jdbcTemplate.queryForObject("""
+			SELECT count(*) FROM collection_cards cc JOIN users u ON u.id = cc.user_id
+			WHERE u.email = 'alice@reversky.dev'""", Integer.class);
 
 		// Assert
 		assertThat(friendships).isEqualTo(1);
-		for (String email : List.of("admin@reversky.dev", "alice@reversky.dev", "bob@reversky.dev")) {
-			Integer ownedCards = jdbcTemplate.queryForObject("""
-				SELECT count(*) FROM collection_cards cc JOIN users u ON u.id = cc.user_id
-				WHERE u.email = ?""", Integer.class, email);
-			assertThat(ownedCards).as(email).isEqualTo(activeCards);
-		}
+		assertThat(aliceCards).isEqualTo(originals).isEqualTo(118);
 	}
 
 	@Test

@@ -183,7 +183,7 @@ class PackPurchaseControllerIT {
 		// Arrange
 		User user = testUsers.create();
 		Integer packId = activePack(10, null);
-		packAdminService.deactivate(packId);
+		packAdminService.deactivate(testUsers.adminId(), packId);
 
 		// Act + Assert
 		purchase(user, packId, 1)
@@ -196,12 +196,12 @@ class PackPurchaseControllerIT {
 			.andExpect(status().isUnauthorized());
 	}
 
-	// Pacchetto attivo con uno slot Common (il catalogo V11 ne ha)
+	// Pacchetto attivo con uno slot Common (il catalogo di V15 ne ha)
 	private Integer activePack(int cost, Integer limit) {
 		PackRequest request = new PackRequest(TestCards.uniqueName("Pack"), cost, limit, "packs/test.webp",
 			List.of(new PackRequest.PackSlotRequest(testCards.common().getId(), 1)), List.of(), null);
-		Integer id = packAdminService.create(request).id();
-		packAdminService.activate(id);
+		Integer id = packAdminService.create(testUsers.adminId(), request).id();
+		packAdminService.activate(testUsers.adminId(), id);
 		return id;
 	}
 

@@ -1,6 +1,8 @@
 package it.downfall.reversky.api.ruleset.entity;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -73,6 +75,10 @@ public class RuleSet {
 	@Column(name = "draw_reward", nullable = false)
 	private Integer drawReward;
 
+	/** Crediti a entrambi i giocatori di ogni classificata completata, oltre a vittoria o pareggio (API-64). */
+	@Column(name = "match_reward", nullable = false)
+	private Integer matchReward;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -102,10 +108,11 @@ public class RuleSet {
 			Integer signupBonus,
 			Integer winReward,
 			Integer drawReward,
+			Integer matchReward,
 			Instant createdAt,
 			Integer createdById) {
 		update(version, startingLifePoints, maxRounds, deckSize, deckCreatures, deckSpells, deckHidden, deckItems,
-			deckTerrains, maxHiddenSurvival, maxHiddenDamage, signupBonus, winReward, drawReward);
+			deckTerrains, maxHiddenSurvival, maxHiddenDamage, signupBonus, winReward, drawReward, matchReward);
 		this.isActive = false;
 		this.createdAt = createdAt;
 		this.createdById = createdById;
@@ -129,7 +136,8 @@ public class RuleSet {
 			Integer maxHiddenDamage,
 			Integer signupBonus,
 			Integer winReward,
-			Integer drawReward) {
+			Integer drawReward,
+			Integer matchReward) {
 		this.version = version;
 		this.startingLifePoints = startingLifePoints;
 		this.maxRounds = maxRounds;
@@ -144,6 +152,7 @@ public class RuleSet {
 		this.signupBonus = signupBonus;
 		this.winReward = winReward;
 		this.drawReward = drawReward;
+		this.matchReward = matchReward;
 	}
 
 	/**
@@ -156,5 +165,30 @@ public class RuleSet {
 
 	public void deactivate() {
 		this.isActive = false;
+	}
+
+	/**
+	 * Fotografia dei campi del rule set per {@code audit_logs} (API-52): tutti i numeri e {@code version},
+	 * {@code active}; non {@code createdAt} né {@code createdById}.
+	 */
+	public Map<String, Object> toAuditValues() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("version", version);
+		values.put("active", isActive);
+		values.put("startingLifePoints", startingLifePoints);
+		values.put("maxRounds", maxRounds);
+		values.put("deckSize", deckSize);
+		values.put("deckCreatures", deckCreatures);
+		values.put("deckSpells", deckSpells);
+		values.put("deckHidden", deckHidden);
+		values.put("deckItems", deckItems);
+		values.put("deckTerrains", deckTerrains);
+		values.put("maxHiddenSurvival", maxHiddenSurvival);
+		values.put("maxHiddenDamage", maxHiddenDamage);
+		values.put("signupBonus", signupBonus);
+		values.put("winReward", winReward);
+		values.put("drawReward", drawReward);
+		values.put("matchReward", matchReward);
+		return values;
 	}
 }

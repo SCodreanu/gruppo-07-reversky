@@ -49,14 +49,14 @@ public class TestRuleSets {
 	 * Richiesta valida con i valori del rule set {@code 1.0} (docs/mazzi, docs/crediti, docs/decisioni).
 	 */
 	public static RuleSetRequest request(String version) {
-		return new RuleSetRequest(version, 30, 75, 30, 20, 6, 2, 1, 1, 2, 1, 500, 30, 10);
+		return new RuleSetRequest(version, 30, 75, 30, 20, 6, 2, 1, 1, 2, 1, 500, 15, 0, 15);
 	}
 
 	/**
 	 * Richiesta con una composizione del mazzo scelta dal test; gli altri valori sono quelli di {@link #request(String)}.
 	 */
 	public static RuleSetRequest requestWithDeck(String version, int deckSize, int creatures, int spells, int hidden, int items, int terrains) {
-		return new RuleSetRequest(version, 30, 75, deckSize, creatures, spells, hidden, items, terrains, 2, 1, 500, 30, 10);
+		return new RuleSetRequest(version, 30, 75, deckSize, creatures, spells, hidden, items, terrains, 2, 1, 500, 15, 0, 15);
 	}
 
 	/**
@@ -66,18 +66,18 @@ public class TestRuleSets {
 		return """
 			{"version": "%s", "startingLifePoints": %s, "maxRounds": %s, "deckSize": %s, "deckCreatures": %s,
 			"deckSpells": %s, "deckHidden": %s, "deckItems": %s, "deckTerrains": %s, "maxHiddenSurvival": %s,
-			"maxHiddenDamage": %s, "signupBonus": %s, "winReward": %s, "drawReward": %s}
+			"maxHiddenDamage": %s, "signupBonus": %s, "winReward": %s, "drawReward": %s, "matchReward": %s}
 			""".formatted(request.version(), request.startingLifePoints(), request.maxRounds(), request.deckSize(),
 				request.deckCreatures(), request.deckSpells(), request.deckHidden(), request.deckItems(),
 				request.deckTerrains(), request.maxHiddenSurvival(), request.maxHiddenDamage(), request.signupBonus(),
-				request.winReward(), request.drawReward());
+				request.winReward(), request.drawReward(), request.matchReward());
 	}
 
 	/**
 	 * Crea un rule set disattivato con i valori di {@link #request(String)} e una versione univoca.
 	 */
 	public RuleSetResponse create() {
-		return ruleSetService.create(request(uniqueVersion()), null);
+		return ruleSetService.create(testUsers.adminId(), request(uniqueVersion()));
 	}
 
 	/**
@@ -94,7 +94,7 @@ public class TestRuleSets {
 	 */
 	public void restoreActive() {
 		if (rememberedActiveId != null) {
-			ruleSetService.activate(rememberedActiveId);
+			ruleSetService.activate(testUsers.adminId(), rememberedActiveId);
 			return;
 		}
 

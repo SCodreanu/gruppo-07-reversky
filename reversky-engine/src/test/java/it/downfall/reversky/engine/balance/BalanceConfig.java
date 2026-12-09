@@ -9,9 +9,10 @@ import it.downfall.reversky.engine.support.TestFactions;
 /**
  * Una configurazione di regole del bilanciamento: punti vita, limite di round e bonus di fazione.
  * <p>
- * La griglia di {@code ENG-28} (deciso il 20 novembre) incrocia i punti vita di D-01 (30 e 25) con i due bonus di
- * D-04 (+2/−1 ATK, e il bonus di prova del 13 novembre: +1 DEF contro la fazione che si batte, nessun bonus ATK),
- * sempre con il limite di 75 round di D-02.
+ * La griglia base (dal 30 novembre, {@code ENG-30}) ha una sola configurazione, quella del gioco: 30 punti vita
+ * (D-01), il bonus di fazione approvato (D-04: +1 ATK contro +1 DEF) e 75 round (D-02). La griglia di lavoro di
+ * {@code ENG-28} (20 novembre: 30 e 25 punti vita × +2/−1 ATK e bonus di prova) resta in {@link #workingGrid()} per la
+ * griglia {@code pv30}, storia di come si è scelto D-04.
  *
  * @param id             identificativo breve, usato nel CSV
  * @param label          descrizione per il report
@@ -35,11 +36,21 @@ public record BalanceConfig(String id, String label, RuleConfig rules, List<Fact
 	}
 
 	/**
-	 * Le quattro configurazioni della griglia, nell'ordine del report.
+	 * La griglia base: la configurazione del gioco.
 	 *
-	 * @return 30 PV con D-04, 30 PV con il bonus di prova, 25 PV con D-04, 25 PV con il bonus di prova
+	 * @return 30 PV con il bonus approvato (+1 ATK contro +1 DEF)
 	 */
 	public static List<BalanceConfig> grid() {
+		return List.of(of("pv30-approvato", "30 PV, bonus D-04 approvato (+1 ATK contro +1 DEF)", 30,
+				TestFactions.approvedBonuses()));
+	}
+
+	/**
+	 * La griglia di lavoro di {@code ENG-28} (20 novembre), nell'ordine del suo report.
+	 *
+	 * @return 30 PV con +2/−1 ATK, 30 PV con il bonus di prova, 25 PV con +2/−1 ATK, 25 PV con il bonus di prova
+	 */
+	public static List<BalanceConfig> workingGrid() {
 		return List.of(
 				of("pv30-d04", "30 PV, bonus D-04 (+2/−1 ATK)", 30, TestFactions.standardBonuses()),
 				of("pv30-prova", "30 PV, bonus di prova (+1 DEF)", 30, trialBonuses()),

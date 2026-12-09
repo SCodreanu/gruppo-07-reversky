@@ -5,8 +5,6 @@ import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,6 +22,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import it.downfall.reversky.api.common.config.OpenApiConfig;
 import it.downfall.reversky.api.common.dto.PageResponse;
+import it.downfall.reversky.api.common.security.CurrentUserId;
 import it.downfall.reversky.api.trade.dto.TradeCounterRequest;
 import it.downfall.reversky.api.trade.dto.TradeRequest;
 import it.downfall.reversky.api.trade.dto.TradeResponse;
@@ -53,9 +52,9 @@ public class TradeController {
 	@ApiResponse(responseCode = "404", description = "Recipient not found or disabled (USER_NOT_FOUND)")
 	@ApiResponse(responseCode = "422", description = "Trading with myself (TRADE_SELF), no card at all (TRADE_EMPTY), the same card on both sides (TRADE_SAME_CARD_BOTH_SIDES), an unknown card (TRADE_CARD_NOT_FOUND), not enough available copies (TRADE_NOT_ENOUGH_COPIES) or the recipient does not own a requested card (TRADE_NOT_OWNED)")
 	@PostMapping
-	public ResponseEntity<TradeResponse> propose(@AuthenticationPrincipal Jwt jwt,
+	public ResponseEntity<TradeResponse> propose(@CurrentUserId Integer userId,
 			@Valid @RequestBody TradeRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(tradeService.propose(userId(jwt), request));
+		return ResponseEntity.status(HttpStatus.CREATED).body(tradeService.propose(userId, request));
 	}
 
 	@Operation(summary = "Counter a trade", description = "Replaces all the offers of an open trade, from my point of "
@@ -68,9 +67,10 @@ public class TradeController {
 	@ApiResponse(responseCode = "409", description = "Trade already closed (TRADE_CLOSED) or not my turn (TRADE_NOT_YOUR_TURN)")
 	@ApiResponse(responseCode = "422", description = "Same rules as a proposal: TRADE_EMPTY, TRADE_SAME_CARD_BOTH_SIDES, TRADE_CARD_NOT_FOUND, TRADE_NOT_ENOUGH_COPIES, TRADE_NOT_OWNED")
 	@PostMapping("/{id}/counter")
-	public ResponseEntity<TradeResponse> counter(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+	public ResponseEntity<TradeResponse> counter(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the trade", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id,
 			@Valid @RequestBody TradeCounterRequest request) {
-		return ResponseEntity.ok(tradeService.counter(userId(jwt), id, request));
+		return ResponseEntity.ok(tradeService.counter(userId, id, request));
 	}
 
 	@Operation(summary = "Accept a trade", description = "Accepts the current offer of an open trade when it is my "
@@ -82,11 +82,11 @@ public class TradeController {
 	@ApiResponse(responseCode = "409", description = "Trade already closed, also a second accept (TRADE_CLOSED), or not my turn (TRADE_NOT_YOUR_TURN)")
 	@ApiResponse(responseCode = "422", description = "The other player is disabled (TRADE_USER_DISABLED) or I no longer have enough available copies (TRADE_NOT_ENOUGH_COPIES): nothing moves and the trade stays open")
 	@PostMapping("/{id}/accept")
-	public ResponseEntity<TradeResponse> accept(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		return ResponseEntity.ok(tradeService.accept(userId(jwt), id));
+	public ResponseEntity<TradeResponse> accept(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the trade", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id) {
+		return ResponseEntity.ok(tradeService.accept(userId, id));
 	}
 
-	// Pageable nascosto in Swagger: l'ordine è fisso, si documentano solo page e size
 	@Operation(summary = "List my open trades", description = "incoming: open trades where it is my turn to answer; "
 		+ "outgoing: open trades waiting for the other player. Latest move first. Closed trades are read with "
 		+ "GET /trades/{id}.")
@@ -96,10 +96,10 @@ public class TradeController {
 	@ApiResponse(responseCode = "400", description = "box is not incoming or outgoing (INVALID_TRADE_BOX)")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@GetMapping
-	public ResponseEntity<PageResponse<TradeResponse>> findBox(@AuthenticationPrincipal Jwt jwt,
+	public ResponseEntity<PageResponse<TradeResponse>> findBox(@CurrentUserId Integer userId,
 			@Parameter(description = "incoming or outgoing", example = "incoming") @RequestParam String box,
 			@Parameter(hidden = true) Pageable pageable) {
-		return ResponseEntity.ok(tradeService.findBox(userId(jwt), box, pageable));
+		return ResponseEntity.ok(tradeService.findBox(userId, box, pageable));
 	}
 
 	@Operation(summary = "Get a trade", description = "A trade I take part in, open or closed, from my point of view.")
@@ -107,8 +107,9 @@ public class TradeController {
 	@ApiResponse(responseCode = "401", description = "Missing or invalid access token")
 	@ApiResponse(responseCode = "404", description = "Trade not found or not mine (TRADE_NOT_FOUND)")
 	@GetMapping("/{id}")
-	public ResponseEntity<TradeResponse> findById(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		return ResponseEntity.ok(tradeService.findById(userId(jwt), id));
+	public ResponseEntity<TradeResponse> findById(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the trade", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id) {
+		return ResponseEntity.ok(tradeService.findById(userId, id));
 	}
 
 	@Operation(summary = "Reject or withdraw a trade", description = "Closes an open trade without exchanging "
@@ -119,11 +120,8 @@ public class TradeController {
 	@ApiResponse(responseCode = "404", description = "Trade not found or not mine (TRADE_NOT_FOUND)")
 	@ApiResponse(responseCode = "409", description = "Trade already accepted or rejected (TRADE_CLOSED)")
 	@PostMapping("/{id}/reject")
-	public ResponseEntity<TradeResponse> reject(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		return ResponseEntity.ok(tradeService.reject(userId(jwt), id));
-	}
-
-	private static Integer userId(Jwt jwt) {
-		return Integer.valueOf(jwt.getSubject());
+	public ResponseEntity<TradeResponse> reject(@CurrentUserId Integer userId,
+			@Parameter(description = "Id of the trade", example = "3f2b8c1e-7a4d-4e2b-9c6f-1d2e3a4b5c6d") @PathVariable UUID id) {
+		return ResponseEntity.ok(tradeService.reject(userId, id));
 	}
 }

@@ -22,7 +22,7 @@ Tutto ciò che **non** è una costante del regolamento si modifica dal **backoff
 |---|---|---|---|
 | Punti vita iniziali | `rule_sets.starting_life_points` | 30 | deciso (D-01, 22 novembre); si cambia dal backoffice |
 | Limite di round totali | `rule_sets.max_rounds` | 75 | deciso (D-02, 9 novembre); si cambia dal backoffice |
-| Bonus e malus di fazione | tabella `faction_bonuses` | +2 / −1 ATK | vedi [fazioni](../fazioni/fazioni.md) |
+| Bonus di fazione | tabella `faction_bonuses` | +1 ATK contro la fazione che si batte, +1 DEF contro quella che ti batte | deciso (D-04, 30 novembre); vedi [fazioni](../fazioni/fazioni.md) |
 
 ```java
 /** Regole di una partita, costruite dal blocco {@code rules} della richiesta. Nessun valore predefinito. */
@@ -67,7 +67,7 @@ DEF di B = DEF di B − attaccoA
 - Il danno riduce la **DEF in modo permanente**: non si rigenera.
 - L'**ATK non cambia** per i danni.
 - Una creatura **muore** quando la sua DEF è **≤ 0**.
-- Il bonus di fazione può essere negativo (−1, malus) e, per le carte con due fazioni, è la somma di tutte le coppie: vedi [fazioni](../fazioni/fazioni.md#come-si-applica). L'attacco effettivo non scende mai sotto 0.
+- Il bonus di fazione (+1 ATK in ogni round contro la fazione che si batte, +1 DEF una volta per scontro contro quella che ti batte) può anche essere negativo, se il backoffice lo imposta così, e per le carte con due fazioni è la somma di tutte le coppie: vedi [fazioni](../fazioni/fazioni.md#come-si-applica). L'attacco effettivo non scende mai sotto 0.
 - L'ATK di una creatura può scendere sotto 0 per i malus degli effetti (es. Smiler); il minimo 0 vale per l'attacco effettivo, cioè dopo aver sommato il bonus di fazione: ATK 2 con un malus di −6 e +2 di fazione attacca con 0 (−4 + 2 = −2), non con 2 (`ENG-29`).
 
 ### 4. Esito del round

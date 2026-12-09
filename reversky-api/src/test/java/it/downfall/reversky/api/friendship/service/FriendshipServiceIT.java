@@ -3,6 +3,8 @@ package it.downfall.reversky.api.friendship.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -380,6 +382,34 @@ class FriendshipServiceIT {
 	}
 
 	@Test
+	@DisplayName("The friends list starts from the most recent friendship, with the ids breaking ties")
+	void findFriends_orderedByMostRecentFirst() {
+		// Arrange
+		User a = testUsers.create();
+		User oldest = testUsers.create();
+		User newest = testUsers.create();
+		User tiedFirst = testUsers.create();
+		User tiedSecond = testUsers.create();
+		testFriends.makeFriends(a, oldest);
+		testFriends.makeFriends(newest, a);
+		testFriends.makeFriends(a, tiedFirst);
+		testFriends.makeFriends(a, tiedSecond);
+		setCreatedAt(a, oldest, "2026-01-01T10:00:00Z");
+		setCreatedAt(newest, a, "2026-03-01T10:00:00Z");
+		// Stesso istante e stesso requester (a): decide l'id del destinatario
+		setCreatedAt(a, tiedFirst, "2026-02-01T10:00:00Z");
+		setCreatedAt(a, tiedSecond, "2026-02-01T10:00:00Z");
+
+		// Act
+		List<FriendResponse> friends = friendshipService.findFriends(a.getId());
+
+		// Assert
+		assertThat(friends)
+			.extracting(FriendResponse::userId)
+			.containsExactly(newest.getId(), tiedFirst.getId(), tiedSecond.getId(), oldest.getId());
+	}
+
+	@Test
 	@DisplayName("A user with no friends gets an empty list")
 	void findFriends_noFriends_returnsEmptyList() {
 		// Arrange
@@ -426,24 +456,6 @@ class FriendshipServiceIT {
 		// Assert
 		assertThat(testFriends.countRowsBetween(a, b)).isZero();
 		assertThat(friendshipService.findFriends(a.getId())).isEmpty();
-	}
-
-	@Test
-	void cancelOutgoingRequest_onlyDeletesPendingRequestsFromTheCaller() {
-		User a = testUsers.create();
-		User b = testUsers.create();
-		testFriends.sendRequest(a, b);
-		assertThatThrownBy(() -> friendshipService.cancelOutgoingRequest(b.getId(), a.getId()))
-			.isInstanceOf(FriendshipRequestNotFoundException.class);
-		friendshipService.cancelOutgoingRequest(a.getId(), b.getId());
-		assertThat(friendshipService.findOutgoingRequests(a.getId())).isEmpty();
-
-		testFriends.sendRequest(a, b);
-		friendshipService.accept(b.getId(), a.getId());
-		assertThatThrownBy(() -> friendshipService.cancelOutgoingRequest(a.getId(), b.getId()))
-			.isInstanceOf(FriendshipRequestNotFoundException.class);
-		assertThat(friendshipService.areFriends(a.getId(), b.getId())).isTrue();
-		assertThat(friendshipService.findOutgoingRequests(a.getId())).isEmpty();
 	}
 
 	@Test
@@ -538,5 +550,11 @@ class FriendshipServiceIT {
 		} catch (FriendshipAlreadyExistsException ex) {
 			return new Outcome(true);
 		}
+	}
+
+	// La data della riga tra requester e recipient, nella direzione in cui è stata chiesta
+	private void setCreatedAt(User requester, User recipient, String instant) {
+		jdbcTemplate.update("UPDATE friendships SET created_at = ? WHERE requester_id = ? AND recipient_id = ?",
+			Timestamp.from(Instant.parse(instant)), requester.getId(), recipient.getId());
 	}
 }

@@ -17,7 +17,7 @@ import it.downfall.reversky.engine.support.TestCards;
 import it.downfall.reversky.engine.support.TestFactions;
 
 /**
- * Legge il catalogo finale di 120 carte ({@code docs/bilanciamento/catalogo-finale.csv}) e lo trasforma nelle
+ * Legge il catalogo finale di 118 carte ({@code docs/bilanciamento/catalogo-finale.csv}) e lo trasforma nelle
  * {@link CardDefinition} che l'API manderebbe all'engine.
  * <p>
  * Id = numero di riga del CSV (la prima carta è 1), come in {@code TestDecks}; nome com'è nel CSV. Spell e Hidden non

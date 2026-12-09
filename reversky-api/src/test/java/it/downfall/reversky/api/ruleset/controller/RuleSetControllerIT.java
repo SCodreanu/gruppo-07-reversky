@@ -79,7 +79,7 @@ class RuleSetControllerIT {
 	void setUp() {
 		testRuleSets = new TestRuleSets(ruleSetService, ruleSetRepository, jdbcTemplate, testUsers);
 		testRuleSets.rememberActive();
-		testFactionBonuses = new TestFactionBonuses(factionBonusService, factionService);
+		testFactionBonuses = new TestFactionBonuses(factionBonusService, factionService, testUsers);
 		testFactionBonuses.rememberMatrix();
 	}
 
@@ -94,7 +94,7 @@ class RuleSetControllerIT {
 	void findActive_withoutToken_returnsActiveRuleSet() throws Exception {
 		// Arrange
 		RuleSetResponse created = testRuleSets.create();
-		ruleSetService.activate(created.id());
+		ruleSetService.activate(testUsers.adminId(), created.id());
 
 		// Act + Assert: i valori si leggono dalla risposta del create, non hardcoded
 		mockMvc.perform(get(BASE_PATH))
@@ -127,11 +127,11 @@ class RuleSetControllerIT {
 		// Arrange: due fazioni e una coppia di bonus (la matrice di prima torna in tearDown)
 		AdminFactionResponse a = testFactionBonuses.createFaction();
 		AdminFactionResponse b = testFactionBonuses.createFaction();
-		factionBonusService.replaceAll(List.of(
+		factionBonusService.replaceAll(testUsers.adminId(), List.of(
 			new FactionBonusRequest(a.id(), b.id(), 2, 1),
 			new FactionBonusRequest(b.id(), a.id(), -1, 0)));
 		RuleSetResponse created = testRuleSets.create();
-		ruleSetService.activate(created.id());
+		ruleSetService.activate(testUsers.adminId(), created.id());
 
 		// Act + Assert: le fazioni create dopo hanno id più grandi, quindi A → B viene prima
 		mockMvc.perform(get(BASE_PATH))
@@ -150,9 +150,9 @@ class RuleSetControllerIT {
 	@DisplayName("GET /rules with an empty bonus matrix returns an empty list, not a missing field")
 	void findActive_emptyBonusMatrix_returnsEmptyList() throws Exception {
 		// Arrange (la matrice di prima torna in tearDown)
-		factionBonusService.replaceAll(List.of());
+		factionBonusService.replaceAll(testUsers.adminId(), List.of());
 		RuleSetResponse created = testRuleSets.create();
-		ruleSetService.activate(created.id());
+		ruleSetService.activate(testUsers.adminId(), created.id());
 
 		// Act + Assert
 		mockMvc.perform(get(BASE_PATH))

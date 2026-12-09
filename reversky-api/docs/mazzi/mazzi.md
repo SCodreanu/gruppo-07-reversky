@@ -14,7 +14,7 @@ Tabelle: `decks` (nome univoco per utente), `deck_cards` (quantità per carta, s
 copie massime = min(rarities.deck_limit, catalog_cards.copy_limit)
 ```
 
-- `rarities.deck_limit` è il limite della rarità (proposta del regolamento: Common 3, Uncommon 2, Rare 2, Mythic 1, Legendary 1, Mutant 1).
+- `rarities.deck_limit` è il limite della rarità (deciso il 30 novembre con il bilanciamento, Q-02: Common 3, Uncommon 2, Rare 2, Mythic 1, Legendary 1, Mutant 1).
 - `catalog_cards.copy_limit` permette di abbassarlo per una carta specifica (es. Spell Burn: 1). Se è nullo vale solo `deck_limit`.
 - Una variante (`catalog_cards.variant_of_id`) conta insieme alla carta originale: le copie si sommano per `COALESCE(variant_of_id, id)` e vale il limite della carta originale.
 
@@ -22,7 +22,7 @@ copie massime = min(rarities.deck_limit, catalog_cards.copy_limit)
 
 Questi numeri stanno nel **rule set attivo** (tabella `rule_sets`) e si modificano dal backoffice: nessun valore è nel codice o in `application.properties`.
 
-La composizione viene dalla scheda di progettazione del catalogo (mazzo da 30 su un catalogo di 120 carte). I numeri sono esatti: ogni categoria deve avere **esattamente** quel numero di carte. Possono ancora cambiare dopo i test di bilanciamento (API-64), sempre e solo dal backoffice.
+La composizione viene dalla scheda di progettazione del catalogo (mazzo da 30 su un catalogo di 120 carte). I numeri sono esatti: ogni categoria deve avere **esattamente** quel numero di carte. Il bilanciamento (API-64) li ha confermati il 30 novembre; si cambiano sempre e solo dal backoffice.
 
 | Regola | Valore |
 |---|---|
@@ -35,7 +35,7 @@ La composizione viene dalla scheda di progettazione del catalogo (mazzo da 30 su
 | Hidden con sottotipo `SURVIVAL` (`max_hidden_survival`) | massimo 2 in totale |
 | Hidden con sottotipo `DAMAGE` (`max_hidden_damage`) | massimo 1 in totale |
 
-**[DA CONFERMARE]** I `deck_limit` qui sopra e i `max_per_deck` qui sotto: si decidono con il bilanciamento (API-64).
+I `deck_limit` qui sopra e i `max_per_deck` qui sotto sono decisi dal 30 novembre (Q-02, Q-03, API-64): li hanno usati tutte le simulazioni di bilanciamento.
 I massimi delle Hidden per sottotipo vengono dal mazzo da 40 e restano (Q-24, deciso il 10 novembre): con 2 Hidden nel mazzo l'unico vincolo reale è "al massimo una Hidden `DAMAGE`".
 
 ### Bilanciamento (richiesto dal brief)
@@ -45,9 +45,9 @@ Serve un vincolo che impedisca di riempire il mazzo solo con le carte più forti
 | Regola | Valore |
 |---|---|
 | Legendary totali | massimo 2 |
-| Mythic totali | massimo 2 **[DA CONFERMARE]** |
-| Mutant totali | massimo 1 **[DA CONFERMARE]** |
-| Rare totali | massimo 5 **[DA CONFERMARE]** |
+| Mythic totali | massimo 2 |
+| Mutant totali | massimo 1 |
+| Rare totali | massimo 5 |
 
 Il Terreno e l'Oggetto sono carte Rare e occupano ciascuno uno dei posti del massimo delle Rare.
 
@@ -154,6 +154,21 @@ Un test per **ogni** regola, sia nel caso valido sia al limite:
 - modifica o eliminazione di un mazzo in coda classificata → ticket rimosso;
 - eliminazione di un mazzo → le sue righe di `deck_cards` vengono eliminate;
 - modifica di un mazzo che conserva alcune carte → salvataggio riuscito (si aggiornano le righe esistenti: svuotando e reinserendo, Hibernate esegue gli insert prima dei delete e viola la chiave primaria).
+
+## Mazzo iniziale
+
+Deciso il 30 novembre (Q-14): un mazzo valido costa troppe bustine per un giocatore nuovo (vedi [crediti](../crediti/crediti.md#bilanciamento-delleconomia-30-novembre)), quindi ogni utente sceglie **una volta** una fazione e riceve gratis il suo mazzo iniziale.
+
+| Metodo | URL | Risposta |
+|---|---|---|
+| `GET` | `/starter-decks` | i quattro mazzi iniziali con le carte (`DeckCardResponse`) e `claimedFactionId`: `null` finché l'utente può scegliere, altrimenti la fazione scelta |
+| `POST` | `/starter-decks/{factionId}/claim` | `201` con la fazione e il mazzo creato |
+
+- Le 30 carte entrano nella **collezione** come tutte le altre (si possono scambiare) e si crea un mazzo `Starter: <fazione>`, valido e pronto per le sfide. Tutto in una transazione: l'inventario si blocca per primo, così due richieste insieme si mettono in fila; la chiave primaria di `starter_deck_claims` (`user_id`) è l'ultima garanzia.
+- Errori: fazione senza mazzo iniziale `404 STARTER_DECK_NOT_FOUND`; secondo mazzo iniziale `409 STARTER_DECK_ALREADY_CLAIMED`; un mazzo con lo stesso nome già presente `409 DECK_NAME_ALREADY_USED` (non cambia niente). Il mazzo si crea con i controlli di `POST /decks`: se un rule set nuovo lo rendesse non valido, la scelta torna indietro con `422 DECK_INVALID`.
+- **Contenuto** (`starter_deck_cards`, migrazione `V16`): 20 creature Common e Uncommon della fazione, il suo Terreno e il suo Oggetto, più le stesse 6 Spell (Dissolution, Reverse Bite, Rain Armor, Bottomless Feast, Reverse Fusion, Echo of the Forgotten; dal 2 dicembre Bottomless Feast è una Spell `DAMAGE`, quindi 3 `DAMAGE`, 1 `SHIELD` e 2 `BURN`) e 2 Hidden (Survival Instinct, Echo Strike), tra le più deboli del loro tipo: un mazzo giocabile, più debole di uno costruito, così le bustine contano ancora. *The Index Maw* e *The Masked Bloom* non ci sono: dal 2 dicembre sono disattivate e tornano come versioni evento ([database](../database/database.md#dati-iniziali-v15)).
+- **Provati con l'engine** il 30 novembre, uno contro l'altro (300 partite per posto, bonus di D-04, 30 punti vita): Wound 50,6%, Invitation 54,1%, Archive 47,4%, Dream 47,9%. Archive e Dream hanno un elenco ritoccato (più DEF e due SCP-049 ad Archive, due The Torii Shadow a Dream) perché con la stessa composizione delle altre restavano al 42–46%. Invitation contro Archive resta al 67,8%, poco sopra la banda 55–65% dei mazzi costruiti.
+- Il contenuto si cambia con una migrazione nuova; nessun endpoint del backoffice per ora.
 
 ## Comportamento già implementato
 

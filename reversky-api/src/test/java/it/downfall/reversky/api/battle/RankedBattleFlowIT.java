@@ -161,6 +161,7 @@ class RankedBattleFlowIT {
 		int challengerCredits = credits(challenger);
 		int opponentCredits = credits(opponent);
 		int winReward = ruleSetService.getActiveRuleSet().getWinReward();
+		int matchReward = ruleSetService.getActiveRuleSet().getMatchReward();
 
 		// Act
 		assertThat(matchmakingService.matchAll()).isEqualTo(1);
@@ -186,11 +187,11 @@ class RankedBattleFlowIT {
 		assertRanking(challenger, 1020, 1020, 1, 1, 0, 0);
 		assertRanking(opponent, 980, 1000, 1, 0, 1, 0);
 
-		// Solo chi vince riceve i crediti di vittoria del rule set, con la sua riga BATTLE_WIN
-		assertThat(credits(challenger)).isEqualTo(challengerCredits + winReward);
-		assertThat(credits(opponent)).isEqualTo(opponentCredits);
-		assertThat(rewards(challenger)).containsExactly("BATTLE_WIN:" + winReward);
-		assertThat(rewards(opponent)).isEmpty();
+		// API-64: entrambi ricevono la ricompensa della partita (BATTLE_PLAYED), chi vince anche quella di vittoria
+		assertThat(credits(challenger)).isEqualTo(challengerCredits + matchReward + winReward);
+		assertThat(credits(opponent)).isEqualTo(opponentCredits + matchReward);
+		assertThat(rewards(challenger)).containsExactly("BATTLE_PLAYED:" + matchReward, "BATTLE_WIN:" + winReward);
+		assertThat(rewards(opponent)).containsExactly("BATTLE_PLAYED:" + matchReward);
 
 		// Nessuno dei due è più in coda
 		mockMvc.perform(as(challenger, get("/api/v1/matchmaking/queue"))).andExpect(status().isNotFound());
@@ -210,7 +211,7 @@ class RankedBattleFlowIT {
 		doAnswer(call -> draw(call.getArgument(0))).when(engineClient).simulate(any());
 		int challengerCredits = credits(challenger);
 		int opponentCredits = credits(opponent);
-		int drawReward = ruleSetService.getActiveRuleSet().getDrawReward();
+		int matchReward = ruleSetService.getActiveRuleSet().getMatchReward();
 
 		// Act
 		assertThat(matchmakingService.matchAll()).isEqualTo(1);
@@ -223,11 +224,11 @@ class RankedBattleFlowIT {
 		assertRanking(opponent, 1006, 1006, 4, 1, 1, 2);
 		assertThat(ratingColumns(battleId)).containsExactly(1100, -3, 1000, 6);
 
-		// Il pareggio dà i crediti di pareggio a entrambi
-		assertThat(credits(challenger)).isEqualTo(challengerCredits + drawReward);
-		assertThat(credits(opponent)).isEqualTo(opponentCredits + drawReward);
-		assertThat(rewards(challenger)).containsExactly("BATTLE_DRAW:" + drawReward);
-		assertThat(rewards(opponent)).containsExactly("BATTLE_DRAW:" + drawReward);
+		// Il pareggio dà a entrambi la ricompensa della partita; il rule set 1.0 ha draw_reward 0, che non scrive righe
+		assertThat(credits(challenger)).isEqualTo(challengerCredits + matchReward);
+		assertThat(credits(opponent)).isEqualTo(opponentCredits + matchReward);
+		assertThat(rewards(challenger)).containsExactly("BATTLE_PLAYED:" + matchReward);
+		assertThat(rewards(opponent)).containsExactly("BATTLE_PLAYED:" + matchReward);
 	}
 
 	@Test
@@ -249,6 +250,7 @@ class RankedBattleFlowIT {
 		assertThat(rewards(challenger)).isEmpty();
 		assertThat(rewards(opponent)).isEmpty();
 		int winReward = ruleSetService.getActiveRuleSet().getWinReward();
+		int matchReward = ruleSetService.getActiveRuleSet().getMatchReward();
 
 		// Nel frattempo il rating dello sfidante cambia: conta quello del salvataggio, non quello del ticket
 		jdbcTemplate.update("UPDATE player_ratings SET rating = 1050, peak_rating = 1050 WHERE user_id = ?",
@@ -271,8 +273,8 @@ class RankedBattleFlowIT {
 		assertRanking(challenger, 1067, 1067, 1, 1, 0, 0);
 		assertRanking(opponent, 983, 1000, 1, 0, 1, 0);
 		assertThat(ratingColumns(battleId)).containsExactly(1050, 17, 1000, -17);
-		assertThat(rewards(challenger)).containsExactly("BATTLE_WIN:" + winReward);
-		assertThat(rewards(opponent)).isEmpty();
+		assertThat(rewards(challenger)).containsExactly("BATTLE_PLAYED:" + matchReward, "BATTLE_WIN:" + winReward);
+		assertThat(rewards(opponent)).containsExactly("BATTLE_PLAYED:" + matchReward);
 	}
 
 	@Test
@@ -328,10 +330,11 @@ class RankedBattleFlowIT {
 
 		// Una sola ricompensa, a chi ha vinto il risultato salvato
 		int winReward = ruleSetService.getActiveRuleSet().getWinReward();
+		int matchReward = ruleSetService.getActiveRuleSet().getMatchReward();
 		User winner = challengerDelta > 0 ? challenger : opponent;
 		User loser = challengerDelta > 0 ? opponent : challenger;
-		assertThat(rewards(winner)).containsExactly("BATTLE_WIN:" + winReward);
-		assertThat(rewards(loser)).isEmpty();
+		assertThat(rewards(winner)).containsExactlyInAnyOrder("BATTLE_PLAYED:" + matchReward, "BATTLE_WIN:" + winReward);
+		assertThat(rewards(loser)).containsExactly("BATTLE_PLAYED:" + matchReward);
 		// API-68: anche la notifica della partita completata parte una volta sola per giocatore
 		TestNotifications testNotifications = new TestNotifications(jdbcTemplate);
 		assertThat(testNotifications.types(winner)).containsOnlyOnce("BATTLE_COMPLETED");
@@ -351,12 +354,13 @@ class RankedBattleFlowIT {
 			matchmakingService.matchAll();
 			String battleId = lastRankedBattle(challenger);
 			int battleWinReward = ruleSetService.getActiveRuleSet().getWinReward();
+			int battleMatchReward = ruleSetService.getActiveRuleSet().getMatchReward();
 			RuleSetRequest base = TestRuleSets.request(TestRuleSets.uniqueVersion());
 			RuleSetRequest richer = new RuleSetRequest(base.version(), base.startingLifePoints(), base.maxRounds(),
 				base.deckSize(), base.deckCreatures(), base.deckSpells(), base.deckHidden(), base.deckItems(),
 				base.deckTerrains(), base.maxHiddenSurvival(), base.maxHiddenDamage(), base.signupBonus(),
-				battleWinReward + 70, base.drawReward() + 40);
-			ruleSetService.activate(ruleSetService.create(richer, null).id());
+				battleWinReward + 70, base.drawReward() + 40, battleMatchReward + 30);
+			ruleSetService.activate(testUsers.adminId(), ruleSetService.create(testUsers.adminId(), richer).id());
 			reset(engineClient);
 			when(engineClient.simulate(any())).thenAnswer(call -> challengerWins(call.getArgument(0)));
 			int challengerCredits = credits(challenger);
@@ -367,8 +371,8 @@ class RankedBattleFlowIT {
 				.andExpect(jsonPath("$.completed").value(true));
 
 			// Assert
-			assertThat(credits(challenger)).isEqualTo(challengerCredits + battleWinReward);
-			assertThat(rewards(challenger)).containsExactly("BATTLE_WIN:" + battleWinReward);
+			assertThat(credits(challenger)).isEqualTo(challengerCredits + battleMatchReward + battleWinReward);
+			assertThat(rewards(challenger)).containsExactly("BATTLE_PLAYED:" + battleMatchReward, "BATTLE_WIN:" + battleWinReward);
 		} finally {
 			testRuleSets.restoreActive();
 		}
@@ -393,6 +397,7 @@ class RankedBattleFlowIT {
 			.andReturn().getResponse().getContentAsString(), "$.id");
 		int challengerCredits = credits(challenger);
 		int opponentCredits = credits(opponent);
+		int matchReward = ruleSetService.getActiveRuleSet().getMatchReward();
 		int drawReward = ruleSetService.getActiveRuleSet().getDrawReward();
 
 		// Il pareggio esce dall'engine nello stesso momento in cui parte l'accettazione dello scambio
@@ -424,8 +429,8 @@ class RankedBattleFlowIT {
 		// Assert
 		assertThat(retried.getStatus()).isEqualTo(200);
 		assertThat(accepted.getStatus()).isEqualTo(200);
-		assertThat(credits(challenger)).isEqualTo(challengerCredits + drawReward);
-		assertThat(credits(opponent)).isEqualTo(opponentCredits + drawReward);
+		assertThat(credits(challenger)).isEqualTo(challengerCredits + matchReward + drawReward);
+		assertThat(credits(opponent)).isEqualTo(opponentCredits + matchReward + drawReward);
 		assertThat(testCollections.quantity(challenger, extra)).isZero();
 		assertThat(testCollections.quantity(opponent, extra)).isEqualTo(1);
 	}
@@ -488,7 +493,7 @@ class RankedBattleFlowIT {
 	// Le righe di credit_transactions delle partite, come "motivo:importo"
 	private List<String> rewards(User user) {
 		return jdbcTemplate.queryForList("SELECT reason::text || ':' || amount FROM credit_transactions "
-			+ "WHERE user_id = ? AND reason::text IN ('BATTLE_WIN', 'BATTLE_DRAW') ORDER BY id", String.class,
+			+ "WHERE user_id = ? AND reason::text IN ('BATTLE_PLAYED', 'BATTLE_WIN', 'BATTLE_DRAW') ORDER BY id", String.class,
 			user.getId());
 	}
 

@@ -48,7 +48,7 @@ Tutti i 92 effetti del catalogo sono registrati (fino a `ENG-40`, con i numeri d
 
 ## Sfida attraverso l'API (`API-54`)
 
-Dopo il motore da solo, la stessa cosa come la vive un utente: `alice` sfida l'amica `bob` dei dati di prova, l'API prepara la partita e la fa simulare all'engine vero, tutti e due nei container di Docker Compose. Durata: circa 5 minuti. I passi, i risultati attesi e l'esito della prova del 22 novembre sono in [sfide](../../../reversky-api/docs/sfide/sfide.md#prova-sullo-stack-completo); script e profilo di sviluppo nel `compose.yaml` sono in `backend_api` da `API-54`.
+Dopo il motore da solo, la stessa cosa come la vive un utente: `alice` sfida l'amica `bob` dei dati di prova, l'API prepara la partita e la fa simulare all'engine vero, tutti e due nei container di Docker Compose. Durata: circa 5 minuti. I passi, i risultati attesi e l'esito della prova del 22 novembre sono in [sfide](../../../reversky-api/docs/sfide/sfide.md#prova-sullo-stack-completo); script e profilo di sviluppo nel `compose.yaml` sono in `backend` da `API-54`.
 
 ### Prima del SAL
 

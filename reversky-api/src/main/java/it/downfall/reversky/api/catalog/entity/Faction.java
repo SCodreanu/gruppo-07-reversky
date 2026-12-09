@@ -3,6 +3,8 @@ package it.downfall.reversky.api.catalog.entity;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 import jakarta.persistence.Column;
@@ -76,5 +78,25 @@ public class Faction {
 	public void replaceTags(Collection<Tag> newTags) {
 		tags.clear();
 		tags.addAll(newTags);
+	}
+
+	/**
+	 * Fotografia dei campi della fazione per {@code audit_logs} (API-52).
+	 */
+	public Map<String, Object> toAuditValues() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("name", name);
+		values.put("emblemPath", emblemPath);
+		values.put("description", description);
+		return values;
+	}
+
+	/**
+	 * Fotografia dei soli tag, per {@code FACTION_TAGS_UPDATED}: {@code {tags: [nomi in ordine alfabetico]}} (API-52).
+	 */
+	public Map<String, Object> toTagsAuditValues() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("tags", tags.stream().map(Tag::getName).sorted().toList());
+		return values;
 	}
 }

@@ -63,6 +63,7 @@ class OpenApiDocumentationTest {
 
 	@ParameterizedTest(name = "{0}")
 	@CsvSource({
+			"approved, examples/14-bonus-fazione-approvato.json, CHALLENGER_WIN, 2",
 			"basic, examples/01-base-esempio-regolamento.json, CHALLENGER_WIN, 1",
 			"full, examples/08-partita-completa-seed-42.json, CHALLENGER_WIN, 14",
 			"special, examples/13-carte-speciali.json, CHALLENGER_WIN, 3" })
