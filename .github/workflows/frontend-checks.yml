@@ -2,7 +2,9 @@ name: Frontend-Checks
 
 on:
   pull_request:
-    branches: [frontend]
+    branches: [main, frontend]
+  push:
+    branches: [main, frontend]
 
 permissions:
   contents: read
