@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-seo";
 import Link from "next/link";
 import { PublicHeader } from "@/components/brand";
 import { SiteFooter } from "@/components/site-footer";
 import { WorldAtlas } from "./world-atlas";
 import styles from "./world.module.css";
 
-export const metadata: Metadata = {
-  title: "The world",
-  description: "Discover the Reverse Rain, the Rifts, and the four competing Theories behind Reversky.",
-};
+export const metadata = publicMetadata("/lore",
+  "The world",
+  "Discover the Reverse Rain, the Rifts, and the four competing Theories behind Reversky.",
+);
 
 export default function LorePage() {
   return (

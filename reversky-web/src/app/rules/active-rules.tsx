@@ -1,7 +1,4 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { gameFetch } from "@/lib/api/browser";
+import { apiRequest } from "@/lib/api/client";
 import type { DeckRules, FactionSummary } from "@/lib/api/contracts";
 import styles from "./rules.module.css";
 
@@ -31,26 +28,19 @@ function signed(value: number) {
   return value > 0 ? `+${value}` : String(value);
 }
 
-export function ActiveRuleSections() {
-  const [rules, setRules] = useState<ActiveRules | null>();
-  const [factions, setFactions] = useState<FactionSummary[]>([]);
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    void gameFetch<ActiveRules>("rules", { signal }).then(result => {
-      if (!signal.aborted) setRules(result.ok ? result.data : null);
-    });
-    void gameFetch<FactionSummary[]>("factions", { signal }).then(result => {
-      if (!signal.aborted && result.ok && Array.isArray(result.data)) setFactions(result.data);
-    });
-    return () => controller.abort();
-  }, []);
+export async function ActiveRuleSections() {
+  const options = { signal: AbortSignal.timeout(2500) };
+  const [ruleResult, factionResult] = await Promise.all([
+    apiRequest<ActiveRules>("/rules", options),
+    apiRequest<FactionSummary[]>("/factions", options),
+  ]);
+  const rules = ruleResult.ok ? ruleResult.body as ActiveRules | null : null;
+  const factions = factionResult.ok && Array.isArray(factionResult.body) ? factionResult.body : [];
 
   function factionName(id: number) {
     return factions.find(faction => faction.id === id)?.name ?? `Faction ${id}`;
   }
 
-  const status = rules === null ? "Active rule values are temporarily unavailable." : "Loading active rules…";
   return (
     <>
       <section className={`${styles.section} ${styles.match}`} aria-labelledby="match-at-a-glance">
@@ -70,7 +60,9 @@ export function ActiveRuleSections() {
               <dd>If both players run out of creatures or the match reaches its round limit, the player with more life points wins. Equal life points mean a draw.</dd>
             </div>
           </dl>
-          <p className={styles.liveRule} role="status">{rules ? `Each player starts with ${rules.startingLifePoints} life points. A match lasts up to ${rules.maxRounds} rounds.` : status}</p>
+          <p className={styles.liveRule}>{rules
+            ? `Each player starts with ${rules.startingLifePoints} life points. A match lasts up to ${rules.maxRounds} rounds.`
+            : "Active rule values are temporarily unavailable."}</p>
         </div>
       </section>
 
