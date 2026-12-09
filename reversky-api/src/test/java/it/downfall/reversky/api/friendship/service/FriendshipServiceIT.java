@@ -473,6 +473,78 @@ class FriendshipServiceIT {
 		assertThat(testFriends.countRowsBetween(a, b)).isZero();
 	}
 
+	// --- ritiro di una richiesta inviata ---
+
+	@Test
+	@DisplayName("The requester cancels a pending request: the row is deleted")
+	void cancelOutgoingRequest_pending_deletesRow() {
+		// Arrange
+		User a = testUsers.create();
+		User b = testUsers.create();
+		testFriends.sendRequest(a, b);
+
+		// Act
+		friendshipService.cancelOutgoingRequest(a.getId(), b.getId());
+
+		// Assert
+		assertThat(testFriends.countRowsBetween(a, b)).isZero();
+		assertThat(friendshipService.findOutgoingRequests(a.getId())).isEmpty();
+	}
+
+	@Test
+	@DisplayName("Only the requester can cancel: the recipient gets 404 and the request stays")
+	void cancelOutgoingRequest_byRecipient_throwsRequestNotFound() {
+		// Arrange
+		User a = testUsers.create();
+		User b = testUsers.create();
+		testFriends.sendRequest(a, b);
+
+		// Act + Assert
+		assertThatThrownBy(() -> friendshipService.cancelOutgoingRequest(b.getId(), a.getId()))
+			.isInstanceOf(FriendshipRequestNotFoundException.class);
+		assertThat(testFriends.countRowsBetween(a, b)).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("Cancelling an accepted request does not remove the friendship")
+	void cancelOutgoingRequest_accepted_keepsFriendship() {
+		// Arrange
+		User a = testUsers.create();
+		User b = testUsers.create();
+		testFriends.makeFriends(a, b);
+
+		// Act + Assert
+		assertThatThrownBy(() -> friendshipService.cancelOutgoingRequest(a.getId(), b.getId()))
+			.isInstanceOf(FriendshipRequestNotFoundException.class);
+		assertThat(friendshipService.areFriends(a.getId(), b.getId())).isTrue();
+	}
+
+	@Test
+	@DisplayName("Cancel and accept at the same time: one wins, the other gets 404, never an error")
+	void cancelOutgoingRequest_concurrentWithAccept_oneWins() throws Exception {
+		// Arrange
+		User a = testUsers.create();
+		User b = testUsers.create();
+		testFriends.sendRequest(a, b);
+
+		// Act
+		List<Outcome> outcomes = runConcurrently(
+			() -> {
+				friendshipService.cancelOutgoingRequest(a.getId(), b.getId());
+				return null;
+			},
+			() -> friendshipService.accept(b.getId(), a.getId()));
+
+		// Assert: se vince il ritiro la riga non c'è più, se vince l'accettazione sono amici
+		assertThat(outcomes).filteredOn(Outcome::notFound).hasSize(1);
+		boolean cancelled = !outcomes.get(0).notFound();
+		if (cancelled) {
+			assertThat(testFriends.countRowsBetween(a, b)).isZero();
+		} else {
+			assertThat(friendshipService.areFriends(a.getId(), b.getId())).isTrue();
+		}
+	}
+
 	@Test
 	@DisplayName("Rule 7: removing a friend deletes the PENDING battle invites between the two, in both directions")
 	void remove_friend_deletesPendingBattleInvitesBetweenThem() {
@@ -521,8 +593,11 @@ class FriendshipServiceIT {
 
 	// --- supporto ---
 
-	/** Esito di una chiamata concorrente: {@code conflict} se ha ricevuto FriendshipAlreadyExistsException. */
-	private record Outcome(boolean conflict) {
+	/**
+	 * Esito di una chiamata concorrente: {@code conflict} se ha ricevuto FriendshipAlreadyExistsException,
+	 * {@code notFound} se ha ricevuto FriendshipRequestNotFoundException.
+	 */
+	private record Outcome(boolean conflict, boolean notFound) {
 	}
 
 	/**
@@ -546,9 +621,11 @@ class FriendshipServiceIT {
 		start.await();
 		try {
 			call.call();
-			return new Outcome(false);
+			return new Outcome(false, false);
 		} catch (FriendshipAlreadyExistsException ex) {
-			return new Outcome(true);
+			return new Outcome(true, false);
+		} catch (FriendshipRequestNotFoundException ex) {
+			return new Outcome(false, true);
 		}
 	}
 

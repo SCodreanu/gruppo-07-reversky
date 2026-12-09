@@ -60,7 +60,7 @@ class FriendshipServiceTest {
 		when(userService.getByUsername("anna")).thenReturn(anna);
 		when(userService.getById(1)).thenReturn(me);
 		when(userService.getById(2)).thenReturn(anna);
-		when(friendshipRepository.findBetween(1, 2)).thenReturn(Optional.empty());
+		when(friendshipRepository.findBetweenForUpdate(1, 2)).thenReturn(Optional.empty());
 		ArgumentCaptor<Friendship> saved = ArgumentCaptor.forClass(Friendship.class);
 
 		// Act
