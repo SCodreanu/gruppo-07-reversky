@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { gameFetch } from "@/lib/api/browser";
 import type { DeckRules, FactionSummary } from "@/lib/api/contracts";
-import styles from "@/components/public-info-page.module.css";
+import { RulesSeal } from "./rules-seal";
+import styles from "./rules.module.css";
 
 type ActiveRules = Omit<DeckRules, "rarities"> & {
   startingLifePoints: number;
@@ -53,37 +54,52 @@ export function ActiveRuleSections() {
   const status = rules === null ? "Active rule values are temporarily unavailable." : "Loading active rules…";
   return (
     <>
-      <section className={styles.section}>
-        <h2>A match at a glance</h2>
-        <p>
-          Two players bring decks they built in advance. There is no hand to play from: after a challenge is accepted,
-          the match is simulated automatically. Creatures enter the clash and card effects shape what happens next.
-          A player loses if their life points reach zero or if they alone run out of creatures to field.
-          If both players run out of creatures or the match reaches the round limit, the player with more life points wins.
-          If their life points are equal in either case, the match ends in a draw.
-        </p>
-        <p role="status">{rules ? `Each player starts with ${rules.startingLifePoints} life points. A match lasts up to ${rules.maxRounds} rounds.` : status}</p>
+      <section className={`${styles.section} ${styles.match}`} aria-labelledby="match-at-a-glance">
+        <div className={styles.copy}>
+          <h2 className="display-type" id="match-at-a-glance" tabIndex={-1}>A match at a glance</h2>
+          <p>
+            Both players build their decks before the match. Once a challenge is accepted, creatures clash
+            automatically and card effects resolve as they trigger.
+          </p>
+          <dl className={styles.outcomes}>
+            <div>
+              <dt>When the match ends</dt>
+              <dd>A player loses when they reach zero life points or run out of creatures first. If both players reach zero life points, the match is a draw.</dd>
+            </div>
+            <div>
+              <dt>When life totals decide</dt>
+              <dd>If both players run out of creatures or the match reaches its round limit, the player with more life points wins. Equal life points mean a draw.</dd>
+            </div>
+          </dl>
+          <p className={styles.liveRule} role="status">{rules ? `Each player starts with ${rules.startingLifePoints} life points. A match lasts up to ${rules.maxRounds} rounds.` : status}</p>
+        </div>
+        <RulesSeal />
       </section>
 
-      <section className={styles.section}>
-        <h2>{rules ? `Build a ${rules.deckSize}-card deck` : "Build a deck"}</h2>
-        <p>Each card type has its own required count.</p>
-        <div className={styles.deckGrid}>
-          {rules && deckCounts.map(([field, label]) => (
-            <div className={styles.deckItem} key={label}>
-              <strong>{rules[field]}</strong>
-              <span>{label}</span>
-            </div>
-          ))}
+      <section className={`${styles.section} ${styles.deck}`}>
+        <div className={styles.deckArt} aria-hidden="true">
+          <span /><span /><span />
+        </div>
+        <div className={styles.copy}>
+          <h2 className="display-type">{rules ? `Build a ${rules.deckSize}-card deck` : "Build a deck"}</h2>
+          <p>Each card type has its own required count.</p>
+          {rules && <div className={styles.deckGrid}>
+            {deckCounts.map(([field, label]) => (
+              <div className={styles.deckItem} key={label}>
+                <strong>{rules[field]}</strong>
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>}
         </div>
       </section>
 
       <section className={styles.section}>
-        <h2>Know your cards</h2>
+        <h2 className="display-type">Know your cards</h2>
         <div className={styles.typeGrid}>
           {cardTypes.map(([name, description]) => (
             <article className={styles.typeItem} key={name}>
-              <h3>{name}</h3>
+              <h3 className="display-type">{name}</h3>
               <p>{description}</p>
             </article>
           ))}
@@ -91,7 +107,7 @@ export function ActiveRuleSections() {
       </section>
 
       <section className={styles.section}>
-        <h2>Faction matchups</h2>
+        <h2 className="display-type">Faction matchups</h2>
         <p>Find your creature’s faction first, then its opponent’s. The modifiers apply to your creature.</p>
         {rules?.factionBonuses.length === 0 && <p>No faction bonuses are active.</p>}
         <div className={styles.theoryList}>

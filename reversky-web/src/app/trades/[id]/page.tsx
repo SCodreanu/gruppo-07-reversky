@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Trade details" };
 export default async function TradePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <PortalPageFrame eyebrow="Your portal / Trades" title="Trade details">
+    <PortalPageFrame title="Trade details">
       <TradeDetail key={id} id={id} />
     </PortalPageFrame>
   );

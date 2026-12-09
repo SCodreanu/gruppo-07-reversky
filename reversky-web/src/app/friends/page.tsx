@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Friends" };
 
 export default function FriendsPage() {
   return (
-    <PortalPageFrame eyebrow="Your portal / Friends" title="Friends" description="Send a request using a player’s exact username.">
+    <PortalPageFrame wide title="Friends">
       <FriendsExperience />
     </PortalPageFrame>
   );

@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Reversky — The veil is lifting",
+    default: "Reversky | The veil is lifting",
     template: "%s | Reversky",
   },
   description:

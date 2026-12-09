@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ProfileAvatar } from "@/components/home/profile-avatar";
+import { PortalIcon, type PortalIconName } from "@/components/portal-icon";
 import { gameFetch, needsLogin, problemMessage, type GameResult } from "@/lib/api/browser";
 import type { FriendRequestResponse, FriendSummary } from "@/lib/api/contracts";
 import { playerAvatar } from "@/lib/profile-avatar";
-import styles from "@/components/battles/play.module.css";
-import friendStyles from "./friends-experience.module.css";
+import styles from "./friends-experience.module.css";
 
 async function loadLists(signal: AbortSignal) {
   const [friends, incoming, outgoing] = await Promise.all([
@@ -29,25 +29,33 @@ function PlayerRow({ id, username, children }: { id: number; username: string; c
   );
 }
 
-function PlayerList<T>({ title, result, empty, render, retry }: {
+function FriendSection({ id, title, icon, children }: {
+  id: string;
   title: string;
-  result: GameResult<T[]>;
+  icon: PortalIconName;
+  children: ReactNode;
+}) {
+  return (
+    <section className={styles.section} aria-labelledby={id}>
+      <h2 id={id} className="display-type"><PortalIcon name={icon} /> {title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function PlayerList<T>({ result, empty, render, retry }: {
+  result?: GameResult<T[]>;
   empty: string;
   render: (item: T) => ReactNode;
   retry: () => void;
 }) {
+  if (!result) return <p className={styles.note}>Loading…</p>;
+  if (result.ok) return result.data.length ? <div className={styles.rows}>{result.data.map(render)}</div> : <p className={styles.note}>{empty}</p>;
   return (
-    <section className={styles.column} aria-label={title}>
-      <h2 className={styles.sectionTitle}>{title}</h2>
-      {result.ok ? (
-        result.data.length ? result.data.map(render) : <p className={styles.note}>{empty}</p>
-      ) : (
-        <>
-          <p role="alert" className={styles.feedbackError}>{problemMessage(result.problem)}</p>
-          <button type="button" className="button button--quiet" onClick={retry}>Try again</button>
-        </>
-      )}
-    </section>
+    <div>
+      <p role="alert" className={styles.feedbackError}>{problemMessage(result.problem)}</p>
+      <button type="button" className="button button--quiet" onClick={retry}>Try again</button>
+    </div>
   );
 }
 
@@ -130,38 +138,48 @@ export function FriendsExperience() {
   }
 
   return (
-    <div className={styles.column}>
-      <form className={styles.inlineForm} onSubmit={(event) => { event.preventDefault(); send(); }}>
-        <label className="field-label" htmlFor="friend-username">Player username</label>
-        <input id="friend-username" className="text-input" value={username} disabled={busy}
-          autoCapitalize="none" spellCheck={false} onChange={(event) => setUsername(event.target.value)} />
-        <button className="button" disabled={busy || !lists}>Send request</button>
-      </form>
-      {feedback && <p role="status" className={`${styles.feedback} ${feedback.ok ? styles.feedbackOk : styles.feedbackError}`}>{feedback.message}</p>}
-      {!lists ? <p role="status" className={styles.note}>Loading friends and requests…</p> : (
-        <>
-          <PlayerList title="Incoming requests" result={lists.incoming} empty="No incoming requests." retry={refresh}
+    <>
+      <div role="status" className={feedback?.ok ? styles.feedbackOk : styles.feedbackError}>
+        {feedback?.message}
+      </div>
+      <div className={styles.layout} aria-busy={!lists}>
+        <FriendSection id="my-friends" title="My friends" icon="friends">
+          <PlayerList result={lists?.friends} empty="You have no friends yet." retry={refresh}
+            render={(friend) => (
+              <PlayerRow key={friend.userId} id={friend.userId} username={friend.username}>
+                <button className="button button--quiet" disabled={busy} onClick={() => confirmRemoval(friend)}>Remove friend</button>
+              </PlayerRow>
+            )} />
+        </FriendSection>
+        <FriendSection id="send-friend-request" title="Send a request" icon="send">
+          <form className={styles.inlineForm} onSubmit={(event) => { event.preventDefault(); send(); }}>
+            <label className="field-label" htmlFor="friend-username">Player username</label>
+            <input id="friend-username" className="text-input" value={username} disabled={busy} required
+              aria-describedby="friend-username-help" autoCapitalize="none" spellCheck={false}
+              onChange={(event) => setUsername(event.target.value)} />
+            <p className={styles.note} id="friend-username-help">Enter the player’s exact username.</p>
+            <button className="button" disabled={busy || !lists || !username.trim()}>Send request</button>
+          </form>
+        </FriendSection>
+        <FriendSection id="incoming-friend-requests" title="Incoming requests" icon="incoming">
+          <PlayerList result={lists?.incoming} empty="No incoming requests." retry={refresh}
             render={(request) => (
               <PlayerRow key={request.requesterId} id={request.requesterId} username={request.requesterUsername}>
                 <button className="button" disabled={busy} onClick={() => respond(request, "accept")}>Accept</button>
                 <button className="button button--quiet" disabled={busy} onClick={() => respond(request, "reject")}>Reject</button>
               </PlayerRow>
             )} />
-          <PlayerList title="Outgoing requests" result={lists.outgoing} empty="No outgoing requests." retry={refresh}
+        </FriendSection>
+        <FriendSection id="outgoing-friend-requests" title="Outgoing requests" icon="outgoing">
+          <PlayerList result={lists?.outgoing} empty="No outgoing requests." retry={refresh}
             render={(request) => (
               <PlayerRow key={request.recipientId} id={request.recipientId} username={request.recipientUsername}>
                 <button className="button button--quiet" disabled={busy} onClick={() => cancelRequest(request)}>Cancel request</button>
               </PlayerRow>
             )} />
-          <PlayerList title="Your friends" result={lists.friends} empty="You have no friends yet." retry={refresh}
-            render={(friend) => (
-              <PlayerRow key={friend.userId} id={friend.userId} username={friend.username}>
-                <button className="button button--quiet" disabled={busy} onClick={() => confirmRemoval(friend)}>Remove friend</button>
-              </PlayerRow>
-            )} />
-        </>
-      )}
-      <dialog ref={removeDialog} className={friendStyles.dialog} aria-labelledby="remove-friend-title" onClose={() => setRemoval(null)}>
+        </FriendSection>
+      </div>
+      <dialog ref={removeDialog} className={styles.dialog} aria-labelledby="remove-friend-title" onClose={() => setRemoval(null)}>
         <h2 id="remove-friend-title" className="display-type">Remove {removal?.username}?</h2>
         <p>Pending battle invites between you will also be cancelled.</p>
         <div className={styles.rowActions}>
@@ -172,6 +190,6 @@ export function FriendsExperience() {
       <div className={styles.links}>
         <Link className="button button--quiet" href="/battles">Go to the arena</Link>
       </div>
-    </div>
+    </>
   );
 }

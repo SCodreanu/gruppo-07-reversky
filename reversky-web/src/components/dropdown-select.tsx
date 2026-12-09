@@ -13,6 +13,7 @@ export function DropdownSelect({
   name,
   required = false,
   disabled = false,
+  wrapLabels = false,
 }: {
   options: DropdownOption[];
   value?: string;
@@ -21,6 +22,7 @@ export function DropdownSelect({
   name?: string;
   required?: boolean;
   disabled?: boolean;
+  wrapLabels?: boolean;
 }) {
   const generatedId = useId();
   const triggerId = `dropdown-trigger-${generatedId}`;
@@ -179,7 +181,7 @@ export function DropdownSelect({
   }, [controlled, disabled, initialValue, required, selectedValue]);
 
   return (
-    <div className={`${styles.root} ${open ? styles.rootOpen : ""}`} ref={rootRef}>
+    <div className={`${styles.root} ${open ? styles.rootOpen : ""}`} data-wrap-labels={wrapLabels || undefined} ref={rootRef}>
       <button
         ref={triggerRef}
         id={triggerId}

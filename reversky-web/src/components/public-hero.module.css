@@ -1,0 +1,64 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: max(580px, calc(100svh - 72px));
+  padding: clamp(36px, 6vw, 104px) var(--page-gutter) 102px;
+  background: var(--night);
+}
+.hero::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(0deg, var(--night), transparent 25%),
+    linear-gradient(90deg, #100e0ded, #100e0d9e 49%, #100e0d20 84%);
+  content: "";
+}
+.banner { object-fit: cover; object-position: 64% center; }
+.inner { position: relative; z-index: 2; display: grid; width: min(1320px, 100%); margin-inline: auto; }
+.copy { min-width: 0; max-width: 690px; }
+.hero[data-has-side] .inner { grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr); align-items: center; gap: clamp(16px, 4vw, 64px); }
+.scroll {
+  position: absolute;
+  z-index: 3;
+  bottom: clamp(21px, 4vh, 37px);
+  left: 50%;
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border: 1px solid rgb(233 228 216 / 27%);
+  border-radius: 50%;
+  background: rgb(16 14 13 / 54%);
+  color: var(--bone);
+  translate: -50% 0;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.scroll:hover { border-color: var(--bone); background: var(--surface-raised); }
+.scroll svg { width: 26px; height: 26px; animation: cue-down 2.25s ease-in-out infinite; }
+.scroll:is(:hover, :focus-visible) svg { animation-play-state: paused; }
+@keyframes cue-down {
+  0%, 62%, 100% { transform: translateY(0); }
+  27% { transform: translateY(6px); }
+  43% { transform: translateY(2px); }
+}
+
+@media (width <= 1024px) {
+  .hero { min-height: clamp(470px, 75svh, 720px); }
+}
+@media (width <= 760px) {
+  .hero[data-has-side] .inner { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+@media (width <= 600px) {
+  .hero { min-height: clamp(420px, 70svh, 590px); align-items: end; padding-bottom: 82px; }
+  .hero::before {
+    background: linear-gradient(0deg, var(--night) 2%, #100e0dec 28%, #100e0d6b 69%, #100e0d27),
+      linear-gradient(90deg, #100e0d65, transparent);
+  }
+  .banner { object-position: 72% center; }
+  .scroll { bottom: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll svg { animation: none; }
+}
