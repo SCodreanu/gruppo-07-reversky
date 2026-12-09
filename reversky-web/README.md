@@ -2,7 +2,7 @@
 
 Reversky Web è il frontend Next.js App Router per Reversky. Include il sito pubblico, l'accesso all'account, il portale del giocatore, l'Arena e l'interfaccia di amministrazione. Il frontend utilizza Next.js 16, React 19, TypeScript e CSS Modules.
 
-La [documentazione del frontend](../docs/frontend/README.md) copre architettura, route, componenti, stile, API, SEO, accessibilità, prestazioni e sviluppo.
+La [documentazione del frontend](docs/README.md) copre architettura, route, componenti, stile, API, SEO, accessibilità, prestazioni e sviluppo.
 
 ## Avviare l'intero stack con Docker
 
@@ -48,13 +48,13 @@ Se la porta `3000` è occupata, esegui `npm run dev -- --hostname 127.0.0.1 --po
 | Arena e cronologia partite | `/battles`, `/battles/history`, `/battles/[id]`, `/battles/[id]/play`, `/battles/[id]/replay` |
 | Amministrazione | `/admin/cards`, `/admin/packs` |
 
-Consulta il [riferimento delle route](../docs/frontend/route.md) per lo scopo di ciascuna pagina e gli endpoint API.
+Consulta il [riferimento delle route](docs/route.md) per lo scopo di ciascuna pagina e gli endpoint API.
 
 ## API e sessione
 
 Il browser chiama i Route Handler di Next.js sulla stessa origine. `/api/auth` gestisce l'accesso all'account e le operazioni di sessione. I token di accesso e di aggiornamento di Reversky sono salvati in cookie HttpOnly. `/api/game` inoltra le richieste di gioco consentite a Spring, che applica i permessi e coordina la simulazione delle partite con il motore di gioco. `/images/cards` serve le illustrazioni delle carte da Spring tramite l'origine del frontend.
 
-Consulta il [riferimento su API e sessione](../docs/frontend/api.md).
+Consulta il [riferimento su API e sessione](docs/api.md).
 
 ## Accesso con Google
 
@@ -89,4 +89,4 @@ L'immagine Docker di produzione esegue Next.js in modalità standalone. Per la d
 
 Con l'origine configurata, le pagine pubbliche la utilizzano per gli URL canonici, i metadati social e la sitemap. Con l'origine non impostata, il sito invia `X-Robots-Tag: noindex, nofollow` e la sitemap è vuota. Le pagine private e di autenticazione contengono sempre una direttiva `noindex`.
 
-Consulta [SEO](../docs/frontend/seo.md) e [sviluppo e build](../docs/frontend/avvio-build.md) per i dettagli di configurazione.
+Consulta [SEO](docs/seo.md) e [sviluppo e build](docs/avvio-build.md) per i dettagli di configurazione.
