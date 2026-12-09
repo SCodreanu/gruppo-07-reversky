@@ -10,9 +10,9 @@ export default async function EditDeckPage({ params }: { params: Promise<{ id: s
   if (!/^\d+$/.test(id)) notFound();
   return (
     <PortalPageFrame
-      eyebrow="Your portal / Decks / Edit"
+      wide
       title="Refine your deck."
-      description="Change the cards or the name. The rules are checked by the server as you build."
+      description="Change the cards or the name, then save your deck when it meets the rules."
     >
       <DeckBuilder deckId={Number(id)} />
     </PortalPageFrame>

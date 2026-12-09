@@ -122,9 +122,10 @@ button.card:hover { transform: translateY(-2px); border-color: var(--tone); }
 
 /* Filters */
 
+.filterContainer { container: card-filters / inline-size; }
 .filters {
   display: grid;
-  grid-template-columns: minmax(180px, 2fr) repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
   align-items: end;
   gap: 12px;
   border: 1px solid var(--line);
@@ -132,7 +133,9 @@ button.card:hover { transform: translateY(-2px); border-color: var(--tone); }
   padding: 16px;
   background: var(--night-soft);
 }
+.filters[data-has-sort] { grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr)); }
 .filterField { display: grid; gap: 8px; min-width: 0; }
+.filterField input { width: 100%; min-width: 0; }
 .filterSummary {
   display: flex;
   grid-column: 1 / -1;
@@ -153,6 +156,20 @@ button.card:hover { transform: translateY(-2px); border-color: var(--tone); }
   text-decoration: underline;
   text-decoration-color: var(--bronze);
   text-underline-offset: 3px;
+}
+
+@container card-filters (width < 850px) {
+  .filters[data-has-sort] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters[data-has-sort] > :first-child { grid-column: 1 / -1; }
+}
+@container card-filters (width < 710px) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container card-filters (width < 365px) {
+  .filters > :first-child { grid-column: 1 / -1; }
+}
+@container card-filters (width < 300px) {
+  .filters, .filters[data-has-sort] { grid-template-columns: minmax(0, 1fr); }
 }
 
 .pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 8px; color: var(--ash); font-size: 11px; }
@@ -228,8 +245,6 @@ button.card:hover { transform: translateY(-2px); border-color: var(--tone); }
 
 @media (max-width: 640px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .filters { grid-template-columns: 1fr 1fr; }
-  .filters > .filterField:first-child { grid-column: 1 / -1; }
   .cardName { font-size: 16px; }
   .detail { padding: 22px 16px 18px; }
   .detailLayout { grid-template-columns: 1fr; }
@@ -272,6 +287,45 @@ button.card:hover { transform: translateY(-2px); border-color: var(--tone); }
   .detail[data-battle] .detailLayout { grid-template-columns: minmax(100px, 28%) minmax(0, 1fr); }
 }
 
-@media (max-width: 350px) {
-  .filters { grid-template-columns: minmax(0, 1fr); }
+.gridView { display: grid; gap: 12px; }
+.gridToolbar { display: flex; justify-self: end; gap: 4px; }
+.gridToggle {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--night-soft);
+  color: var(--ash);
+  cursor: var(--cursor-action, pointer);
+}
+.gridToggle:is(:hover, [aria-pressed="true"]) { color: var(--bone); }
+.gridToggle[aria-pressed="true"] { border-color: var(--bronze); background: var(--surface-raised); }
+.grid[data-density="large"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid[data-density="compact"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.grid[data-density] .cardCell { container-type: inline-size; }
+.grid[data-density] .cardFooter { flex-wrap: wrap; }
+.grid[data-density="large"] .cardCell { width: min(100%, 288px); justify-self: center; }
+
+@media (width <= 1000px) {
+  .grid[data-density="large"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid[data-density="compact"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (width <= 650px) {
+  .grid[data-density="large"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid[data-density="compact"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+}
+@media (width <= 360px) {
+  .grid[data-density="large"] { grid-template-columns: minmax(0, 1fr); }
+  .grid[data-density="compact"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (width < 155px) {
+  .grid[data-density] .card { padding: 7px; }
+  .grid[data-density] .cardName { font-size: clamp(11px, 13cqw, 16px); }
+  .grid[data-density] .cardType { font-size: 7px; }
+  .grid[data-density] :is(.stats, .effectPreview, .cardFaction) { display: none; }
+  .grid[data-density] .badge { top: 5px; right: 5px; bottom: auto; padding-inline: 5px; font-size: 10px; }
+  .grid[data-density] .artLoaded ~ .badge { top: auto; bottom: 5px; }
+  .grid[data-density] .rarity { max-width: 65%; font-size: 8px; overflow-wrap: anywhere; }
 }

@@ -7,9 +7,9 @@ export const metadata: Metadata = { title: "New deck" };
 export default function NewDeckPage() {
   return (
     <PortalPageFrame
-      eyebrow="Your portal / Decks / New"
+      wide
       title="Build a deck."
-      description="Pick cards from your collection. The rules are checked by the server as you build."
+      description="Choose cards from your collection and save your deck when it meets the rules."
     >
       <DeckBuilder deckId={null} />
     </PortalPageFrame>

@@ -14,7 +14,6 @@ const guideLinks = [
 export default function GuidePage() {
   return (
     <PortalPageFrame
-      eyebrow="Your portal / Guide"
       title="Find your way around."
       description="A quick guide to the game and the pages that help you get started."
     >

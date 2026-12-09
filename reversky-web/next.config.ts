@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 import { publicOrigin, publicPages } from "./src/lib/public-seo";
 
+const devPreviewHost = process.env.REVERSKY_DEV_PREVIEW_HOST;
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: devPreviewHost ? [devPreviewHost] : undefined,
   // Server Node autonomo in .next/standalone, usato dall'immagine Docker (Dockerfile).
   output: "standalone",
   async headers() {

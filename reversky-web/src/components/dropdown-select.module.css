@@ -33,6 +33,9 @@
 .trigger:focus-visible { border-color: var(--bronze); outline: 2px solid var(--bronze); outline-offset: 2px; }
 .trigger:disabled { cursor: not-allowed; opacity: .6; }
 .value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.root[data-wrap-labels] .trigger { gap: 8px; }
+.root[data-wrap-labels] .value,
+.root[data-wrap-labels] .option > span { min-width: 0; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .chevron { display: block; width: 16px; height: 16px; flex: 0 0 16px; color: var(--bone-muted); transition: transform 140ms ease; }
 .chevronOpen { transform: rotate(180deg); }
 

@@ -78,14 +78,16 @@ export function CardTile({
   footer,
   onSelect,
   dimmed = false,
+  appearance = "default",
 }: {
   card: CatalogCard;
   badge?: ReactNode;
   footer?: ReactNode;
   onSelect?: (card: CatalogCard) => void;
   dimmed?: boolean;
+  appearance?: "default" | "artwork";
 }) {
-  const className = cardFrameClass(card, dimmed ? styles.dimmed : "");
+  const className = cardFrameClass(card, dimmed ? styles.dimmed : "", appearance);
   const face = <CardFace card={card} badge={badge} sizes="(max-width: 640px) 50vw, 200px" />;
   return (
     <article className={styles.cardCell}>
