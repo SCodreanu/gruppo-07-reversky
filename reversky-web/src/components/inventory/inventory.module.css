@@ -118,7 +118,6 @@ dialog.confirmDialog {
   .stepper button, .buyLink svg { transition: none; }
   .buyLink:is(:hover, :focus-visible, :active) svg { transform: none; }
 }
-.hint { margin: 0; color: var(--bone-muted); font-size: 13px; }
 .error { color: #f0a2a5; }
 
 .recap {

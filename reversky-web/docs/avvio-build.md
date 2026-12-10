@@ -23,7 +23,7 @@ Next usa `http://localhost:8080` come indirizzo Spring predefinito. `REVERSKY_AP
 
 ## Verifiche e produzione
 
-Da `reversky-web/`, `npm run lint` avvia ESLint e `npm run build` compila il frontend. [`next.config.ts`](../../reversky-web/next.config.ts) imposta `output: "standalone"`. Il [Dockerfile](../../reversky-web/Dockerfile) copia l’output standalone, gli asset pubblici e i file statici Next. Il container avvia `node server.js` sulla porta 3000 con un utente dedicato.
+Da `reversky-web/`, `node --test "tests/*.test.mjs"` esegue i test (Node.js 24, senza dipendenze aggiuntive). Coprono le regole del mazzo, gli eventi della partita e le funzioni di animazione, non l’interfaccia. `npm run lint` avvia ESLint e `npm run build` compila il frontend. [`next.config.ts`](../../reversky-web/next.config.ts) imposta `output: "standalone"`. Il [Dockerfile](../../reversky-web/Dockerfile) copia l’output standalone, gli asset pubblici e i file statici Next. Il container avvia `node server.js` sulla porta 3000 con un utente dedicato.
 
 | Configurazione | Uso |
 | --- | --- |
