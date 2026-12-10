@@ -1,6 +1,10 @@
+export type Channel = { value: number; target: number; velocity: number };
+type Phase = { time: number; duration: number; resolve: (completed: boolean) => void };
+type ControllerOptions = { render: (time: number, delta: number) => boolean; signal: AbortSignal };
+
 // The replay clock owns presentation time. It never writes to the battle state.
-export function createAnimationController({ render, signal }) {
-  let phase = null;
+export function createAnimationController({ render, signal }: ControllerOptions) {
+  let phase: Phase | null = null;
   let frame = 0;
   let lastFrame = 0;
   let speed = 1;
@@ -11,7 +15,7 @@ export function createAnimationController({ render, signal }) {
     if (!frame && enabled && !signal.aborted) frame = requestAnimationFrame(tick);
   }
 
-  function tick(now) {
+  function tick(now: number) {
     frame = 0;
     const delta = lastFrame ? Math.min((now - lastFrame) / 1000, .05) : 1 / 60;
     const elapsed = lastFrame ? Math.max(0, now - lastFrame) : 0;
@@ -23,7 +27,7 @@ export function createAnimationController({ render, signal }) {
     else lastFrame = 0;
   }
 
-  function finish(completed) {
+  function finish(completed: boolean) {
     const current = phase;
     phase = null;
     current?.resolve(completed);
@@ -46,15 +50,15 @@ export function createAnimationController({ render, signal }) {
 
   return {
     request,
-    play(duration) {
+    play(duration: number) {
       finish(false);
       lastFrame = 0;
-      const done = new Promise(resolve => { phase = { time: 0, duration, resolve }; });
+      const done = new Promise<boolean>(resolve => { phase = { time: 0, duration, resolve }; });
       render(0, 0);
       if (!paused) request();
       return done;
     },
-    setPlayback(nextPaused, nextSpeed) {
+    setPlayback(nextPaused: boolean, nextSpeed: number) {
       if (paused !== nextPaused || speed !== nextSpeed) {
         paused = nextPaused;
         speed = nextSpeed;
@@ -70,7 +74,7 @@ export const ATTACK_END = 425;
 const anticipationEnd = 90;
 const release = ATTACK_CONTACT + 35;
 
-export function attackPose(time) {
+export function attackPose(time: number) {
   if (time < anticipationEnd) {
     const pull = Math.sin(time / anticipationEnd * Math.PI / 2);
     return { reach: -0.29 * pull, lift: .24 * pull };
@@ -90,7 +94,7 @@ export function attackPose(time) {
   return { reach: settle, lift: .16 * settle };
 }
 
-export function spring(channel, delta, frequency = 21) {
+export function spring(channel: Channel, delta: number, frequency = 21) {
   if (Math.abs(channel.value - channel.target) < .001 && Math.abs(channel.velocity) < .014) {
     channel.value = channel.target;
     channel.velocity = 0;

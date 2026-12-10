@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { CardFace, cardFrameClass } from "@/components/cards/card-tile";
 import type { OpenPackResponse } from "@/lib/api/contracts";
-import { sampleVelocity, spring, stepSpring } from "./spring.js";
+import { sampleVelocity, spring, stepSpring } from "./spring";
 import ui from "./pack-ui.module.css";
 import styles from "./pack-opening.module.css";
 

@@ -1,8 +1,11 @@
-export function spring(value, stiffness, damping) {
+export type Spring = { value: number; target: number; velocity: number; stiffness: number; damping: number };
+type VelocitySample = { value: number; time: number; velocity: number };
+
+export function spring(value: number, stiffness: number, damping: number): Spring {
   return { value, target: value, velocity: 0, stiffness, damping };
 }
 
-export function stepSpring(state, elapsed) {
+export function stepSpring(state: Spring, elapsed: number) {
   let time = Math.min(elapsed, .05);
   while (time > 0) {
     const dt = Math.min(time, 1 / 120);
@@ -16,7 +19,7 @@ export function stepSpring(state, elapsed) {
   return false;
 }
 
-export function sampleVelocity(previous, value, time) {
+export function sampleVelocity(previous: VelocitySample, value: number, time: number) {
   const duration = time - previous.time;
   if (duration <= 0) return previous.velocity;
   const speed = (value - previous.value) / (duration / 1000);
