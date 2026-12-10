@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { PackArt, packArtSource } from "./pack-carousel";
 import type { createPackFoilScene } from "./pack-foil-scene.js";
-import { sampleVelocity } from "./spring.js";
+import { sampleVelocity } from "./spring";
 import ui from "./pack-ui.module.css";
 import styles from "./pack-opening.module.css";
 

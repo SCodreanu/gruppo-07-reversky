@@ -1,13 +1,34 @@
 
-import { ATTACK_CONTACT, ATTACK_END, attackPose, createAnimationController, spring } from "./arena-animation.js";
+import { ATTACK_CONTACT, ATTACK_END, attackPose, createAnimationController, spring, type Channel } from "./arena-animation";
+import type { ArenaAction, ArenaDeck, ArenaMotion } from "./arena-viewport";
+
+type Vec3 = [number, number, number];
+type Kind = "face" | "deck";
+type Preset = [number, number, number, number, Kind, number];
+type Seat = {
+  el: HTMLElement; x: number; z: number; baseX: number; baseZ: number; width: number; height: number; kind: Kind; thickness: number;
+  pitch: number; roll: number; lift: number; scale: number; opacity: number;
+  moving: boolean; arriving: boolean; occupied: boolean; eliminated: boolean; show: boolean;
+  pose: Record<"x" | "z" | "pitch" | "roll" | "lift", Channel>; stock: ArenaDeck;
+  lastPose?: Pick<Seat, "x" | "z" | "pitch" | "roll" | "scale" | "lift">;
+  queued?: boolean; turn?: number; hadGlare?: boolean;
+};
+type ActivePhase = {
+  flights: Extract<ArenaAction, { type: "draw" }>[]; reveals: string[]; exits: string[];
+  strike: Extract<ArenaAction, { type: "attack" }> | undefined;
+  impact: ArenaMotion["impact"]; impactStrength: number; didImpact: boolean;
+};
+type Card = { seat: Seat; button: HTMLButtonElement };
+type Hover = Card & { rect: DOMRect };
+type Gesture = Card & { id: number; bounds: DOMRect; start: { x: number; z: number }; startX: number; startY: number; moving: boolean };
 
 // Camera and seat coordinates from the approved Reversky preview.
 export const WIDTH = 1600;
 export const HEIGHT = 900;
 export const CANVAS_WIDTH = 2400;
 export const DECK_LAYERS = 26;
-const FIELD = { eye: [0, 14.95, 11.38], target: [0, 0, 0], fov: 31.3, shift: .062 };
-const presets = {
+const FIELD: { eye: Vec3; target: Vec3; fov: number; shift: number } = { eye: [0, 14.95, 11.38], target: [0, 0, 0], fov: 31.3, shift: .062 };
+const presets: Record<string, Preset> = {
   "rival-creature": [725, 157, 208, 291.2, "face", .044],
   "my-creature": [725, 583, 208, 291.2, "face", .044],
   "rival-item": [382, 100, 84, 117.6, "face", .036],
@@ -22,12 +43,12 @@ const presets = {
   "my-spell": [540, 621, 72, 100.8, "face", .030],
 };
 
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const minus = (a, b) => a.map((v, i) => v - b[i]);
-const scaled = (a, n) => a.map(v => v * n);
-const norm = a => scaled(a, 1 / Math.hypot(...a));
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const minus = (a: Vec3, b: Vec3) => a.map((v, i) => v - b[i]) as Vec3;
+const scaled = (a: Vec3, n: number) => a.map(v => v * n) as Vec3;
+const norm = (a: Vec3) => scaled(a, 1 / Math.hypot(...a));
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 const forward = norm(minus(FIELD.target, FIELD.eye));
 const right = norm(cross(forward, [0, 1, 0]));
 const up = cross(right, forward);
@@ -36,13 +57,13 @@ const centerY = HEIGHT * (.5 - FIELD.shift);
 const DRAW_TIME = 760;
 const MAX_TILT = Math.PI / 15;
 
-function coordinates(a, point) {
+function coordinates(a: Vec3, point: boolean): Vec3 {
   const d = point ? minus(a, FIELD.eye) : a;
   const z = dot(d, forward);
   return [WIDTH / 2 * z + focal * dot(d, right), centerY * z - focal * dot(d, up), z];
 }
 
-function pointerOnTable(clientX, clientY, rect) {
+function pointerOnTable(clientX: number, clientY: number, rect: DOMRect) {
   const nx = ((clientX - rect.left) / rect.width * WIDTH - WIDTH / 2) / focal;
   const ny = (centerY - (clientY - rect.top) / rect.height * HEIGHT) / focal;
   const ray = forward.map((v, i) => v + right[i] * nx + up[i] * ny);
@@ -50,13 +71,13 @@ function pointerOnTable(clientX, clientY, rect) {
   return { x: FIELD.eye[0] + distance * ray[0], z: FIELD.eye[2] + distance * ray[2] };
 }
 
-function place(seat) {
+function place(seat: Seat) {
   const { x, z, pitch, roll, scale, lift } = seat;
   const previous = seat.lastPose;
   if (previous && previous.x === x && previous.z === z && previous.pitch === pitch && previous.roll === roll && previous.scale === scale && previous.lift === lift) return;
   seat.lastPose = { x, z, pitch, roll, scale, lift };
-  const a = [Math.cos(roll), Math.sin(roll), 0];
-  const b = [Math.sin(roll) * Math.sin(pitch), -Math.cos(roll) * Math.sin(pitch), Math.cos(pitch)];
+  const a: Vec3 = [Math.cos(roll), Math.sin(roll), 0];
+  const b: Vec3 = [Math.sin(roll) * Math.sin(pitch), -Math.cos(roll) * Math.sin(pitch), Math.cos(pitch)];
   const p = minus(minus([seat.x, seat.kind === "face" ? seat.thickness + seat.lift : 0, seat.z], scaled(a, seat.width / 200 * scale)), scaled(b, seat.height / 200 * scale));
   const [cx, cy, cw] = coordinates(p, true);
   const values = [a, b, cross(b, a)].flatMap(axis => {
@@ -66,20 +87,20 @@ function place(seat) {
   seat.el.style.setProperty("--seat-matrix", "matrix3d(" + [...values, cx / cw, cy / cw, 0, 1].join(",") + ")");
 }
 
-function makeChannel() {
+function makeChannel(): Channel {
   return { value: 0, target: 0, velocity: 0 };
 }
 
-export function mountProjection(root, signal) {
+export function mountProjection(root: HTMLElement, signal: AbortSignal) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const compact = matchMedia("(height < 480px) and (orientation: landscape)");
   const tablet = matchMedia("(width >= 600px) and (orientation: portrait)");
-  const world = root.querySelector(".arena-world");
-  const seats = Object.fromEntries(Object.entries(presets).map(([id, [px, py, width, height, kind, thickness]]) => {
-    const el = root.querySelector('[data-seat="' + id + '"]');
+  const world = root.querySelector<HTMLElement>(".arena-world")!;
+  const seats: Record<string, Seat> = Object.fromEntries(Object.entries(presets).map(([id, [px, py, width, height, kind, thickness]]) => {
+    const el = root.querySelector<HTMLElement>('[data-seat="' + id + '"]')!;
     const x = px / 100 - 7.25, z = py / 100 - 3.7;
     const pose = { x: makeChannel(), z: makeChannel(), pitch: makeChannel(), roll: makeChannel(), lift: makeChannel() };
-    const seat = { el, x, z, baseX: x, baseZ: z, width, height, kind, thickness, pitch: 0, roll: 0, lift: 0, scale: 1, opacity: 1, moving: false, arriving: false, occupied: false, eliminated: false, show: kind === "deck", pose, stock: { total: null, drawn: 0 } };
+    const seat: Seat = { el, x, z, baseX: x, baseZ: z, width, height, kind, thickness, pitch: 0, roll: 0, lift: 0, scale: 1, opacity: 1, moving: false, arriving: false, occupied: false, eliminated: false, show: kind === "deck", pose, stock: { total: null, drawn: 0 } };
     el.style.setProperty("--w", width + "px");
     el.style.setProperty("--h", height + "px");
     // Labels are fixed to the slot, independently of the card’s moving pose.
@@ -90,13 +111,13 @@ export function mountProjection(root, signal) {
     el.style.setProperty("--seat-badge-x", badgeX / badgeDepth + "px");
     el.style.setProperty("--seat-badge-y", badgeY / badgeDepth + "px");
     place(seat);
-    return [id, seat];
+    return [id, seat] as const;
   }));
-  const interacting = new Set();
-  let activePhase = null;
-  let hover = null;
-  let gesture = null;
-  let suppressClick = null;
+  const interacting = new Set<Seat>();
+  let activePhase: ActivePhase | null = null;
+  let hover: Hover | null = null;
+  let gesture: Gesture | null = null;
+  let suppressClick: Element | null = null;
   let phaseStarted = false;
   let wasVisual = false;
   let locked = false;
@@ -105,7 +126,7 @@ export function mountProjection(root, signal) {
 
   function resize() {
     if (!root.clientWidth || !root.clientHeight) return;
-    root.style.setProperty("--arena-scale", Math.min(root.clientWidth / (tablet.matches ? 1260 : WIDTH), root.clientHeight / (compact.matches ? 705 : HEIGHT)));
+    root.style.setProperty("--arena-scale", Math.min(root.clientWidth / (tablet.matches ? 1260 : WIDTH), root.clientHeight / (compact.matches ? 705 : HEIGHT)) as unknown as string);
   }
   const observer = new ResizeObserver(resize);
   observer.observe(root);
@@ -113,7 +134,7 @@ export function mountProjection(root, signal) {
   tablet.addEventListener("change", resize, { signal });
   resize();
 
-  function render(time, delta) {
+  function render(time: number, delta: number) {
     if (!activePhase) return false;
     const { flights, reveals, exits, strike, impact, impactStrength } = activePhase;
     const reduced = reduce.matches;
@@ -204,11 +225,11 @@ export function mountProjection(root, signal) {
           seat.lift = .28 * Math.sin(local * Math.PI);
           seat.scale = 1 - .28 * travel;
           if (!id.endsWith("-hidden")) turn = 175 * (1 - clamp((local - .08) / .86, 0, 1)) ** 1.65;
-        } else if (seat.show && positions && strike.attackers.includes(id)) {
+        } else if (seat.show && positions && strike!.attackers.includes(id)) {
           seat.moving = true;
           const target = id.startsWith("my-") ? seats["rival-creature"] : seats["my-creature"];
           const gap = Math.max(.18, Math.abs(seat.baseZ - target.baseZ) - (seat.height + target.height) / 200);
-          seat.z += Math.sign(target.baseZ - seat.baseZ) * (gap / strike.attackers.length + .015) * positions.reach;
+          seat.z += Math.sign(target.baseZ - seat.baseZ) * (gap / strike!.attackers.length + .015) * positions.reach;
           seat.lift = positions.lift;
           seat.pitch = -.14 * positions.reach * Math.sign(seat.baseZ);
         }
@@ -259,13 +280,13 @@ export function mountProjection(root, signal) {
       clock.request();
     }
   }
-  function hitCard(target) {
-    const button = target instanceof Element ? target.closest("button.arena-face") : null;
-    const id = button?.closest("[data-seat]")?.dataset.seat;
+  function hitCard(target: EventTarget | null): Card | null {
+    const button = target instanceof Element ? target.closest<HTMLButtonElement>("button.arena-face") : null;
+    const id = button?.closest<HTMLElement>("[data-seat]")?.dataset.seat;
     const seat = id ? seats[id] : undefined;
     return seat?.show && !seat.eliminated && button ? { seat, button } : null;
   }
-  function tilt(event, seat, rect) {
+  function tilt(event: PointerEvent, seat: Seat, rect: DOMRect) {
     seat.pose.roll.target = clamp((event.clientX - rect.left) / rect.width * 2 - 1, -1, 1) * MAX_TILT;
     seat.pose.pitch.target = clamp(1 - (event.clientY - rect.top) / rect.height * 2, -1, 1) * MAX_TILT;
     seat.pose.lift.target = .32;
@@ -320,7 +341,7 @@ export function mountProjection(root, signal) {
     const bounds = world.getBoundingClientRect();
     gesture = { ...card, id: event.pointerId, bounds, start: pointerOnTable(event.clientX, event.clientY, bounds), startX: event.clientX, startY: event.clientY, moving: false };
   }, { signal });
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
     window.addEventListener(type, event => {
       if (gesture?.id === event.pointerId) finishGesture();
     }, { signal });
@@ -346,7 +367,7 @@ export function mountProjection(root, signal) {
 
   return {
     FIELD, seats,
-    setPlayback(nextPaused, nextSpeed, overlay) {
+    setPlayback(nextPaused: boolean, nextSpeed: number, overlay: boolean) {
       paused = nextPaused;
       speed = nextSpeed;
       root.toggleAttribute("data-overlay-open", overlay);
@@ -356,7 +377,7 @@ export function mountProjection(root, signal) {
       }
       playback();
     },
-    play({ actions, impact, impactStrength, phaseDuration, decks }) {
+    play({ actions, impact, impactStrength, phaseDuration, decks }: ArenaMotion) {
       dropHover();
       finishGesture();
       for (const seat of interacting) {
@@ -377,8 +398,8 @@ export function mountProjection(root, signal) {
       const strike = actions.find(action => action.type === "attack");
       activePhase = {
         flights: actions.filter(action => action.type === "draw"),
-        reveals: actions.filter(action => action.type === "reveal").map(action => action.seatId),
-        exits: actions.filter(action => action.type === "destroy").map(action => action.seatId),
+        reveals: actions.filter(action => action.type === "reveal").map(action => (action as { seatId: string }).seatId),
+        exits: actions.filter(action => action.type === "destroy").map(action => (action as { seatId: string }).seatId),
         strike, impact, impactStrength, didImpact: false,
       };
       world.toggleAttribute("data-impact-pending", Boolean(strike) && !reduce.matches);

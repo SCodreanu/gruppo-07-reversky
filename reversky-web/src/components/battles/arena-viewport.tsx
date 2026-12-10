@@ -8,10 +8,10 @@ export type ArenaDeck = { total: number | null; drawn: number };
 export type ArenaAction = (ArenaArrival & { type: "draw" })
   | { type: "attack"; attackers: string[]; targets: string[] }
   | { type: "destroy" | "reveal"; seatId: string };
-type Motion = { actions: ArenaAction[]; impact: "light" | "heavy" | "crushing"; impactStrength: number; phaseDuration: number; decks: Record<"my" | "rival", ArenaDeck> };
+export type ArenaMotion = { actions: ArenaAction[]; impact: "light" | "heavy" | "crushing"; impactStrength: number; phaseDuration: number; decks: Record<"my" | "rival", ArenaDeck> };
 
 /** Fixed projection and WebGL canvas, with the live cards in the same scaled world. */
-export function ArenaViewport({ children, animation, onReady, paused, overlay, speed, onPhaseEnd }: { children: ReactNode; animation: Motion; onReady: () => void; paused: boolean; overlay: boolean; speed: number; onPhaseEnd: () => void }) {
+export function ArenaViewport({ children, animation, onReady, paused, overlay, speed, onPhaseEnd }: { children: ReactNode; animation: ArenaMotion; onReady: () => void; paused: boolean; overlay: boolean; speed: number; onPhaseEnd: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const layout = useRef<ReturnType<typeof mountProjection> | null>(null);
