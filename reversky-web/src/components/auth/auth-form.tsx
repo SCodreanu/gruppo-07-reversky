@@ -9,7 +9,9 @@ import type { GoogleSignInResult } from "@/lib/api/firebase-google";
 import { AuthConsents, inputError, validateAuthInputs } from "./auth-fields";
 import { AuthSpinner } from "./auth-spinner";
 import styles from "./auth-form.module.css";
+import { EyeIcon } from "./eye-icon";
 import { GoogleButton, GoogleRegistration } from "./google-sign-in";
+import { PasswordRequirements } from "./password-requirements";
 
 export type AuthMode = "login" | "register" | "forgot" | "reset";
 
@@ -43,49 +45,6 @@ const copy = {
     button: "Update password",
   },
 } satisfies Record<AuthMode, { eyebrow: string; title: string; description: string; button: string }>;
-
-function PasswordRequirements({ password }: { password: string }) {
-  const requirements = [
-    { label: "8–72 characters", met: password.length >= 8 && password.length <= 72 },
-    { label: "At least 1 letter", met: /[A-Za-z]/.test(password) },
-    { label: "At least 1 number", met: /[0-9]/.test(password) },
-  ];
-  const remaining = requirements.filter(({ met }) => !met).map(({ label }) => label);
-
-  return (
-    <div className={styles.requirements}>
-      <ul id="password-help" className={styles.requirementList}>
-        {requirements.map(({ label, met }) => (
-          <li key={label} data-met={met}>
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
-              <circle cx="8" cy="8" r="6.5" />
-              {met && <path d="m5 8 2 2 4-4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />}
-            </svg>
-            {label}
-          </li>
-        ))}
-      </ul>
-      <span className={styles.srOnly} aria-live="polite" aria-atomic="true">
-        {remaining.length ? `Password requirements remaining: ${remaining.join(", ")}.` : "All password requirements met."}
-      </span>
-    </div>
-  );
-}
-
-function EyeIcon({ visible }: { visible: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {visible ? (
-        <path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.6 5.3A10.5 10.5 0 0 1 12 5c5.4 0 9 7 9 7a17 17 0 0 1-2.7 3.4M6.3 6.3A18 18 0 0 0 3 12s3.6 7 9 7a9.5 9.5 0 0 0 5.1-1.9" />
-      ) : (
-        <>
-          <path d="M3 12s3.6-7 9-7 9 7 9 7-3.6 7-9 7-9-7-9-7Z" />
-          <circle cx="12" cy="12" r="2.5" />
-        </>
-      )}
-    </svg>
-  );
-}
 
 function localizeError(error: ApiError, mode: AuthMode): string {
   switch (error.code) {

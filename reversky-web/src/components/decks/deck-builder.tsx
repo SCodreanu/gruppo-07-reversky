@@ -20,10 +20,12 @@ import type {
   DeckRules,
   DeckValidationResponse,
   DeckViolation,
-  Rarity,
 } from "@/lib/api/contracts";
 import cardStyles from "@/components/cards/cards.module.css";
 import styles from "./decks.module.css";
+import { DeckCounter } from "./deck-counter";
+import { copyLimit, requiredByType } from "./deck-rules";
+import { QuantityStepper } from "./quantity-stepper";
 
 const PAGE_SIZE = 18;
 
@@ -32,53 +34,6 @@ type Loaded = { rules: DeckRules; deck: Deck | null };
 type Validation = { key: string } & (
   { result: DeckValidationResponse; error?: never } | { error: string; result?: never }
 );
-
-function DeckCounter({ label, count, required }: { label: string; count: number; required: number }) {
-  const complete = count === required;
-  return (
-    <li className={complete ? styles.counterOk : undefined}>
-      <span>{label}</span>
-      <strong>{count}/{required}</strong>
-      {complete && <PortalIcon name="check" />}
-    </li>
-  );
-}
-
-function QuantityStepper({ card, quantity, canAdd, busy, onChange }: {
-  card: CatalogCard;
-  quantity: number;
-  canAdd: boolean;
-  busy: boolean;
-  onChange: (card: CatalogCard, delta: number) => void;
-}) {
-  return (
-    <div className={styles.stepper} role="group" aria-label={`Copies of ${card.name}`}>
-      <button type="button" aria-label={`Remove one ${card.name}`} disabled={busy || quantity === 0} onClick={() => onChange(card, -1)}>
-        <PortalIcon name="remove" />
-      </button>
-      <span>{quantity}</span>
-      <button type="button" aria-label={`Add one ${card.name}`} disabled={busy || !canAdd} onClick={() => onChange(card, 1)}>
-        <PortalIcon name="add" />
-      </button>
-    </div>
-  );
-}
-
-function requiredByType(rules: DeckRules): Record<CardType, number> {
-  return {
-    CREATURE: rules.deckCreatures,
-    SPELL: rules.deckSpells,
-    HIDDEN: rules.deckHidden,
-    ITEM: rules.deckItems,
-    TERRAIN: rules.deckTerrains,
-  };
-}
-
-/** Copies allowed by the rarity and the card's own limit; the server also checks variants and balance limits. */
-function copyLimit(card: CatalogCard, rarities: Rarity[]): number {
-  const rarityLimit = rarities.find((rarity) => rarity.id === card.rarity.id)?.deckLimit ?? Number.POSITIVE_INFINITY;
-  return Math.min(rarityLimit, card.copyLimit ?? Number.POSITIVE_INFINITY);
-}
 
 export function DeckBuilder({ deckId }: { deckId: number | null }) {
   const router = useRouter();
