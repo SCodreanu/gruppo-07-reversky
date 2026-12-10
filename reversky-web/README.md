@@ -43,6 +43,7 @@ Se la porta `3000` è occupata, esegui `npm run dev -- --hostname 127.0.0.1 --po
 | Accesso all'account | `/register`, `/login`, `/verify-email`, `/forgot-password`, `/reset-password` |
 | Portale del giocatore | `/home`, `/guide`, `/account`, `/notifications` |
 | Carte e pacchetti | `/catalog`, `/collection`, `/shop`, `/inventory` |
+| Missioni | `/missions` |
 | Mazzi | `/decks`, `/decks/new`, `/decks/[id]` |
 | Amici e scambi | `/friends`, `/trades`, `/trades/[id]` |
 | Arena e cronologia partite | `/battles`, `/battles/history`, `/battles/[id]`, `/battles/[id]/play`, `/battles/[id]/replay` |
@@ -62,7 +63,7 @@ Senza variabili Firebase, il server Next legge la [configurazione Firebase Web o
 
 Per un'origine o un progetto Firebase diverso, utilizza lo stesso ID progetto Firebase nel frontend e in Spring.
 
-- For local development -> Per lo sviluppo locale, imposta `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_APP_ID`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` e `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` in `reversky-web/.env.local`.
+- Per lo sviluppo locale, imposta `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_APP_ID`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` e `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` in `reversky-web/.env.local`.
 - Per Docker Compose, imposta `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_APP_ID`, `FIREBASE_PROJECT_ID` e `FIREBASE_AUTH_DOMAIN` nel file `.env` principale, quindi ricompila `web`.
 
 Il server e il browser necessitano di accesso a Internet. Per usare il pulsante su un altro dominio (un indirizzo IP, un dominio pubblico), aggiungilo sotto **Authentication → Settings → Authorized domains** in Firebase: il portale lo rileva da solo entro dieci minuti. Consulta la [documentazione sull'autenticazione Spring](../reversky-api/docs/autenticazione/autenticazione.md).
@@ -79,13 +80,14 @@ Un account solo Google può aggiungere una password tramite la procedura di reim
 Esegui questi comandi da `reversky-web`:
 
 ```bash
+node --test "tests/*.test.mjs"
 npm run lint
 npm run build
 ```
 
-With the development stack running -> Con lo stack di sviluppo in esecuzione, accedi con un giocatore di prova e apri Catalogo, Negozio e Gioca per verificare che il portale carichi i dati da Spring.
+Con lo stack di sviluppo in esecuzione, accedi con un giocatore di prova e apri Catalogo, Negozio e Gioca per verificare che il portale carichi i dati da Spring.
 
-L'immagine Docker di produzione esegue Next.js in modalità standalone. Per la distribuzione pubblica, imposta `REVERSKY_PUBLIC_ORIGIN` sull'origine HTTP(S) canonica prima di compilare. For Docker -> Per Docker, passalo come argomento di build `REVERSKY_PUBLIC_ORIGIN`.
+L'immagine Docker di produzione esegue Next.js in modalità standalone. Per la distribuzione pubblica, imposta `REVERSKY_PUBLIC_ORIGIN` sull'origine HTTP(S) canonica prima di compilare. Per Docker, passalo come argomento di build `REVERSKY_PUBLIC_ORIGIN`.
 
 Con l'origine configurata, le pagine pubbliche la utilizzano per gli URL canonici, i metadati social e la sitemap. Con l'origine non impostata, il sito invia `X-Robots-Tag: noindex, nofollow` e la sitemap è vuota. Le pagine private e di autenticazione contengono sempre una direttiva `noindex`.
 

@@ -74,8 +74,6 @@
 }
 .dialog[data-purchase="true"] .secondary { color: var(--bone-muted); }
 .dialog h2 { margin: 0; font: normal clamp(28px, 6vw, 35px)/1.07 var(--font-display); }
-.dialogHeader { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; }
-.dialogHeader p { margin: 9px 0 0; color: var(--bone-muted); font: 13px/1.6 var(--font-ui); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .previewPack { position: relative; width: clamp(52px, 13vw, 72px); aspect-ratio: 2/3; transform: rotate(-8deg); }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
