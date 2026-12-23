@@ -6,7 +6,7 @@ import styles from "./not-found.module.css";
 export default function NotFound() {
   return (
     <div className={styles.page}>
-      <PublicHeader active="none" />
+      <PublicHeader active="none" pageLabel="Page not found" />
       <main className={styles.main}>
         <p className="eyebrow">Error 404</p>
         <h1 className="display-type">Page not found</h1>

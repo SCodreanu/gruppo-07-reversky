@@ -135,8 +135,9 @@ export function PortalPageFrame({
           avatarIndex={avatarIndex}
           logoutPending={logoutPending}
           onLogout={() => void logout()}
+          contentRef={contentRef}
         />
-        <main className={wide ? `${styles.main} ${styles.wide}` : styles.main} ref={startAtContent ? contentRef : undefined}>
+        <main className={wide ? `${styles.main} ${styles.wide}` : styles.main} ref={contentRef}>
           {title && <header className={styles.heading}>
             {eyebrow && <p className="eyebrow">{eyebrow}</p>}
             <h1 className="display-type">{title}</h1>

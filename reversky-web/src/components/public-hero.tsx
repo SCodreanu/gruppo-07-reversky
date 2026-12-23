@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { PortalIcon } from "./portal-icon";
 import styles from "./public-hero.module.css";
@@ -21,9 +22,10 @@ export function PublicHero({
         <div className={styles.copy}>{children}</div>
         {side}
       </div>
-      <a className={styles.scroll} href={`#${firstSectionId}`} aria-label="Skip to the first section">
+      {/* Keep the hash entry in the App Router history so Back restores the page. */}
+      <Link className={styles.scroll} href={`#${firstSectionId}`} aria-label="Skip to the first section">
         <PortalIcon name="arrowDown" />
-      </a>
+      </Link>
     </section>
   );
 }

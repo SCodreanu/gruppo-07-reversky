@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { PortalIcon, type PortalIconName } from "@/components/portal-icon";
 import { usePathname } from "next/navigation";
+import { currentLink } from "./portal-location";
 import styles from "./portal-mobile-nav.module.css";
 
 const tabs: { label: string; href: string; icon: PortalIconName }[] = [
@@ -18,21 +19,18 @@ export function PortalMobileNav() {
   const pathname = usePathname();
 
   return (
-    <nav className={styles.nav} aria-label="Portal navigation">
-      {tabs.map((tab) => {
-        const active = pathname === tab.href || (tab.href !== "/home" && pathname.startsWith(`${tab.href}/`));
-        return (
-          <Link
-            aria-current={active ? "page" : undefined}
-            className={tab.icon === "play" ? styles.play : undefined}
-            href={tab.href}
-            key={tab.href}
-          >
-            <PortalIcon name={tab.icon} />
-            <span>{tab.label}</span>
-          </Link>
-        );
-      })}
+    <nav className={styles.nav} aria-label="Portal navigation" data-portal-mobile-nav>
+      {tabs.map((tab) => (
+        <Link
+          aria-current={currentLink(pathname, tab.href)}
+          className={tab.icon === "play" ? styles.play : undefined}
+          href={tab.href}
+          key={tab.href}
+        >
+          <PortalIcon name={tab.icon} />
+          <span>{tab.label}</span>
+        </Link>
+      ))}
     </nav>
   );
 }

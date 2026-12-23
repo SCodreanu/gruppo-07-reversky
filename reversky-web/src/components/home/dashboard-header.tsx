@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { Brand } from "@/components/brand-mark";
 import { PortalIcon } from "@/components/portal-icon";
 import { PublicNavigation } from "@/components/public-navigation";
 import { CreditMark } from "@/components/credit-mark";
+import { useStickyHeader } from "@/components/use-sticky-header";
 import { gameFetch } from "@/lib/api/browser";
 import type { Inventory, UserProfile } from "@/lib/api/contracts";
 import { ProfileAvatar } from "./profile-avatar";
 import { NotificationLink } from "../notifications/notification-link";
+import { currentLink, portalLocation } from "./portal-location";
 import styles from "./dashboard-header.module.css";
 
 const navStart = [
@@ -24,25 +26,26 @@ const navEnd = [
   { href: "/inventory", label: "Inventory" },
 ] as const;
 
-function currentLink(pathname: string, href: string) {
-  return pathname === href ? "page" : pathname.startsWith(href + "/") ? "location" : undefined;
-}
-
 export function DashboardHeader({
   user,
   avatarIndex,
   logoutPending,
   onLogout,
   variant = "dashboard",
+  contentRef,
+  pageLabel,
 }: {
   user: UserProfile;
   avatarIndex: number;
   logoutPending: boolean;
   onLogout: () => void;
   variant?: "dashboard" | "public" | "auth";
+  contentRef?: RefObject<HTMLElement | null>;
+  pageLabel?: string;
 }) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const [scrolledPath, setScrolledPath] = useState<string | null>(null);
   const [credits, setCredits] = useState<number | null>(null);
   const [creditsLoading, setCreditsLoading] = useState(true);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -50,8 +53,49 @@ export function DashboardHeader({
   const playRef = useRef<HTMLDetailsElement>(null);
   const publicVariant = variant !== "dashboard";
   const auth = variant === "auth";
-  const headerClass = auth ? `auth-header ${styles.authVariant}` : publicVariant ? "public-header" : styles.header;
+  const headerRef = useStickyHeader(!auth);
+  const menuId = useId();
+  const menuOpen = menuPath === pathname;
+  const location = publicVariant ? undefined : portalLocation(pathname);
+  const showMobileLocation = Boolean(location && scrolledPath === pathname);
+  const headerClass = auth ? `auth-header ${styles.authVariant}` : `sticky-header ${publicVariant ? "public-header" : styles.header}`;
   const actionsClass = auth ? "auth-header__actions" : publicVariant ? "public-header__actions" : "";
+
+  useEffect(() => {
+    const header = headerRef.current;
+    const main = contentRef?.current;
+    if (!header || !main) return;
+
+    let headingObserver: IntersectionObserver | undefined;
+    const pendingHeading = new MutationObserver(observeHeading);
+
+    function observeHeading() {
+      if (!header || !main) return;
+      headingObserver?.disconnect();
+      const heading = main.querySelector("h1");
+      if (!heading) {
+        // Some portal screens render their heading only after their data loads.
+        pendingHeading.observe(main, { childList: true, subtree: true });
+        return;
+      }
+
+      pendingHeading.disconnect();
+      // Treat the heading as out of view once it passes behind the sticky bar.
+      headingObserver = new IntersectionObserver(([entry]) => {
+        setScrolledPath(entry.boundingClientRect.bottom <= header.offsetHeight ? pathname : null);
+      }, { rootMargin: `-${header.offsetHeight}px 0px 0px` });
+      headingObserver.observe(heading);
+    }
+
+    const sizeObserver = new ResizeObserver(observeHeading);
+    sizeObserver.observe(header);
+    observeHeading();
+    return () => {
+      sizeObserver.disconnect();
+      headingObserver?.disconnect();
+      pendingHeading.disconnect();
+    };
+  }, [contentRef, headerRef, pathname]);
 
   useEffect(() => {
     let active = true;
@@ -78,14 +122,14 @@ export function DashboardHeader({
 
     function handlePointerDown(event: PointerEvent) {
       if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
-        setMenuOpen(false);
+        setMenuPath(null);
       }
     }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setMenuOpen(false);
-        triggerRef.current?.focus();
+        setMenuPath(null);
+        triggerRef.current?.focus({ preventScroll: true });
       }
     }
 
@@ -98,17 +142,27 @@ export function DashboardHeader({
   }, [menuOpen]);
 
   return (
-    <header className={headerClass}>
-      <Brand wordmark href={publicVariant ? "/" : "/home"} />
+    <header className={headerClass} ref={headerRef} data-mobile-location={showMobileLocation || undefined}>
+      {publicVariant ? <Brand wordmark current={pathname === "/"} /> : (
+        <div className={styles.identity}>
+          <Brand wordmark href="/home" current={pathname === "/home"} />
+          {location && (
+            <p className={styles.location} data-desktop={location.desktop || undefined}>
+              {location.section && <><span>{location.section}</span><span className={styles.separator} aria-hidden="true">›</span></>}
+              <strong>{location.label}</strong>
+            </p>
+          )}
+        </div>
+      )}
       {publicVariant ? (
-        <PublicNavigation className={auth ? "auth-header__primary" : "public-header__links"} />
+        <PublicNavigation className={auth ? "auth-header__primary" : "public-header__links"} showLocation={!auth} pageLabel={pageLabel} />
       ) : (
         <nav className={styles.nav} aria-label="Home navigation">
           <div className={styles.navGroup}>
             {navStart.map(({ href, label }) => <Link key={href} href={href} aria-current={currentLink(pathname, href)}>{label}</Link>)}
           </div>
           <Link className={styles.play} href="/battles" aria-current={currentLink(pathname, "/battles")}>
-            <PortalIcon name="play" /> <span>Play</span>
+            <span>Play</span>
           </Link>
           <div className={styles.navGroup}>
             {navEnd.map(({ href, label }) => <Link key={href} href={href} aria-current={currentLink(pathname, href)}>{label}</Link>)}
@@ -152,15 +206,15 @@ export function DashboardHeader({
             type="button"
             aria-label={`Account menu for ${user.username}`}
             aria-expanded={menuOpen}
-            aria-controls="account-actions"
-            onClick={() => setMenuOpen((open) => !open)}
+            aria-controls={menuOpen ? menuId : undefined}
+            onClick={() => setMenuPath(menuOpen ? null : pathname)}
           >
             <ProfileAvatar index={avatarIndex} className={styles.avatar} />
             <span className={styles.username}>{user.username}</span>
             <PortalIcon className={styles.chevron} name="chevron" />
           </button>
           {menuOpen && (
-            <div className={styles.menu} id="account-actions">
+            <div className={styles.menu} id={menuId}>
               <div className={styles.menuIdentity}>
                 <ProfileAvatar index={avatarIndex} className={styles.menuAvatar} />
                 <span>
@@ -169,25 +223,25 @@ export function DashboardHeader({
                 </span>
               </div>
               <div className={styles.menuLinks}>
-                <Link href="/missions" onClick={() => setMenuOpen(false)}>
+                <Link href="/missions" aria-current={currentLink(pathname, "/missions")} onClick={() => setMenuPath(null)}>
                   <PortalIcon name="missions" /> Missions
                 </Link>
-                <Link href="/trades" onClick={() => setMenuOpen(false)}>
+                <Link href="/trades" aria-current={currentLink(pathname, "/trades")} onClick={() => setMenuPath(null)}>
                   <PortalIcon name="trades" /> Trades
                 </Link>
-                <Link href="/inventory" onClick={() => setMenuOpen(false)}>
+                <Link href="/inventory" aria-current={currentLink(pathname, "/inventory")} onClick={() => setMenuPath(null)}>
                   <PortalIcon name="pack" /> Sealed packs
                 </Link>
-                <Link href="/friends" onClick={() => setMenuOpen(false)}>
+                <Link href="/friends" aria-current={currentLink(pathname, "/friends")} onClick={() => setMenuPath(null)}>
                   <PortalIcon name="friends" /> Friends
                 </Link>
-                <Link href="/account" onClick={() => setMenuOpen(false)}>
+                <Link href="/account" aria-current={currentLink(pathname, "/account")} onClick={() => setMenuPath(null)}>
                   <PortalIcon name="account" /> Manage account
                 </Link>
-                <Link href="/guide" onClick={() => setMenuOpen(false)}>
+                <Link href="/guide" aria-current={currentLink(pathname, "/guide")} onClick={() => setMenuPath(null)}>
                   <PortalIcon name="guide" /> Portal guide
                 </Link>
-                <Link href="/rules" onClick={() => setMenuOpen(false)}>
+                <Link href="/rules" aria-current={currentLink(pathname, "/rules")} onClick={() => setMenuPath(null)}>
                   <PortalIcon name="help" /> How to play
                 </Link>
               </div>
@@ -195,7 +249,7 @@ export function DashboardHeader({
                 className={styles.signOut}
                 type="button"
                 onClick={() => {
-                  setMenuOpen(false);
+                  setMenuPath(null);
                   onLogout();
                 }}
                 disabled={logoutPending}

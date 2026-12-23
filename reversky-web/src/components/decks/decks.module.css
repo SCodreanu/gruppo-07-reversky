@@ -88,12 +88,13 @@
 .picker h2, .panel h2 { margin: 0; font-size: 27px; line-height: 1.15; scroll-margin-top: 16px; }
 .picker .pickerGrid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); row-gap: 24px; }
 .panel {
+  --panel-top: calc(var(--sticky-header-height, 72px) + 16px);
   position: sticky;
-  top: 16px;
+  top: var(--panel-top);
   display: grid;
   gap: 12px;
   grid-template-rows: auto auto auto auto minmax(0, 1fr);
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - var(--panel-top) - 16px);
   border: 1px solid var(--line-strong);
   border-radius: var(--panel-radius);
   padding: 18px;

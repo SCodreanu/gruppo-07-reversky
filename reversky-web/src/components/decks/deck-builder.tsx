@@ -180,7 +180,7 @@ export function DeckBuilder({ deckId }: { deckId: number | null }) {
     <>
       <div className={styles.builderNav}>
         <Link className="text-link" href="/decks">← Back to decks</Link>
-        <a className="button button--quiet" href="#deck-title"><PortalIcon name="decks" /> Your deck · {total}/{rules.deckSize}</a>
+        <Link className="button button--quiet" href="#deck-title"><PortalIcon name="decks" /> Your deck · {total}/{rules.deckSize}</Link>
       </div>
       <div className={styles.builder}>
         <section className={styles.picker} aria-labelledby="picker-title">
@@ -268,7 +268,7 @@ export function DeckBuilder({ deckId }: { deckId: number | null }) {
             </button>
           </div>
 
-          <a className={styles.browseCards} href="#picker-title">Browse your collection <PortalIcon name="chevron" /></a>
+          <Link className={styles.browseCards} href="#picker-title">Browse your collection <PortalIcon name="chevron" /></Link>
           <div className={styles.panelBody} role="region" aria-label="Deck cards and rule details" tabIndex={0}>
             {violations.length > 0 && (
               <ul className={styles.violations}>

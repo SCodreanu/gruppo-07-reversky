@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PortalIcon } from "@/components/portal-icon";
 import { HomeMascotArt } from "./home-mascot-art";
@@ -206,13 +207,13 @@ export function HomeExplorer() {
                     <div className={styles.heroCopy}>
                       <h1 className="display-type">{item.title}</h1>
                       <p className={styles.summary}>{item.summary}</p>
-                      <a className={styles.discover} href={"#home-" + item.key} aria-describedby={speechId}
+                      <Link className={styles.discover} href={"#home-" + item.key} aria-describedby={speechId}
                         onPointerEnter={(event) => { if (event.pointerType === "mouse") setPointerPreview(true); }}
                         onPointerLeave={() => setPointerPreview(false)}
                         onFocus={(event) => setFocusPreview(event.currentTarget.matches(":focus-visible"))}
                         onBlur={() => setFocusPreview(false)}>
                         {item.cta}
-                      </a>
+                      </Link>
                     </div>
                   </div>
                 </div>

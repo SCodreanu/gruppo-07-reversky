@@ -1,22 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DashboardHeader } from "@/components/home/dashboard-header";
 import { Brand } from "@/components/brand-mark";
 import { PublicNavigation } from "@/components/public-navigation";
+import { useStickyHeader } from "@/components/use-sticky-header";
 import type { UserProfile } from "@/lib/api/contracts";
 import { playerAvatar } from "@/lib/profile-avatar";
 
 export { Brand } from "@/components/brand-mark";
 
-export function PublicHeader({ active = "login", variant }: { active?: "login" | "register" | "none"; variant?: "auth" }) {
+export function PublicHeader({ active = "login", variant, pageLabel }: { active?: "login" | "register" | "none"; variant?: "auth"; pageLabel?: string }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [avatarIndex, setAvatarIndex] = useState(0);
   const [sessionState, setSessionState] = useState<"checking" | "guest" | "signed-in">("checking");
   const [logoutPending, setLogoutPending] = useState(false);
+  const headerRef = useStickyHeader(variant !== "auth" && sessionState !== "signed-in");
 
   useEffect(() => {
     let cancelled = false;
@@ -77,22 +80,23 @@ export function PublicHeader({ active = "login", variant }: { active?: "login" |
         logoutPending={logoutPending}
         onLogout={() => void logout()}
         variant="public"
+        pageLabel={pageLabel}
       />
     );
   }
 
   return (
-    <header className="public-header">
-      <Brand wordmark />
-      <PublicNavigation className="public-header__links" />
+    <header className="public-header sticky-header" ref={headerRef}>
+      <Brand wordmark current={pathname === "/"} />
+      <PublicNavigation className="public-header__links" showLocation pageLabel={pageLabel} />
       {sessionState === "checking" ? (
         <span className="public-header__session-loading" role="status" aria-label="Checking account" />
       ) : (
         <nav className="public-header__nav" aria-label="Account">
-          <Link className={active === "login" ? "public-header__current" : ""} aria-current={active === "login" ? "page" : undefined} href="/login">
+          <Link href="/login">
             Sign in
           </Link>
-          <Link className="button public-header__cta" aria-current={active === "register" ? "page" : undefined} href="/register">
+          <Link className="button public-header__cta" href="/register">
             Create account
           </Link>
         </nav>

@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 
-export function Brand({ compact = false, href = "/", wordmark = false }: { compact?: boolean; href?: string; wordmark?: boolean }) {
+export function Brand({ compact = false, href = "/", wordmark = false, current }: { compact?: boolean; href?: string; wordmark?: boolean; current?: boolean }) {
   return (
-    <Link className={`brand${compact ? " brand--compact" : ""}${wordmark ? " brand--wordmark" : ""}`} href={href} aria-label="Reversky home">
+    <Link className={`brand${compact ? " brand--compact" : ""}${wordmark ? " brand--wordmark" : ""}`} href={href} aria-label="Reversky home" aria-current={current ? "page" : undefined}>
       {wordmark ? (
         <>
           <Image className="brand__seal" src="/images/reversky-seal-white.svg" alt="" width={229} height={242} unoptimized />
